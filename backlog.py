@@ -41,3 +41,15 @@ class Backlog:
     def quarantine(self,id):
         with closing(self.connect()) as c:
             return c.execute("UPDATE backlog SET state='INTERRUPTED',token=NULL WHERE id=? AND state='RUNNING'",(id,)).rowcount==1
+
+    def checkpoint(self,id,token,stage):
+        if stage not in ('PREPARED','ACCEPTANCE','ADVERSARIAL'): raise ValueError('stage')
+        with closing(self.connect()) as c:
+            c.execute('BEGIN IMMEDIATE')
+            c.execute('CREATE TABLE IF NOT EXISTS stages (id TEXT,stage TEXT,PRIMARY KEY(id,stage))')
+            if not c.execute("SELECT 1 FROM backlog WHERE id=? AND token=? AND state='RUNNING'",(id,token)).fetchone(): raise ValueError('reservation lost')
+            c.execute('INSERT INTO stages VALUES (?,?)',(id,stage))
+            c.commit()
+    def completed(self):
+        with closing(self.connect()) as c:
+            return [(id,json.loads(raw)) for id,raw in c.execute("SELECT id,result FROM backlog WHERE state IN ('PASS','FAIL') ORDER BY id")]
