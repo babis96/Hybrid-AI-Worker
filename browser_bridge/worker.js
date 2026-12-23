@@ -1,4 +1,4 @@
-importScripts("parser.js","auto_core.js");
+importScripts("parser.js","auto_core.js","receipts.js");
 let busy=false;
 const seen=new Map();
 async function read(){
@@ -18,7 +18,7 @@ chrome.runtime.onMessage.addListener((m,s,reply)=>{
  const [tab]=await chrome.tabs.query({active:true,currentWindow:true});
  if(!tab?.id||new URL(tab.url).origin!=="https://gemini.google.com")throw Error("Open Gemini first");
  const stored=await chrome.storage.local.get('hw33Receipts');
- seen.clear();for(const [k,v] of Object.entries(stored.hw33Receipts||{}))seen.set(k,v);
+ seen.clear();for(const [k,v] of restoreReceipts(stored.hw33Receipts))seen.set(k,v);
  const n=await copyOnce({read,extract,seen,wait:ms=>new Promise(r=>setTimeout(r,ms)),click:async()=>{
  await chrome.scripting.executeScript({target:{tabId:tab.id},files:["observer.js"]});
  const [r]=await chrome.scripting.executeScript({target:{tabId:tab.id},func:async()=>{
