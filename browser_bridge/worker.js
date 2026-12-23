@@ -1,3 +1,38 @@
+importScripts("parser.js","auto_core.js");
+let busy=false;
+const seen=new Map();
+async function read(){
+ const url=chrome.runtime.getURL("offscreen.html");
+ const contexts=await chrome.runtime.getContexts({contextTypes:["OFFSCREEN_DOCUMENT"],documentUrls:[url]});
+ if(!contexts.length)await chrome.offscreen.createDocument({url:"offscreen.html",reasons:["CLIPBOARD"],justification:"Read clipboard for explicitly initiated Gemini proposal import"});
+ const r=await chrome.runtime.sendMessage({target:"hw-offscreen"});
+ if(!r||r.error||typeof r.value!=="string")throw Error("Clipboard unavailable");
+ return r.value;
+}
+chrome.runtime.onMessage.addListener((m,s,reply)=>{
+ if(m?.target!=="hw-native-trial"||s.url!==chrome.runtime.getURL("popup.html"))return;
+ if(busy){reply({error:"Busy"});return;}
+ busy=true;
+ (async()=>{
+ try{
+ const [tab]=await chrome.tabs.query({active:true,currentWindow:true});
+ if(!tab?.id||new URL(tab.url).origin!=="https://gemini.google.com")throw Error("Open Gemini first");
+ const n=await copyOnce({read,extract,seen,wait:ms=>new Promise(r=>setTimeout(r,ms)),click:async()=>{
+ const [r]=await chrome.scripting.executeScript({target:{tabId:tab.id},func:()=>{
+ const buttons=[...document.querySelectorAll("button")].filter(b=>!b.disabled&&b.getClientRects().length&&/^(copy response|copy)$/i.test((b.getAttribute("aria-label")||b.getAttribute("title")||"").trim()));
+ if(buttons.length!==1)return false;
+ buttons[0].click();return true;
+ }});
+ if(!r?.result)throw Error("Copy button missing or ambiguous");
+ },save:async raw=>{
+ if(new TextEncoder().encode(raw).length>4096)throw Error("Proposal too large");
+ await chrome.downloads.download({url:"data:text/plain;charset=utf-8,"+encodeURIComponent(raw),filename:"hw33-proposal.txt",saveAs:false,conflictAction:"uniquify"});
+ }});
+ reply({count:n});
+ }catch(e){reply({error:e.message});}
+ finally{busy=false;await chrome.offscreen.closeDocument().catch(()=>{});}
+ })();return true;
+});
 chrome.runtime.onInstalled.addListener(()=>chrome.contextMenus.create({id:"proposal",title:"Export selected Hybrid Worker proposal",contexts:["selection"],documentUrlPatterns:["https://gemini.google.com/*"]}));
 chrome.contextMenus.onClicked.addListener(async(info,tab)=>{
  try {
