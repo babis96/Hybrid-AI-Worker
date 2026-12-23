@@ -1,0 +1,54 @@
+import json,signal,threading,hashlib
+from pathlib import Path
+from oauth_transport import private_dir,private_read,private_write
+from parallel_backlog import ParallelBacklog
+from orchestrator import Orchestrator
+from approved_scope import authorize
+from real_dispatch import execute
+from generic_gemini import generate
+from pinned_inventory import inventory
+from dispatcher import dispatch
+from node_acceptance import run as acceptance
+from acceptance_budget import CHECKS
+from adversarial_budget import ADVERSARIAL
+from quality_gate import evaluate
+
+def main():
+    p=private_dir()
+    cfg=json.loads(private_read(p/'service-config.json'))
+    if cfg.get('free_only') is not True or cfg.get('billing_disabled_confirmed') is not True: raise ValueError('explicit free tier approval required')
+    q=ParallelBacklog(p/'service-backlog.db')
+    def approved(id,row):
+        task=row['task']; approval=row['approval']
+        authorize(task,approval)
+        if task['task_id']!=id or task['repository']!=row['repository'] or task['files']!=row['files'] or approval.get('disclosure') is not True: raise ValueError('scope')
+        if task['suite']!='node-budget': raise ValueError('unsupported suite')
+        root=Path(cfg['repositories'][task['repository']]).resolve()
+        return task,approval,root
+    def gate(staged):
+        r=evaluate(staged,lambda s:acceptance(s,CHECKS,3),lambda s:acceptance(s,ADVERSARIAL,6))
+        return dict(r['checks']['adversarial'],status=r['status'],checks=r['checks'])
+    def api(id,row):
+        task,approval,root=approved(id,row)
+        key=private_read(p/'gemini.key').strip()
+        result=execute(task,approval,root,p/'ledger.db',lambda payload,history:generate(payload,key,free_confirmed=True,feedback=history,anchored=True),gate,True,daily_limit=2)
+        private_write(p/(id+'.service-result.json'),json.dumps(result))
+        return result
+    def scheduled(id,row):
+        task,approval,root=approved(id,row)
+        receipt=json.loads(private_read(p/(id+'.scheduled.json')))
+        if receipt.get('nonce')!=task['nonce'] or receipt.get('task_id')!=id: raise ValueError('receipt identity')
+        inv=inventory(root,task['commit'],task['files'],approval['files'])
+        result=dispatch(receipt,inv,{task['suite']:set(task['files'])},{task['suite']:gate})
+        private_write(p/(id+'.service-result.json'),json.dumps(result))
+        return result
+    # Scheduled tasks are admitted only after a receipt exists; no unofficial scheduling API.
+    for row in cfg.get('tasks',[]):
+        id=row['task']['task_id']
+        approved(id,row)
+        if row['lane']=='scheduled' and not (p/(id+'.scheduled.json')).exists(): continue
+        q.add_task(id,row)
+    stop=threading.Event()
+    for sig in (signal.SIGTERM,signal.SIGINT): signal.signal(sig,lambda *_:stop.set())
+    Orchestrator(q,{'free-api':api,'scheduled':scheduled},p/'service.lock').serve(stop)
+if __name__=='__main__':main()
