@@ -16,6 +16,5 @@ def run(staged,checks,expected=3):
             r=subprocess.run(cmd,stdout=f,stderr=subprocess.STDOUT,timeout=30,preexec_fn=limits)
             f.seek(0); out=f.read(131073)
         if len(out)>131072: raise ValueError('output limit')
-        failed=re.findall(r'^not ok \d+ - (.+)'PASS' if r.returncode==0 and ('# pass '+str(expected)+'\n').encode() in out else 'FAIL','exit_code':r.returncode,'output_sha256':hashlib.sha256(out).hexdigest(),'evidence_trust':'process-reported'}
-,out.decode('utf-8','replace'),re.M)
+        failed=re.findall(r'^not ok \d+ - (.+)$',out.decode('utf-8','replace'),re.M)
         return {'failed_assertions':failed,'status':'PASS' if r.returncode==0 and ('# pass '+str(expected)+'\n').encode() in out else 'FAIL','exit_code':r.returncode,'output_sha256':hashlib.sha256(out).hexdigest(),'evidence_trust':'process-reported'}
