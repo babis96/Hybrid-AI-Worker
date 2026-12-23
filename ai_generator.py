@@ -10,7 +10,7 @@ def generate(task, raw, ledger, provider, *, free_confirmed=False):
     token=ledger.reserve_budget(task)
     if token is None: raise ValueError('budget or duplicate')
     try:
-        answer=provider('Return a raw JSON object with exactly one property named test:list. Its value must be the npm command that lists Playwright tests without executing them. Existing test script: playwright test. No wrappers or extra properties.')
+        answer=provider('Propose a JSON object with exactly one new npm script named test:list that lists Playwright tests without running them. Return raw JSON only. Existing scripts: '+json.dumps({'test':doc['scripts']['test']}))
         if type(answer) is not str or len(answer)>1024: raise ValueError('response size')
         expected={'test:list':'playwright test --list'}
         def unique(pairs):
