@@ -6,7 +6,7 @@ async function read(){
  const contexts=await chrome.runtime.getContexts({contextTypes:["OFFSCREEN_DOCUMENT"],documentUrls:[url]});
  if(!contexts.length)await chrome.offscreen.createDocument({url:"offscreen.html",reasons:["CLIPBOARD"],justification:"Read clipboard for explicitly initiated Gemini proposal import"});
  const r=await chrome.runtime.sendMessage({target:"hw-offscreen"});
- if(!r||r.error||typeof r.value!=="string")throw Error("Clipboard unavailable");
+ if(!r||r.error||typeof r.value!=="string")throw Error(r?.error||"Clipboard unavailable");
  return r.value;
 }
 chrome.runtime.onMessage.addListener((m,s,reply)=>{
@@ -17,6 +17,13 @@ chrome.runtime.onMessage.addListener((m,s,reply)=>{
  try{
  const [tab]=await chrome.tabs.query({active:true,currentWindow:true});
  if(!tab?.id||new URL(tab.url).origin!=="https://gemini.google.com")throw Error("Open Gemini first");
+ if(m.recover===true){
+ const [page]=await chrome.scripting.executeScript({target:{tabId:tab.id},func:()=>document.querySelector("main")?.innerText||document.body.innerText});
+ const proposals=extract(page.result);
+ if(proposals.length!==3)throw Error("Expected three visible proposals; found "+proposals.length);
+ for(const raw of proposals)await chrome.downloads.download({url:"data:text/plain;charset=utf-8,"+encodeURIComponent(raw),filename:"hw33-proposal.txt",saveAs:false,conflictAction:"uniquify"});
+ reply({count:3});return;
+ }
  const stored=await chrome.storage.local.get('hw33Receipts');
  seen.clear();for(const [k,v] of restoreReceipts(stored.hw33Receipts))seen.set(k,v);
  await chrome.scripting.executeScript({target:{tabId:tab.id},files:["observer.js"]});
