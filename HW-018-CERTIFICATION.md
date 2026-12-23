@@ -1,0 +1,3 @@
+# HW-018 limited certification
+
+CI 51426574870: 119 tests passed in 6.500s. Operator local probe and live private Docs roundtrip: two synthetic files changed, two tests reported executed, exit 0, PASS. Inbox and log independently verified exactly one matching result each; pending empty. Output digest 54b4a085c7af32392f254a0b2aff2641cbeb4c8e9e9fb91747e550f78cb7fd1e. Evidence is process-reported; limited isolation checks are not a general sandbox certification. Generic CLI accepts only a fixed synthetic fixture. Live generic AI generation, delivery-specific regression tests and arbitrary private repository execution remain unverified. No private push or permanent worker. No new AI call in this pilot; billing not independently audited.
