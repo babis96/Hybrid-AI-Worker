@@ -8,7 +8,6 @@ from dispatcher import dispatch
 from dispatch_checkpoint import deliver
 from discovery_repair import listing,validate_config
 from discovery_fixture import fixture,inventory_gate
-from discovery_audit import audit
 def main():
     from googleapiclient.discovery import build
     p=private_dir()
