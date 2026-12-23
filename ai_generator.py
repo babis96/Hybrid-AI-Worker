@@ -7,7 +7,7 @@ def generate(task, raw, ledger, provider, *, free_confirmed=False):
     if type(raw) is not bytes or len(raw)>100000: raise ValueError('source size')
     doc=json.loads(raw)
     if doc['scripts'].get('test')!='playwright test' or 'test:list' in doc['scripts']: raise ValueError('unsupported source')
-    token=ledger.reserve_budget(task)
+    token=ledger.reserve_budget(task,ai=True)
     if token is None: raise ValueError('budget or duplicate')
     try:
         answer=provider('Propose a JSON object with exactly one new npm script named test:list that lists Playwright tests without running them. Return raw JSON only. Existing scripts: '+json.dumps({'test':doc['scripts']['test']}))
