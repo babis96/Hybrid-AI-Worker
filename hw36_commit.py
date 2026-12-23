@@ -10,6 +10,12 @@ def commit_candidate(root,raw):
         return subprocess.check_output(['/usr/bin/git','-C',str(cwd),'-c','core.hooksPath=/dev/null','-c','commit.gpgsign=false',*args],env=env,timeout=30).decode().strip()
     t=task(root,BASE)
     candidate,evidence=evaluate(t,raw)
+    ref='refs/heads/'+BRANCH
+    existing=git('rev-parse',ref)
+    if existing!=BASE:
+        if git('rev-parse',existing+'^')!=BASE or git('diff','--name-only',BASE,existing)!=PATH: raise ValueError('existing commit mismatch')
+        if subprocess.check_output(['/usr/bin/git','-C',str(root),'show',existing+':'+PATH],env=env,timeout=30)!=candidate: raise ValueError('existing bytes mismatch')
+        return dict(evidence,commit=existing,parent=BASE,branch=BRANCH,pushed=False)
     with tempfile.TemporaryDirectory() as d:
         w=Path(d)/'work'
         git('worktree','add','--detach',str(w),BASE)
