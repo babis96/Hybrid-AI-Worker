@@ -34,3 +34,10 @@ class Backlog:
         if len(raw.encode())>65536: raise ValueError('result size')
         with closing(self.connect()) as c:
             return c.execute("UPDATE backlog SET state=?,result=? WHERE id=? AND token=? AND state='RUNNING'",(result['status'],raw,id,token)).rowcount==1
+
+    def interrupted(self):
+        with closing(self.connect()) as c:
+            return [r[0] for r in c.execute("SELECT id FROM backlog WHERE state='RUNNING' ORDER BY id")]
+    def quarantine(self,id):
+        with closing(self.connect()) as c:
+            return c.execute("UPDATE backlog SET state='INTERRUPTED',token=NULL WHERE id=? AND state='RUNNING'",(id,)).rowcount==1
