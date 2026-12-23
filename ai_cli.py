@@ -8,7 +8,7 @@ from gemini_transport import generate as remote
 from ledger import Ledger
 def credential(p,name,label):
     path=p/name
-    if path.exists(): return private_read(path).decode() if isinstance(private_read(path),bytes) else private_read(path)
+    if path.exists(): return private_read(path)
     value=getpass.getpass(label)
     if not value: raise ValueError('missing credential')
     private_write(path,value)
