@@ -17,6 +17,7 @@ def execute(proposal):
     tree=ast.parse(candidate)
     allowed=(ast.Module,ast.FunctionDef,ast.arguments,ast.arg,ast.Return,ast.IfExp,ast.Compare,ast.Name,ast.Load,ast.Constant,ast.GtE,ast.Gt,ast.Lt,ast.LtE,ast.Eq)
     if any(type(n) not in allowed for n in ast.walk(tree)): raise ValueError('unsupported syntax')
+    if len(tree.body)!=1 or not isinstance(tree.body[0],ast.FunctionDef) or tree.body[0].name!='shipping' or tree.body[0].decorator_list or len(tree.body[0].body)!=1 or not isinstance(tree.body[0].body[0],ast.Return): raise ValueError('function shape')
     a=lambda s:check(s,'assert shipping(5000)==0')
     b=lambda s:check(s,'assert shipping(4999)==499; assert shipping(5001)==0; assert shipping(0)==499')
     baseline=evaluate({'subject.py':SOURCE.encode()},a,b)
