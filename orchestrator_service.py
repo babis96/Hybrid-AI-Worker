@@ -97,7 +97,12 @@ def main():
                         from contextlib import closing
                         with closing(q.connect()) as c:
                             existing=c.execute('SELECT state FROM backlog WHERE id=?',(id,)).fetchone()
-                        if existing: continue
+                        if existing:
+                            if existing[0] in ('PASS','FAIL'):
+                                from scheduled_doc import finalize
+                                result=dict(q.completed()).get(id)
+                                if result: finalize(connect(p),p,row,result)
+                            continue
                         store=connect(p)
                         publish(store,p,row)
                         for f in Path(cfg['scheduled_downloads']).glob('cp003-proposal*.txt'):
