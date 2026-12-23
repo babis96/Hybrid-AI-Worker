@@ -1,11 +1,11 @@
 import unittest,tempfile,json
 from pathlib import Path
-from test_github_proposal import ProposalTests
+import test_github_proposal as fixtures
 from test_docs_cycle import Store
 from proposal_delivery import deliver
 class DeliveryTests(unittest.TestCase):
     def test_recovery(self):
-        fixture=ProposalTests(); fixture.setUp()
+        fixture=fixtures.ProposalTests(); fixture.setUp()
         store=Store(json.dumps(fixture.task)); store.fail=True
         with tempfile.TemporaryDirectory() as d:
             db=Path(d)/'db'
