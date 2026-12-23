@@ -13,19 +13,8 @@ class Ledger:
         c.execute("PRAGMA synchronous=FULL")
         return c
     def reserve(self,task):
-        validate_task(task)
-        digest=hashlib.sha256(json.dumps(task,sort_keys=True).encode()).hexdigest()
-        token=secrets.token_hex(16)
-        with closing(self.connect()) as c:
-            c.execute("BEGIN IMMEDIATE")
-            row=c.execute("SELECT digest FROM tasks WHERE id=? AND nonce=?",(task['task_id'],task['nonce'])).fetchone()
-            if row:
-                c.rollback()
-                if row[0]!=digest: raise ValueError('identity conflict')
-                return None
-            c.execute("INSERT INTO tasks VALUES (?,?,?,?,?,NULL)",(task['task_id'],task['nonce'],digest,token,'RESERVED'))
-            c.commit()
-        return token
+        return self.reserve_budget(task)
+
     def transition(self,task,token,state,checkpoint):
         validate_task(task)
         if state not in ('RESERVED','COMPLETE','FAILED','INTERRUPTED'): raise ValueError('invalid state')
