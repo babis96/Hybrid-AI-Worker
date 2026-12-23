@@ -6,6 +6,7 @@ from backlog import Backlog
 from backlog_bridge import deliver_completed
 from private_backlog import registry,ingest_batch
 from private_discovery import route
+from private_regression import route as regression_route
 from bounded_loop import run
 def main():
     from googleapiclient.discovery import build
@@ -18,7 +19,7 @@ def main():
         root=Path(cfg['checkout']).resolve()
         routes=registry(root,a['node'])
         routes['private-discovery']=route(root,cfg['dependencies'],a['discovery'])
-        routes['private-regression']=registry(root,a['regression'])['private-node']
+        routes['private-regression']=regression_route(root,a['regression'])
         ids=json.loads(private_read(p/'docs.json')); drive=service()
         for i in ids.values():
             m=drive.files().get(fileId=i,fields='mimeType,ownedByMe,shared,trashed').execute()
