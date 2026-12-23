@@ -28,11 +28,23 @@ def main():
     def gate(staged):
         r=evaluate(staged,lambda s:acceptance(s,CHECKS,3),lambda s:acceptance(s,ADVERSARIAL,6))
         return dict(r['checks']['adversarial'],status=r['status'],checks=r['checks'])
+    def persist(id,row,result):
+        from contextlib import closing
+        with closing(q.connect()) as c:
+            token=c.execute("SELECT token FROM backlog WHERE id=? AND state='RUNNING'",(id,)).fetchone()
+        if not token: raise ValueError('missing reservation')
+        envelope={'token':token[0],'task_digest':hashlib.sha256(json.dumps(row,sort_keys=True).encode()).hexdigest(),'result':result}
+        private_write(p/(id+'.service-result.json'),json.dumps(envelope))
+    def recover(id,row,token):
+        approved(id,row)
+        envelope=json.loads(private_read(p/(id+'.service-result.json')))
+        if envelope['token']!=token or envelope['task_digest']!=hashlib.sha256(json.dumps(row,sort_keys=True).encode()).hexdigest(): raise ValueError('receipt mismatch')
+        return envelope['result']
     def api(id,row):
         task,approval,root=approved(id,row)
         key=private_read(p/'gemini.key').strip()
         result=execute(task,approval,root,p/'ledger.db',lambda payload,history:generate(payload,key,free_confirmed=True,feedback=history,anchored=True),gate,True,daily_limit=2)
-        private_write(p/(id+'.service-result.json'),json.dumps(result))
+        persist(id,row,result)
         return result
     def scheduled(id,row):
         task,approval,root=approved(id,row)
@@ -40,7 +52,7 @@ def main():
         if receipt.get('nonce')!=task['nonce'] or receipt.get('task_id')!=id: raise ValueError('receipt identity')
         inv=inventory(root,task['commit'],task['files'],approval['files'])
         result=dispatch(receipt,inv,{task['suite']:set(task['files'])},{task['suite']:gate})
-        private_write(p/(id+'.service-result.json'),json.dumps(result))
+        persist(id,row,result)
         return result
     # Scheduled tasks are admitted only after a receipt exists; no unofficial scheduling API.
     def admit():
@@ -64,5 +76,5 @@ def main():
     admit()
     stop=threading.Event()
     for sig in (signal.SIGTERM,signal.SIGINT): signal.signal(sig,lambda *_:stop.set())
-    Orchestrator(q,{'free-api':api,'scheduled':scheduled},p/'service.lock').serve(stop,admit=admit)
+    Orchestrator(q,{'free-api':api,'scheduled':scheduled},p/'service.lock',recover_result=recover).serve(stop,admit=admit)
 if __name__=='__main__':main()
