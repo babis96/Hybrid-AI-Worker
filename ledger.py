@@ -45,7 +45,9 @@ class Ledger:
                 if row[0]!=digest: raise ValueError('identity conflict')
                 return None
             used=c.execute("SELECT used FROM budget WHERE day=?",(day,)).fetchone()
-            if used and not 0<=used[0]<limit:
+            c.execute('CREATE TABLE IF NOT EXISTS ai22 (identity TEXT PRIMARY KEY,day TEXT NOT NULL)')
+            anchored=c.execute('SELECT COUNT(*) FROM ai22 WHERE day=?',(day,)).fetchone()[0]
+            if anchored and (used[0] if used else 0)+anchored>=min(limit,2) or used and not 0<=used[0]<limit:
                 c.rollback()
                 return None
             c.execute("INSERT INTO budget VALUES (?,1) ON CONFLICT(day) DO UPDATE SET used=used+1",(day,))
