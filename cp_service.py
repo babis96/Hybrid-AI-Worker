@@ -30,6 +30,7 @@ def run(p,row):
     if set(e)!={'path','before_sha256','replacement'} or e['path']!=path or e['before_sha256']!=digest: raise ValueError('scope')
     result=evaluate(source,e['replacement'].encode(),tests,name,testname)
     if result['status']=='PASS': private_write(p/(t['id']+'.candidate.json'),json.dumps(e))
+    result['candidate_sha256']=hashlib.sha256(e['replacement'].encode()).hexdigest()
     return result
 
 def delivery_plan(p,row,result):
