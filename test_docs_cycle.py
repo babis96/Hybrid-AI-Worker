@@ -1,3 +1,4 @@
+from contextlib import closing
 import unittest,tempfile,json
 from pathlib import Path
 from ledger import Ledger
@@ -32,7 +33,7 @@ class DocsTests(unittest.TestCase):
         self.store.fail=False
         document_cycle(self.store,self.ledger,lambda _:None)
         self.assertEqual(len(self.store.lines),2)
-        with self.ledger.connect() as c: self.assertEqual(c.execute('SELECT used FROM budget').fetchone()[0],1)
+        with closing(self.ledger.connect()) as c: self.assertEqual(c.execute('SELECT used FROM budget').fetchone()[0],1)
     def test_idle(self):
         self.store.raw=None
         self.assertEqual(document_cycle(self.store,self.ledger,lambda _:self.fail()),{'status':'IDLE'})
