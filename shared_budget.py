@@ -1,8 +1,9 @@
-import sqlite3
+import sqlite3,time
 from contextlib import closing
 
-def reserve(db,identity,*,daily_limit=2):
+def reserve(db,identity,*,daily_limit=2,token_bound=0):
     if type(daily_limit) is not int or not 1<=daily_limit<=500: raise ValueError('daily limit')
+    if type(token_bound) is not int or not 0<=token_bound<=250000: raise ValueError('token bound')
     with closing(sqlite3.connect(db,timeout=10)) as c:
         c.execute('BEGIN IMMEDIATE')
         c.execute('CREATE TABLE IF NOT EXISTS ai22 (identity TEXT PRIMARY KEY,day TEXT NOT NULL)')
@@ -13,5 +14,11 @@ def reserve(db,identity,*,daily_limit=2):
         count=c.execute('SELECT COUNT(*) FROM ai22 WHERE day=?',(day,)).fetchone()[0]
         if used<0 or used+count>=daily_limit or c.execute('SELECT 1 FROM ai22 WHERE identity=?',(identity,)).fetchone():
             c.rollback(); return False
+        c.execute('CREATE TABLE IF NOT EXISTS api_rate (identity TEXT PRIMARY KEY, ts REAL NOT NULL, tokens INTEGER NOT NULL)')
+        now=time.time()
+        n,tokens=c.execute('SELECT COUNT(*),COALESCE(SUM(tokens),0) FROM api_rate WHERE ts>?',(now-60,)).fetchone()
+        if n>=15 or tokens+token_bound>250000:
+            c.rollback(); return False
+        c.execute('INSERT INTO api_rate VALUES (?,?,?)',(identity,now,token_bound))
         c.execute('INSERT INTO ai22 VALUES (?,?)',(identity,day))
         c.commit(); return True
