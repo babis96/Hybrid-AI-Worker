@@ -8,6 +8,10 @@ from dispatcher import dispatch
 from dispatch_checkpoint import deliver
 from discovery_repair import listing,validate_config
 from discovery_fixture import fixture,inventory_gate
+from real_dispatch import execute as repair
+from node_acceptance import run as acceptance
+from acceptance_budget import CHECKS
+from generic_gemini import generate
 def main():
     from googleapiclient.discovery import build
     p=private_dir()
@@ -24,9 +28,25 @@ def main():
         cfg=json.loads(private_read(p/'approval-local.json'))
         approval=json.loads(private_read(p/'real-approval.json'))
         authorize(task,approval)
-        if any(task[k]!=cfg[k] for k in ('repository','branch')) or task['suite']!='discovery' or task['files']!=['playwright.config.ts']: raise ValueError('pilot scope')
+        if any(task[k]!=cfg[k] for k in ('repository','branch')): raise ValueError('pilot scope')
         root=Path(cfg['checkout']).resolve()
         inv=inventory(root,task['commit'],task['files'],approval['files'])
+        if task['suite']=='node-budget':
+            if task['files']!=approval['files'] or len(inv)!=1 or approval.get('disclosure') is not True: raise ValueError('scope')
+            def execute_ai(t):
+                baseline=acceptance(inv,CHECKS)
+                if baseline['status']!='FAIL' or baseline['exit_code']!=1: raise ValueError('baseline not reproduced')
+                print('BASELINE FAIL',flush=True)
+                if input('Confirm free-tier project, billing disabled and source disclosure permitted (type NO BILLING): ')!='NO BILLING': raise ValueError('not confirmed')
+                key=private_read(p/'gemini.key').strip()
+                result=repair(t,approval,root,p/'ledger.db',lambda payload,history:generate(payload,key,free_confirmed=True,feedback=history,anchored=True),lambda staged:acceptance(staged,CHECKS),True)
+                return dict(result,baseline=baseline)
+            result=deliver(store,p/'ledger.db',task,execute_ai)
+            store.clear_if_equal(raw)
+            print(json.dumps(result,sort_keys=True))
+            if result['status']!='PASS': raise SystemExit(1)
+            return
+        if task['suite']!='discovery' or task['files']!=['playwright.config.ts']: raise ValueError('pilot scope')
         name=task['files'][0]; before=inv[name].decode()
         old="testDir: 'tests',"; new=old+"\n  testMatch: '**/*.spec.ts',"
         edit={'path':name,'before_sha256':hashlib.sha256(inv[name]).hexdigest(),'old':old,'new':new}
