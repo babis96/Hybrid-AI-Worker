@@ -19,11 +19,15 @@ chrome.runtime.onMessage.addListener((m,s,reply)=>{
  if(!tab?.id||new URL(tab.url).origin!=="https://gemini.google.com")throw Error("Open Gemini first");
  const stored=await chrome.storage.local.get('hw33Receipts');
  seen.clear();for(const [k,v] of restoreReceipts(stored.hw33Receipts))seen.set(k,v);
- const n=await copyOnce({read,extract,seen,wait:ms=>new Promise(r=>setTimeout(r,ms)),click:async()=>{
  await chrome.scripting.executeScript({target:{tabId:tab.id},files:["observer.js"]});
- const [r]=await chrome.scripting.executeScript({target:{tabId:tab.id},func:async()=>{
- const button=await waitForCopyButton(document,MutationObserver,window);
- button.click();return true;
+ await chrome.scripting.executeScript({target:{tabId:tab.id},func:()=>{globalThis.hwSeenButtons=new Set(document.querySelectorAll('button'));}});
+ const deadline=Date.now()+360000;
+ let n=0;
+ while(seen.size<3&&Date.now()<deadline){
+ n+=await copyOnce({read,extract,seen,wait:ms=>new Promise(r=>setTimeout(r,ms)),click:async()=>{
+ const [r]=await chrome.scripting.executeScript({target:{tabId:tab.id},args:[Math.min(120000,deadline-Date.now())],func:async limit=>{
+ const button=await waitForCopyButton(document,MutationObserver,window,limit,globalThis.hwSeenButtons);
+ globalThis.hwSeenButtons.add(button);button.click();return true;
  }});
  if(!r?.result)throw Error("Copy button missing or ambiguous");
  },save:async raw=>{
@@ -31,6 +35,8 @@ chrome.runtime.onMessage.addListener((m,s,reply)=>{
  await chrome.downloads.download({url:"data:text/plain;charset=utf-8,"+encodeURIComponent(raw),filename:"hw33-proposal.txt",saveAs:false,conflictAction:"uniquify"});
  }});
  await chrome.storage.local.set({hw33Receipts:Object.fromEntries(seen)});
+ }
+ if(seen.size!==3)throw Error('Batch incomplete');
  reply({count:n});
  }catch(e){reply({error:e.message});}
  finally{busy=false;await chrome.offscreen.closeDocument().catch(()=>{});}
