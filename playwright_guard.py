@@ -16,7 +16,9 @@ def list_tests(work,dependencies):
             resource.setrlimit(resource.RLIMIT_FSIZE,(262144,262144))
             resource.setrlimit(resource.RLIMIT_CPU,(20,20))
         r=subprocess.run(cmd,stdout=output,stderr=subprocess.STDOUT,timeout=45,env={'PATH':os.defpath},preexec_fn=limits)
-        if r.returncode: raise RuntimeError('isolated Playwright listing failed')
+        if r.returncode:
+            output.seek(0)
+            raise RuntimeError('isolated Playwright listing failed; exit='+str(r.returncode)+'; diagnostic='+output.read(4096).decode('utf-8','replace'))
         output.seek(0); data=output.read(262145)
         if len(data)>262144: raise ValueError('output limit')
         return {'listing_executed':True,'project_tests_executed':False,'output_sha256':__import__('hashlib').sha256(data).hexdigest()}
