@@ -21,3 +21,32 @@ def publish(store,p,row):
     store.write('pending',rev,[{'insertText':{'location':{'index':1},'text':raw}}])
     if store.pending()!=raw: raise ValueError('publication verification failed')
     return a
+
+def receive(p,row,raw):
+    t=row['cp']
+    a=json.loads(private_read(p/'scheduled-doc-arm.json'))
+    if a['id']!=t['id']: raise ValueError('task mismatch')
+    prefix='CP003_PROPOSAL:'
+    if not raw.startswith(prefix) or len(raw.encode())>65536: raise ValueError('receipt format')
+    edits=json.loads(raw[len(prefix):])
+    if not isinstance(edits,list) or len(edits)!=1: raise ValueError('one edit')
+    e=edits[0]
+    if set(e)!={'path','before_sha256','nonce','replacement'} or e['nonce']!=a['nonce'] or e['before_sha256']!=a['digest'] or e['path']!=t['path'] or not isinstance(e['replacement'],str): raise ValueError('receipt identity')
+    del e['nonce']
+    dest=p/(t['id']+'.proposal.json')
+    value=json.dumps(edits,sort_keys=True)
+    if dest.exists():
+        if json.loads(private_read(dest))!=edits: raise ValueError('receipt conflict')
+    else: private_write(dest,value)
+    return dest
+
+def connect(p):
+    from oauth_transport import service
+    from googleapiclient.discovery import build
+    from google_docs_adapter import DocsStore
+    ids=json.loads(private_read(p/'docs.json'))
+    drive=service()
+    for i in ids.values():
+        m=drive.files().get(fileId=i,fields='mimeType,ownedByMe,shared,trashed').execute()
+        if m.get('mimeType')!='application/vnd.google-apps.document' or m.get('ownedByMe') is not True or m.get('shared') is not False or m.get('trashed') is not False: raise ValueError('unsafe document')
+    return DocsStore(build('docs','v1',credentials=drive._http.credentials,cache_discovery=False),ids)
