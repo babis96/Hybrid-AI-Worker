@@ -1,5 +1,6 @@
 importScripts("parser.js","auto_core.js","receipts.js");
 let busy=false;
+let cancelled=false;
 const seen=new Map();
 async function read(){
  const url=chrome.runtime.getURL("offscreen.html");
@@ -10,9 +11,12 @@ async function read(){
  return r.value;
 }
 chrome.runtime.onMessage.addListener((m,s,reply)=>{
- if(m?.target!=="hw-native-trial"||s.url!==chrome.runtime.getURL("popup.html"))return;
+ if(s.url!==chrome.runtime.getURL("popup.html"))return;
+ if(m?.target==="hw-stop"){cancelled=true;reply({stopped:true});return;}
+ if(m?.target!=="hw-native-trial")return;
  if(busy){reply({error:"Busy"});return;}
- busy=true;
+ busy=true;cancelled=false;
+ chrome.action.setBadgeText({text:'RUN'});
  (async()=>{
  try{
  const [tab]=await chrome.tabs.query({active:true,currentWindow:true});
@@ -28,9 +32,10 @@ chrome.runtime.onMessage.addListener((m,s,reply)=>{
  seen.clear();for(const [k,v] of restoreReceipts(stored.hw33Receipts))seen.set(k,v);
  const deadline=Date.now()+360000;
  let n=0;
- while(seen.size<3&&Date.now()<deadline){
+ while(!cancelled&&seen.size<3&&Date.now()<deadline){
  const [page]=await chrome.scripting.executeScript({target:{tabId:tab.id},func:()=>document.querySelector("main")?.innerText||document.body.innerText});
  for(const raw of extract(page.result)){
+ if(cancelled||Date.now()>=deadline)throw Error('Session stopped');
  const p=JSON.parse(raw.slice("HW33_PROPOSAL:".length));
  const key=p.task_id+"::"+p.nonce;
  const canonical=JSON.stringify(Object.fromEntries(Object.keys(p).sort().map(k=>[k,p[k]])));
@@ -48,9 +53,11 @@ chrome.runtime.onMessage.addListener((m,s,reply)=>{
  }
  if(seen.size<3)await new Promise(r=>setTimeout(r,2000));
  }
+ if(cancelled)throw Error('Session stopped');
  if(seen.size!==3)throw Error("Batch incomplete");
+ await chrome.action.setBadgeText({text:'OK'});
  reply({count:n});
- }catch(e){reply({error:e.message});}
+ }catch(e){await chrome.action.setBadgeText({text:"ERR"});reply({error:e.message});}
  finally{busy=false;await chrome.offscreen.closeDocument().catch(()=>{});}
  })();return true;
 });
