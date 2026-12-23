@@ -1,0 +1,4 @@
+const test=require("node:test"),assert=require("node:assert/strict");
+const {restoreReceipts}=require("./receipts.js"),{copyOnce}=require("./auto_core.js"),{extract}=require("./parser.js");
+test("persisted receipt suppresses repeat download",async()=>{const p={task_id:"HW33-1",nonce:"SYNTHETIC",revision:1,source_sha256:"a".repeat(64),replacement:"return 0"};const canonical=JSON.stringify(Object.fromEntries(Object.keys(p).sort().map(k=>[k,p[k]])));const stored=JSON.parse(JSON.stringify({"HW33-1::SYNTHETIC":canonical}));let value="old";await copyOnce({read:async()=>value,click:async()=>{value="HW33_PROPOSAL:"+JSON.stringify(p)},save:async()=>assert.fail("duplicate"),extract,seen:restoreReceipts(stored),wait:async()=>{}})});
+test("invalid store rejected",()=>{assert.throws(()=>restoreReceipts({"unexpected":"x"}));assert.throws(()=>restoreReceipts([]));assert.equal(restoreReceipts(undefined).size,0)});
