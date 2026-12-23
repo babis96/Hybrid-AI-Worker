@@ -23,8 +23,11 @@ def validate(t,raw):
     if hashlib.sha256(source.encode()).hexdigest()!=t['source_sha256']: raise ValueError('source hash')
     before='if(body.byteLength>remaining){remaining=0;'
     after='if(body.byteLength>remaining){remaining=0;stopped=true;'
-    if p['before']!=before or p['after']!=after or source.count(before)!=1: raise ValueError('edit policy')
-    return source.replace(before,after,1).encode()
+    if source.count(before)!=1: raise ValueError('edit policy')
+    expected=source.replace(before,after,1)
+    old,new=p['before'],p['after']
+    if not isinstance(old,str) or not isinstance(new,str) or not old or source.count(old)!=1 or source.replace(old,new,1)!=expected: raise ValueError('edit policy')
+    return expected.encode()
 def evaluate(t,raw,runner=run):
     candidate=validate(t,raw)
     baseline=runner({PATH:t['source'].encode()},CHECKS,3)
