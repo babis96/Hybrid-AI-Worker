@@ -1,11 +1,16 @@
 {
   "manifest_version": 3,
   "name": "Hybrid Worker Selected Proposal",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "permissions": [
-    "contextMenus", "downloads"
+    "contextMenus",
+    "downloads",
+    "clipboardRead"
   ],
   "background": {
     "service_worker": "worker.js"
+  },
+  "action": {
+    "default_popup": "popup.html"
   }
 }
