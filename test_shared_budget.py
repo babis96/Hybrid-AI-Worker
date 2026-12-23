@@ -1,3 +1,4 @@
+from contextlib import closing
 import unittest,tempfile,sqlite3
 from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor
@@ -13,12 +14,12 @@ class SharedBudgetTests(unittest.TestCase):
     def test_legacy(self):
         with tempfile.TemporaryDirectory() as d:
             db=Path(d)/'budget.db'
-            with sqlite3.connect(db) as c:
+            with closing(sqlite3.connect(db)) as c, c:
                 c.execute('CREATE TABLE budget(day TEXT PRIMARY KEY,used INTEGER NOT NULL)')
                 c.execute("INSERT INTO budget VALUES(date('now'),1)")
             self.assertTrue(reserve(db,'new'))
             self.assertFalse(reserve(db,'another'))
-            with sqlite3.connect(db) as c:
+            with closing(sqlite3.connect(db)) as c, c:
                 self.assertEqual(c.execute('SELECT used FROM budget').fetchone()[0],1)
     def test_duplicate(self):
         with tempfile.TemporaryDirectory() as d:
