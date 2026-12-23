@@ -31,3 +31,13 @@ def run(p,row):
     result=evaluate(source,e['replacement'].encode(),tests,name,testname)
     if result['status']=='PASS': private_write(p/(t['id']+'.candidate.json'),json.dumps(e))
     return result
+
+def delivery_plan(p,row,result):
+    if result['status']!='PASS': raise ValueError('QA failed')
+    t=row['cp']; path=t['path']
+    e=json.loads(private_read(p/(t['id']+'.candidate.json')))
+    inv=inventory(row['root'],row['commit'],[path],[path])
+    if e['path']!=path or e['before_sha256']!=hashlib.sha256(inv[path]).hexdigest(): raise ValueError('candidate scope')
+    if hashlib.sha256(e['replacement'].encode()).hexdigest()!=result['candidate_sha256']: raise ValueError('candidate changed')
+    identity=hashlib.sha256(json.dumps([row,e],sort_keys=True).encode()).hexdigest()
+    return {'repository':row['repository'],'branch':'implementation/'+t['id'][:5].lower()+'-worker','parent':row['commit'],'files':{path:e['replacement']},'identity':identity,'message':'Hybrid Worker '+identity+' [skip ci]'}
