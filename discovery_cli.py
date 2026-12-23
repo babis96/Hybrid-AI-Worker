@@ -43,7 +43,7 @@ def main():
                 return [{'path':path,'before_sha256':hashlib.sha256(source).hexdigest(),'replacement':discovery_patch(source.decode(),"  testDir: 'tests',\n  testMatch: '**/*.spec.ts',")}]
             def reserve(_):
                 identity={'task_id':task['task_id'],'nonce':task['nonce']+'-AI-'+str(attempt),'revision':task['revision'],'allowed_keys':[hashlib.sha256(raw.encode()).hexdigest()]}
-                return ledger.reserve_budget(identity) is not None
+                return ledger.reserve_budget(identity,ai=True) is not None
             return generate(task,inv,policy,lambda payload:remote(payload,key,free_confirmed=True,feedback=feedback),reserve,approved_disclosure=True)
         def run(task,patch):
             try:
