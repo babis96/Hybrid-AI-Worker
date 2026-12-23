@@ -1,3 +1,4 @@
+from contextlib import closing
 import unittest,tempfile,json
 from pathlib import Path
 from ledger import Ledger
@@ -15,7 +16,7 @@ class RecoveryTests(unittest.TestCase):
         a=self.run_task(); b=self.run_task()
         self.assertEqual(a,b); self.assertEqual(self.out[0],self.out[1])
         self.assertEqual(a['outcome']['document']['value'],42)
-        with self.ledger.connect() as c: self.assertEqual(c.execute('SELECT used FROM budget').fetchone()[0],1)
+        with closing(self.ledger.connect()) as c: self.assertEqual(c.execute('SELECT used FROM budget').fetchone()[0],1)
     def test_delivery_failure(self):
         def fail(_): raise OSError('network')
         with self.assertRaises(OSError): self.run_task(fail)
@@ -35,5 +36,5 @@ class RecoveryTests(unittest.TestCase):
         self.assertEqual(self.run_task()['nonce'],'TEST-013')
     def test_interrupted(self):
         self.run_task()
-        with self.ledger.connect() as c: c.execute("UPDATE tasks SET state='RESERVED'")
+        with closing(self.ledger.connect()) as c: c.execute("UPDATE tasks SET state='RESERVED'")
         with self.assertRaises(RuntimeError): self.run_task()
