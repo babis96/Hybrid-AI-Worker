@@ -92,8 +92,23 @@ def main():
             from cp_service import rows
             for id,row in rows(p,cfg):
                 if row['lane']=='scheduled':
-                    from cp_capture import collect
-                    collect(p,row)
+                    if cfg.get('scheduled_doc_enabled') is True:
+                        from scheduled_doc import connect,publish,receive
+                        from contextlib import closing
+                        with closing(q.connect()) as c:
+                            existing=c.execute('SELECT state FROM backlog WHERE id=?',(id,)).fetchone()
+                        if existing: continue
+                        store=connect(p)
+                        publish(store,p,row)
+                        for f in Path(cfg['scheduled_downloads']).glob('cp003-proposal*.txt'):
+                            if f.is_symlink() or not f.is_file() or f.stat().st_size>65536: continue
+                            try:
+                                receive(p,row,f.read_text().strip())
+                                break
+                            except (ValueError,TypeError,KeyError,OSError): continue
+                    else:
+                        from cp_capture import collect
+                        collect(p,row)
                     if not (p/(id+'.proposal.json')).exists(): continue
                 q.add_task(id,row)
         inbox=p/'approved-inbox'
