@@ -22,6 +22,13 @@ def main():
         if input('Confirm current Gemini project free tier, billing disabled and private source disclosure permitted (NO BILLING): ')!='NO BILLING': raise ValueError('not confirmed')
         key=private_read(p/'gemini.key').strip()
         q=ParallelBacklog(p/'parallel.db')
+        # Recover only the known pre-provider budget rejection.
+        from contextlib import closing
+        import sqlite3
+        with closing(sqlite3.connect(p/'ledger.db')) as ledger:
+            if ledger.execute("SELECT 1 FROM ai22 WHERE identity LIKE 'HW37-1::%'").fetchone(): raise ValueError('previous API reservation requires review')
+        with closing(q.connect()) as c:
+            c.execute("UPDATE backlog SET state='CANCELLED',token=NULL WHERE id='HW37-1' AND state='INTERRUPTED'")
         q.add_task(t['task_id'],dict(lane='free-api',repository=t['repository'],files=t['files'],task=t,approval=a))
         def runner(staged):
             validate_config(source,staged[NAME].decode())
