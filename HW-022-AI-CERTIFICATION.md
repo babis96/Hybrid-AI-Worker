@@ -1,0 +1,3 @@
+# HW-022 live AI pilot
+
+Engine commit e3173109646baa77f56149eb72bd144c835d6304. Operator output: 144/144 regression tests, baseline exit 1, candidate exit 0 with three acceptance checks, one AI attempt. Private Docs independently checked: pending empty, exactly one PASS marker in inbox and log. Candidate not merged. Baseline assertion identity not independently verified; evidence process-reported. Exact-budget exhaustion edge case not covered and candidate may alter behavior there. Full private regression suite not run. Free-tier confirmation operator-attested, billing not independently audited. No private source or patch included in this public certification.
