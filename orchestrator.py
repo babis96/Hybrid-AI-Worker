@@ -4,14 +4,25 @@ from concurrent.futures import ThreadPoolExecutor
 from parallel_backlog import ParallelBacklog,LANES
 
 class Orchestrator:
-    def __init__(self,queue,handlers,lock_path):
+    def __init__(self,queue,handlers,lock_path,recover_result=None):
         if not set(handlers)<=set(LANES): raise ValueError('unknown lane')
         self.queue=queue
         self.handlers=handlers
         self.lock_path=lock_path
+        self.recover_result=recover_result
     def recover(self):
         # Unknown external side effects must never be replayed automatically.
-        for id in self.queue.interrupted(): self.queue.quarantine(id)
+        for id in self.queue.interrupted():
+            if self.recover_result is not None:
+                with closing(self.queue.connect()) as c:
+                    row=c.execute("SELECT token,payload FROM backlog WHERE id=? AND state='RUNNING'",(id,)).fetchone()
+                if row:
+                    import json
+                    try:
+                        result=self.recover_result(id,json.loads(row[1]),row[0])
+                        if result is not None and self.queue.finish(id,row[0],result): continue
+                    except Exception: pass
+            self.queue.quarantine(id)
     def tick(self,lane):
         handler=self.handlers[lane]
         claim=self.queue.claim_lane(lane)
