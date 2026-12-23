@@ -24,7 +24,7 @@ class Orchestrator:
             self.queue.quarantine(id)
             return False
         return True
-    def serve(self,stop,interval=10):
+    def serve(self,stop,interval=10,admit=None):
         if interval<1: raise ValueError('interval')
         with open(self.lock_path,'a') as lock:
             fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
@@ -37,6 +37,7 @@ class Orchestrator:
                 futures=[pool.submit(loop,lane) for lane in self.handlers]
                 try:
                     while not stop.wait(1):
+                        if admit is not None: admit()
                         for f in futures:
                             if f.done(): f.result(); raise RuntimeError('lane stopped')
                 finally: stop.set()
