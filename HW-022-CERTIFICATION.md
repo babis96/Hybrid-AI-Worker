@@ -1,0 +1,3 @@
+# HW-022 offline pilot certification
+
+Engine commit c3af8f10055de2d4a13af0280c6fe064fa6c1288. Operator local output: 144/144 regression tests passed. Approved pinned private repository worktree, deterministic anchored patch, baseline discovery 100 tests/18 files and synthetic discovery 92 tests/21 files, both exit 0. Private Docs independently checked: pending empty, exactly one PASS marker in inbox and log. No live AI call in this pilot, no private push or main change. Repair integration uses a temporary Git repository and injected provider/runner; live Gemini integration into real CLI remains unverified and not wired. Browser tests not executed. CLI supports only approved discovery profile, not arbitrary repository tasks. No independent billing audit.
