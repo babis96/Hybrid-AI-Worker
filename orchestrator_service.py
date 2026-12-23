@@ -74,10 +74,15 @@ def main():
             with closing(q.connect()) as c:
                 row=json.loads(c.execute('SELECT payload FROM backlog WHERE id=?',(id,)).fetchone()[0])
             try:
-                task,approval,root=approved(id,row)
-                if approval.get('delivery') is not True: continue
-                inv=inventory(root,task['commit'],task['files'],approval['files'])
-                receipt=deliver(plan(task,approval,result,inv),remote)
+                if 'cp' in row:
+                    if cfg.get('cp_delivery_enabled') is not True: continue
+                    from cp_service import delivery_plan
+                    receipt=deliver(delivery_plan(p,row,result),remote)
+                else:
+                    task,approval,root=approved(id,row)
+                    if approval.get('delivery') is not True: continue
+                    inv=inventory(root,task['commit'],task['files'],approval['files'])
+                    receipt=deliver(plan(task,approval,result,inv),remote)
                 private_write(p/(id+'.delivered.json'),json.dumps(receipt))
             except (ValueError,KeyError,OSError):
                 continue
