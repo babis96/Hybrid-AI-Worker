@@ -21,3 +21,14 @@ class GuardTests(unittest.TestCase):
                 self.assertIn('--unshare-all',cmd)
                 self.assertIn('--clearenv',cmd)
                 self.assertIn('--ro-bind',cmd)
+                self.assertIn('--reporter=list',cmd)
+                self.assertIn('--output=/tmp/qa-run/test-results',cmd)
+                self.assertIn('QA_PILOT_RUN_DIR',cmd)
+    def test_empty_discovery(self):
+        with tempfile.TemporaryDirectory() as d:
+            p=Path(d); deps=p/'deps'; cli=deps/'@playwright/test/cli.js'; cli.parent.mkdir(parents=True); cli.touch()
+            def empty(*args,**kwargs):
+                kwargs['stdout'].write(b'Total: 0 tests in 0 files')
+                return __import__('subprocess').CompletedProcess(args[0],0)
+            with patch('playwright_guard.shutil.which',side_effect=['/usr/bin/bwrap','/usr/bin/node']),patch('playwright_guard.subprocess.run',side_effect=empty):
+                with self.assertRaisesRegex(RuntimeError,'empty discovery'): list_tests(p,deps)
