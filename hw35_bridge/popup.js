@@ -1,0 +1,1 @@
+for(const [id,target] of [["arm","hw-native-trial"],["stop","hw-stop"]])document.getElementById(id).onclick=async()=>{try{const r=await chrome.runtime.sendMessage({target});document.getElementById("status").textContent=JSON.stringify(r);}catch(e){document.getElementById("status").textContent=e.message;}};
