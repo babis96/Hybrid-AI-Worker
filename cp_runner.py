@@ -1,4 +1,4 @@
-import hashlib,subprocess,tempfile,resource,re
+import shutil,hashlib,subprocess,tempfile,resource,re
 from pathlib import Path
 def limits():
     resource.setrlimit(resource.RLIMIT_CPU,(20,20))
@@ -8,9 +8,11 @@ def check(source,tests,name,test_name):
     if any(not re.fullmatch(r'[a-z0-9-]+(?:\.test)?\.mjs',x) for x in (name,test_name)) or name==test_name: raise ValueError('names')
     if any(not isinstance(x,bytes) or len(x)>65536 for x in (source,tests)): raise ValueError('size')
     with tempfile.TemporaryDirectory() as d:
+        node=shutil.which('node')
+        if not node: raise ValueError('Node missing')
         p=Path(d); (p/name).write_bytes(source); (p/test_name).write_bytes(tests)
         with tempfile.TemporaryFile() as out:
-            r=subprocess.run(['bwrap','--unshare-all','--die-with-parent','--new-session','--clearenv','--ro-bind','/usr','/usr','--ro-bind-try','/lib','/lib','--ro-bind-try','/lib64','/lib64','--ro-bind',d,'/work','--tmpfs','/tmp','--dev','/dev','--proc','/proc','--chdir','/work','/usr/bin/node','--test','--test-reporter=tap',test_name],stdout=out,stderr=subprocess.STDOUT,timeout=45,preexec_fn=limits)
+            r=subprocess.run(['bwrap','--unshare-all','--die-with-parent','--new-session','--clearenv','--ro-bind','/usr','/usr','--ro-bind-try','/lib','/lib','--ro-bind-try','/lib64','/lib64','--ro-bind',d,'/work','--tmpfs','/tmp','--dev','/dev','--proc','/proc','--ro-bind',str(Path(node).resolve()),'/node','--chdir','/work','/node','--test','--test-reporter=tap',test_name],stdout=out,stderr=subprocess.STDOUT,timeout=45,preexec_fn=limits)
             out.seek(0); raw=out.read(262145)
     if len(raw)>262144: raise ValueError('output size')
     if not re.search(rb'^TAP version ',raw,re.M): raise ValueError('Node startup failed: '+raw[:1000].decode(errors='replace'))
