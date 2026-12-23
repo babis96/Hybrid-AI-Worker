@@ -52,10 +52,31 @@ def main():
         if receipt.get('nonce')!=task['nonce'] or receipt.get('task_id')!=id: raise ValueError('receipt identity')
         inv=inventory(root,task['commit'],task['files'],approval['files'])
         result=dispatch(receipt,inv,{task['suite']:set(task['files'])},{task['suite']:gate})
+        result['edits']=receipt['edits']
         persist(id,row,result)
         return result
     # Scheduled tasks are admitted only after a receipt exists; no unofficial scheduling API.
+    def deliver_completed():
+        if cfg.get('github_delivery_enabled') is not True: return
+        from github_write import GitHubWrite
+        from delivery_plan import plan
+        from delivery_transaction import deliver
+        from contextlib import closing
+        remote=GitHubWrite(private_read(p/'github-write.key').strip(),cfg['repositories'])
+        for id,result in q.completed():
+            if result['status']!='PASS' or (p/(id+'.delivered.json')).exists(): continue
+            with closing(q.connect()) as c:
+                row=json.loads(c.execute('SELECT payload FROM backlog WHERE id=?',(id,)).fetchone()[0])
+            try:
+                task,approval,root=approved(id,row)
+                if approval.get('delivery') is not True: continue
+                inv=inventory(root,task['commit'],task['files'],approval['files'])
+                receipt=deliver(plan(task,approval,result,inv),remote)
+                private_write(p/(id+'.delivered.json'),json.dumps(receipt))
+            except (ValueError,KeyError,OSError):
+                continue
     def admit():
+        deliver_completed()
         inbox=p/'approved-inbox'
         inbox.mkdir(mode=0o700,exist_ok=True)
         for f in sorted(inbox.glob('*.json')):
