@@ -91,7 +91,10 @@ def main():
         if cfg.get('cp_enabled') is True:
             from cp_service import rows
             for id,row in rows(p,cfg):
-                if row['lane']=='scheduled' and not (p/(id+'.proposal.json')).exists(): continue
+                if row['lane']=='scheduled':
+                    from cp_capture import collect
+                    collect(p,row)
+                    if not (p/(id+'.proposal.json')).exists(): continue
                 q.add_task(id,row)
         inbox=p/'approved-inbox'
         inbox.mkdir(mode=0o700,exist_ok=True)
