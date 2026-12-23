@@ -50,3 +50,17 @@ def connect(p):
         m=drive.files().get(fileId=i,fields='mimeType,ownedByMe,shared,trashed').execute()
         if m.get('mimeType')!='application/vnd.google-apps.document' or m.get('ownedByMe') is not True or m.get('shared') is not False or m.get('trashed') is not False: raise ValueError('unsafe document')
     return DocsStore(build('docs','v1',credentials=drive._http.credentials,cache_discovery=False),ids)
+
+def finalize(store,p,row,result):
+    arm=p/'scheduled-doc-arm.json'
+    if not arm.exists(): return
+    a=json.loads(private_read(arm))
+    if a['id']!=row['cp']['id']: return
+    raw=store.pending()
+    if raw:
+        task=json.loads(raw)
+        if task['task_id']!=a['id'] or task['nonce']!=a['nonce'] or task['before_sha256']!=a['digest']: raise ValueError('pending identity changed')
+    marker='HW_RESULT:'+a['id']+'::'+a['nonce']
+    store.ensure_line('log',marker,marker+' '+result['status'])
+    if raw: store.clear_if_equal(raw)
+    arm.unlink()
