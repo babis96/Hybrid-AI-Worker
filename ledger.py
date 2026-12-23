@@ -30,7 +30,7 @@ class Ledger:
             row=c.execute("SELECT state,checkpoint,digest FROM tasks WHERE id=? AND nonce=?",(task['task_id'],task['nonce'])).fetchone()
         return None if row is None else (row[0],json.loads(row[1]) if row[1] else None)
 
-    def reserve_budget(self,task,limit=10):
+    def reserve_budget(self,task,limit=10,*,ai=False):
         validate_task(task)
         if type(limit) is not int or not 1<=limit<=10: raise ValueError('budget limit')
         digest=hashlib.sha256(json.dumps(task,sort_keys=True).encode()).hexdigest()
@@ -47,7 +47,7 @@ class Ledger:
             used=c.execute("SELECT used FROM budget WHERE day=?",(day,)).fetchone()
             c.execute('CREATE TABLE IF NOT EXISTS ai22 (identity TEXT PRIMARY KEY,day TEXT NOT NULL)')
             anchored=c.execute('SELECT COUNT(*) FROM ai22 WHERE day=?',(day,)).fetchone()[0]
-            if anchored and (used[0] if used else 0)+anchored>=min(limit,2) or used and not 0<=used[0]<limit:
+            if (ai and (used[0] if used else 0)+anchored>=min(limit,2)) or (used and not 0<=used[0]<limit):
                 c.rollback()
                 return None
             c.execute("INSERT INTO budget VALUES (?,1) ON CONFLICT(day) DO UPDATE SET used=used+1",(day,))
