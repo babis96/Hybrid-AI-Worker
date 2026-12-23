@@ -43,12 +43,26 @@ def main():
         private_write(p/(id+'.service-result.json'),json.dumps(result))
         return result
     # Scheduled tasks are admitted only after a receipt exists; no unofficial scheduling API.
-    for row in cfg.get('tasks',[]):
-        id=row['task']['task_id']
-        approved(id,row)
-        if row['lane']=='scheduled' and not (p/(id+'.scheduled.json')).exists(): continue
-        q.add_task(id,row)
+    def admit():
+        inbox=p/'approved-inbox'
+        inbox.mkdir(mode=0o700,exist_ok=True)
+        for f in sorted(inbox.glob('*.json')):
+            try:
+                row=json.loads(private_read(f))
+                id=row['task']['task_id']
+                approved(id,row)
+                if f.name!=id+'.json': raise ValueError('filename')
+                if row['lane']=='scheduled' and not (p/(id+'.scheduled.json')).exists(): continue
+                q.add_task(id,row)
+            except (ValueError,KeyError,TypeError,OSError):
+                continue
+        for row in cfg.get('tasks',[]):
+            id=row['task']['task_id']
+            approved(id,row)
+            if row['lane']=='scheduled' and not (p/(id+'.scheduled.json')).exists(): continue
+            q.add_task(id,row)
+    admit()
     stop=threading.Event()
     for sig in (signal.SIGTERM,signal.SIGINT): signal.signal(sig,lambda *_:stop.set())
-    Orchestrator(q,{'free-api':api,'scheduled':scheduled},p/'service.lock').serve(stop)
+    Orchestrator(q,{'free-api':api,'scheduled':scheduled},p/'service.lock').serve(stop,admit=admit)
 if __name__=='__main__':main()
