@@ -26,24 +26,29 @@ chrome.runtime.onMessage.addListener((m,s,reply)=>{
  }
  const stored=await chrome.storage.local.get('hw33Receipts');
  seen.clear();for(const [k,v] of restoreReceipts(stored.hw33Receipts))seen.set(k,v);
- await chrome.scripting.executeScript({target:{tabId:tab.id},files:["observer.js"]});
- await chrome.scripting.executeScript({target:{tabId:tab.id},func:()=>{globalThis.hwSeenButtons=new Set(document.querySelectorAll('button'));}});
  const deadline=Date.now()+360000;
  let n=0;
  while(seen.size<3&&Date.now()<deadline){
- n+=await copyOnce({read,extract,seen,wait:ms=>new Promise(r=>setTimeout(r,ms)),click:async()=>{
- const [r]=await chrome.scripting.executeScript({target:{tabId:tab.id},args:[Math.min(120000,deadline-Date.now())],func:async limit=>{
- const button=await waitForCopyButton(document,MutationObserver,window,limit,globalThis.hwSeenButtons);
- globalThis.hwSeenButtons.add(button);button.click();return true;
- }});
- if(!r?.result)throw Error("Copy button missing or ambiguous");
- },save:async raw=>{
- if(new TextEncoder().encode(raw).length>4096)throw Error("Proposal too large");
- await chrome.downloads.download({url:"data:text/plain;charset=utf-8,"+encodeURIComponent(raw),filename:"hw33-proposal.txt",saveAs:false,conflictAction:"uniquify"});
- }});
- await chrome.storage.local.set({hw33Receipts:Object.fromEntries(seen)});
+ const [page]=await chrome.scripting.executeScript({target:{tabId:tab.id},func:()=>document.querySelector("main")?.innerText||document.body.innerText});
+ for(const raw of extract(page.result)){
+ const p=JSON.parse(raw.slice("HW33_PROPOSAL:".length));
+ const key=p.task_id+"::"+p.nonce;
+ const canonical=JSON.stringify(Object.fromEntries(Object.keys(p).sort().map(k=>[k,p[k]])));
+ if(seen.has(key)){if(seen.get(key)!==canonical)throw Error("Conflicting receipt");continue;}
+ const id=await chrome.downloads.download({url:"data:text/plain;charset=utf-8,"+encodeURIComponent(raw),filename:"hw33-proposal.txt",saveAs:false,conflictAction:"uniquify"});
+ let complete=false;
+ for(let i=0;i<30&&Date.now()<deadline;i++){
+ const [d]=await chrome.downloads.search({id});
+ if(d?.state==="complete"){complete=true;break;}
+ if(d?.state==="interrupted")throw Error("Download interrupted");
+ await new Promise(r=>setTimeout(r,500));
  }
- if(seen.size!==3)throw Error('Batch incomplete');
+ if(!complete)throw Error("Download not completed");
+ seen.set(key,canonical);await chrome.storage.local.set({hw33Receipts:Object.fromEntries(seen)});n++;
+ }
+ if(seen.size<3)await new Promise(r=>setTimeout(r,2000));
+ }
+ if(seen.size!==3)throw Error("Batch incomplete");
  reply({count:n});
  }catch(e){reply({error:e.message});}
  finally{busy=false;await chrome.offscreen.closeDocument().catch(()=>{});}
