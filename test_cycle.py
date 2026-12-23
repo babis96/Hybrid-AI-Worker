@@ -24,4 +24,6 @@ class CycleTests(unittest.TestCase):
         with self.assertRaises(OSError): cycle(self.raw,self.ledger,self.sent.append,fail)
         r=cycle(self.raw,Ledger(self.ledger.path),self.sent.append,self.received.append)
         self.assertEqual(r['outcome']['document']['value'],13)
-        with closing(self.ledger.connect()) as c: self.assertEqual(c.execute('SELECT used FROM budget').fetchone()[0],1)
+        with closing(self.ledger.connect()) as c:
+            self.assertEqual(c.execute('SELECT used FROM synthetic_budget').fetchone()[0],1)
+            self.assertEqual(c.execute('SELECT COALESCE(SUM(used),0) FROM budget').fetchone()[0],0)
