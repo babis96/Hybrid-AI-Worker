@@ -21,7 +21,7 @@ class RunnerTests(unittest.TestCase):
     def test_timeout(self):
         self.assertEqual(execute(self.t,{},self.p,ledger=self.ledger,timeout=0.000001)['status'],'TIMEOUT')
     def test_timeout_limit(self):
-        with self.assertRaises(ValueError): execute(self.t,{},self.p,timeout=6)
+        with self.assertRaises(ValueError): execute(self.t,{},self.p,ledger=self.ledger,timeout=6)
     def test_original(self):
         d={}
         execute(self.t,d,self.p,ledger=self.ledger)
