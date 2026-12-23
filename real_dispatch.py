@@ -3,13 +3,17 @@ from anchored_provider import propose
 from pinned_inventory import inventory
 from dispatcher import dispatch
 from adversarial_budget import ADVERSARIAL
+from acceptance_budget import CHECKS
+from quality_gate import evaluate
 from node_acceptance import run as acceptance
 SAFE_CASES = ('oversized response blocks subsequent empty response','within budget remains allowed','oversized response blocked','exact exhaustion permits empty response','zero budget permits empty response','exact exhaustion blocks positive response and subsequent empty response')
 def execute(task,approval,root,db,provider,runner,free_confirmed=False):
     authorize(task,approval)
     inv=inventory(root,task['commit'],task['files'],approval['files'])
     if task['suite']=='node-budget':
-        runner=lambda staged:acceptance(staged,ADVERSARIAL,6)
+        def runner(staged):
+            gate=evaluate(staged,lambda s:acceptance(s,CHECKS,3),lambda s:acceptance(s,ADVERSARIAL,6))
+            return dict(gate['checks']['adversarial'],status=gate['status'],checks=gate['checks'])
     history=[]; seen=[]
     for attempt in (1,2):
         edits=propose(task,approval,root,db,lambda payload:provider(payload,history[:]),attempt,free_confirmed)
