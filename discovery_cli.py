@@ -5,6 +5,7 @@ from google_docs_adapter import DocsStore
 from discovery_audit import audit
 from discovery_repair import validate_config,listing
 from targeted_patch import discovery_patch
+from discovery_fixture import fixture,inventory_gate
 from generic_generator import generate
 from generic_gemini import generate as remote
 from repair_cycle import repair
@@ -56,10 +57,11 @@ def main():
                 git('worktree','add','--detach',str(w),e['commit'])
                 try:
                     (w/path).write_text(replacement)
-                    r=listing(w,cfg['dependencies'],expected)
-                    print(json.dumps({'discovery_diagnostic':r,'missing_files':sorted(expected-set(r['listed_names'])),'unexpected_files':sorted(set(r['listed_names'])-expected)},sort_keys=True),flush=True)
-                    if set(r['listed_names'])!=expected or r['listed_files']!=len(expected): r['status']='FAIL'
-                    return {'status':r['status'],'executed':r['listed_tests'],'exit_code':r['exit_code'] if r['status']=='PASS' else 1}
+                    base=listing(w,cfg['dependencies'],expected)
+                    full=listing(w,cfg['dependencies'],expected,fixture=fixture())
+                    ok=inventory_gate(base,full,expected)
+                    print(json.dumps({'base':base,'full':full,'missing_full':sorted(expected-set(full['listed_names'])),'inventory_pass':ok},sort_keys=True),flush=True)
+                    return {'status':'PASS' if ok else 'FAIL','executed':full['listed_tests'],'exit_code':0 if ok else 1}
                 finally: git('worktree','remove','--force',str(w))
         result=repair(t,inv,policy,propose,run,p/'ledger.db',approved=True,max_attempts=2)
         result.update(project_tests_executed=False,node_tests_executed=False,node_files_preserved=len(nodes),expected_playwright_files=len(expected))
