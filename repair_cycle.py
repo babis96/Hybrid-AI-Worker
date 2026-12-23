@@ -4,7 +4,10 @@ from task_policy import plan,validate_patch
 def repair(task,inventory,policy,propose,run,db,*,approved=False,max_attempts=2):
     if approved is not True or type(max_attempts) is not int or not 1<=max_attempts<=3: raise ValueError('approval or limit')
     p=plan(task,inventory,policy)
-    digest=hashlib.sha256(json.dumps({'plan':p,'limit':max_attempts},sort_keys=True).encode()).hexdigest()
+    def canonical(value):
+        if isinstance(value,(set,frozenset)): return sorted(value)
+        raise TypeError('unsupported policy')
+    digest=hashlib.sha256(json.dumps({'plan':p,'limit':max_attempts,'inventory':{k:hashlib.sha256(v).hexdigest() for k,v in inventory.items()},'policy':policy},sort_keys=True,default=canonical,allow_nan=False).encode()).hexdigest()
     identity=task['task_id']+'::'+task['nonce']
     feedback=None
     with closing(sqlite3.connect(db)) as c:
