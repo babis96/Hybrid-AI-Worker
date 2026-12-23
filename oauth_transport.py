@@ -46,3 +46,17 @@ def process(raw,ledger):
     e=json.loads(raw)
     if e.get('scope')!='synthetic': raise ValueError('synthetic only')
     return ingest(raw,ledger=ledger)
+
+def mailbox_create(api):
+    return api.files().create(body={'name':'Hybrid Worker synthetic mailbox','mimeType':'application/json'},fields='id').execute()['id']
+
+def mailbox_once(api,file_id,ledger):
+    from googleapiclient.http import MediaInMemoryUpload
+    meta=api.files().get(fileId=file_id,fields='id,mimeType,size,ownedByMe,shared,trashed').execute()
+    if meta.get('mimeType')!='application/json' or not meta.get('ownedByMe') or meta.get('shared') or meta.get('trashed') or int(meta.get('size',0))>16384:
+        raise ValueError('unsafe mailbox')
+    raw=api.files().get_media(fileId=file_id).execute()
+    if len(raw)>16384: raise ValueError('mailbox too large')
+    result=process(raw.decode('utf-8'),ledger)
+    # Separate result file: never overwrite the incoming task.
+    return api.files().create(body={'name':'Hybrid Worker synthetic result','mimeType':'application/json'},media_body=MediaInMemoryUpload(result.encode(),mimetype='application/json'),fields='id').execute()['id']
