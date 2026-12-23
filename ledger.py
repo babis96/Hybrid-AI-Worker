@@ -37,6 +37,7 @@ class Ledger:
         token=secrets.token_hex(16)
         with closing(self.connect()) as c:
             c.execute("CREATE TABLE IF NOT EXISTS budget (day TEXT PRIMARY KEY, used INTEGER NOT NULL)")
+            c.execute('CREATE TABLE IF NOT EXISTS synthetic_budget (day TEXT PRIMARY KEY, used INTEGER NOT NULL)')
             c.execute("BEGIN IMMEDIATE")
             day=c.execute("SELECT date('now')").fetchone()[0]
             row=c.execute("SELECT digest FROM tasks WHERE id=? AND nonce=?",(task['task_id'],task['nonce'])).fetchone()
@@ -44,13 +45,14 @@ class Ledger:
                 c.rollback()
                 if row[0]!=digest: raise ValueError('identity conflict')
                 return None
-            used=c.execute("SELECT used FROM budget WHERE day=?",(day,)).fetchone()
+            table='budget' if ai else 'synthetic_budget'
+            used=c.execute(f'SELECT used FROM {table} WHERE day=?',(day,)).fetchone()
             c.execute('CREATE TABLE IF NOT EXISTS ai22 (identity TEXT PRIMARY KEY,day TEXT NOT NULL)')
             anchored=c.execute('SELECT COUNT(*) FROM ai22 WHERE day=?',(day,)).fetchone()[0]
             if (ai and (used[0] if used else 0)+anchored>=min(limit,2)) or (used and not 0<=used[0]<limit):
                 c.rollback()
                 return None
-            c.execute("INSERT INTO budget VALUES (?,1) ON CONFLICT(day) DO UPDATE SET used=used+1",(day,))
+            c.execute(f'INSERT INTO {table} VALUES (?,1) ON CONFLICT(day) DO UPDATE SET used=used+1',(day,))
             c.execute("INSERT INTO tasks VALUES (?,?,?,?,?,NULL)",(task['task_id'],task['nonce'],digest,token,'RESERVED'))
             c.commit()
             return token
