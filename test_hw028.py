@@ -1,5 +1,6 @@
 import unittest,tempfile,json,sqlite3,subprocess,sys,time
 from pathlib import Path
+from contextlib import closing
 from backlog import Backlog
 from backlog_bridge import ingest,deliver_completed
 from bounded_loop import run
@@ -28,7 +29,7 @@ class HW028(unittest.TestCase):
         store.clear_fail=False
         self.assertEqual(ingest(Backlog(self.b.path),store,routes),'a')
         self.assertEqual(step(self.b,routes)[1]['status'],'PASS')
-        with sqlite3.connect(self.b.path) as c:
+        with closing(sqlite3.connect(self.b.path)) as c:
             self.assertEqual({r[0] for r in c.execute('SELECT stage FROM stages')},{'PREPARED','ACCEPTANCE','ADVERSARIAL'})
         with self.assertRaises(OSError): deliver_completed(self.b,store)
         store.log_fail=False
