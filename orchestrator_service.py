@@ -36,17 +36,23 @@ def main():
         envelope={'token':token[0],'task_digest':hashlib.sha256(json.dumps(row,sort_keys=True).encode()).hexdigest(),'result':result}
         private_write(p/(id+'.service-result.json'),json.dumps(envelope))
     def recover(id,row,token):
-        approved(id,row)
+        if 'cp' not in row: approved(id,row)
         envelope=json.loads(private_read(p/(id+'.service-result.json')))
         if envelope['token']!=token or envelope['task_digest']!=hashlib.sha256(json.dumps(row,sort_keys=True).encode()).hexdigest(): raise ValueError('receipt mismatch')
         return envelope['result']
     def api(id,row):
+        if 'cp' in row:
+            from cp_service import run
+            result=run(p,row); persist(id,row,result); return result
         task,approval,root=approved(id,row)
         key=private_read(p/'gemini.key').strip()
         result=execute(task,approval,root,p/'ledger.db',lambda payload,history:generate(payload,key,free_confirmed=True,feedback=history,anchored=True),gate,True,daily_limit=2)
         persist(id,row,result)
         return result
     def scheduled(id,row):
+        if 'cp' in row:
+            from cp_service import run
+            result=run(p,row); persist(id,row,result); return result
         task,approval,root=approved(id,row)
         receipt=json.loads(private_read(p/(id+'.scheduled.json')))
         if receipt.get('nonce')!=task['nonce'] or receipt.get('task_id')!=id: raise ValueError('receipt identity')
@@ -77,6 +83,11 @@ def main():
                 continue
     def admit():
         deliver_completed()
+        if cfg.get('cp_enabled') is True:
+            from cp_service import rows
+            for id,row in rows(p,cfg):
+                if row['lane']=='scheduled' and not (p/(id+'.proposal.json')).exists(): continue
+                q.add_task(id,row)
         inbox=p/'approved-inbox'
         inbox.mkdir(mode=0o700,exist_ok=True)
         for f in sorted(inbox.glob('*.json')):
