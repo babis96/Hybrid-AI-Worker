@@ -1,0 +1,42 @@
+"""Durable local SQLite ledger; interrupted work is quarantined, never retried automatically."""
+import sqlite3, json, hashlib, secrets
+from contextlib import closing
+from contracts import validate_task
+
+class Ledger:
+    def __init__(self,path):
+        self.path=path
+        with closing(self.connect()) as c:
+            c.execute("CREATE TABLE IF NOT EXISTS tasks (id TEXT, nonce TEXT, digest TEXT NOT NULL, token TEXT NOT NULL, state TEXT NOT NULL, checkpoint TEXT, PRIMARY KEY(id,nonce))")
+    def connect(self):
+        c=sqlite3.connect(self.path,timeout=5,isolation_level=None)
+        c.execute("PRAGMA synchronous=FULL")
+        return c
+    def reserve(self,task):
+        validate_task(task)
+        digest=hashlib.sha256(json.dumps(task,sort_keys=True).encode()).hexdigest()
+        token=secrets.token_hex(16)
+        with closing(self.connect()) as c:
+            c.execute("BEGIN IMMEDIATE")
+            row=c.execute("SELECT digest FROM tasks WHERE id=? AND nonce=?",(task['task_id'],task['nonce'])).fetchone()
+            if row:
+                c.rollback()
+                if row[0]!=digest: raise ValueError('identity conflict')
+                return None
+            c.execute("INSERT INTO tasks VALUES (?,?,?,?,?,NULL)",(task['task_id'],task['nonce'],digest,token,'RESERVED'))
+            c.commit()
+        return token
+    def transition(self,task,token,state,checkpoint):
+        validate_task(task)
+        if state not in ('RESERVED','COMPLETE','FAILED','INTERRUPTED'): raise ValueError('invalid state')
+        payload=json.dumps(checkpoint,allow_nan=False)
+        if len(payload.encode())>32768: raise ValueError('checkpoint limit')
+        digest=hashlib.sha256(json.dumps(task,sort_keys=True).encode()).hexdigest()
+        with closing(self.connect()) as c:
+            cur=c.execute("UPDATE tasks SET state=?,checkpoint=? WHERE id=? AND nonce=? AND digest=? AND token=? AND state='RESERVED'",(state,payload,task['task_id'],task['nonce'],digest,token))
+            return cur.rowcount==1
+    def read(self,task):
+        validate_task(task)
+        with closing(self.connect()) as c:
+            row=c.execute("SELECT state,checkpoint FROM tasks WHERE id=? AND nonce=?",(task['task_id'],task['nonce'])).fetchone()
+        return None if row is None else (row[0],json.loads(row[1]) if row[1] else None)
