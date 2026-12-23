@@ -1,0 +1,33 @@
+import json,hashlib,time
+from pathlib import Path
+from oauth_transport import private_read,private_write
+from pinned_inventory import inventory
+from cp_runner import check,evaluate
+from generic_gemini import generate
+from shared_budget import reserve
+def rows(p,cfg):
+    c=json.loads(private_read(p/'cp-config.json'))
+    root=Path(cfg['cp_checkout']).resolve()
+    for lane,t in c['tasks'].items():
+        yield t['id'],{'lane':lane,'repository':cfg['cp_repository'],'files':[t['path']],'cp':t,'commit':c['commit'],'root':str(root)}
+def run(p,row):
+    t=row['cp']; path=t['path']; test=t['test']
+    inv=inventory(row['root'],row['commit'],[path,test],[path,test])
+    source,tests=inv[path],inv[test]
+    name,testname=Path(path).name,Path(test).name
+    baseline=check(source,tests,name,testname)
+    if baseline['status']!='FAIL' or baseline['executed']!=3: raise ValueError('baseline not demonstrated')
+    digest=hashlib.sha256(source).hexdigest()
+    if row['lane']=='free-api':
+        payload=json.dumps({'objective':t['objective'],'files':[{'path':path,'before_sha256':digest,'source':source.decode()}],'acceptance_tests':tests.decode()})
+        if not reserve(p/'ledger.db',t['id']+'::1',daily_limit=450,token_bound=2*len(payload.encode())+16384): raise ValueError('budget')
+        raw=generate(payload,private_read(p/'gemini.key').strip(),free_confirmed=True)
+    else:
+        raw=private_read(p/(t['id']+'.proposal.json'))
+    edits=json.loads(raw)
+    if not isinstance(edits,list) or len(edits)!=1: raise ValueError('one edit')
+    e=edits[0]
+    if set(e)!={'path','before_sha256','replacement'} or e['path']!=path or e['before_sha256']!=digest: raise ValueError('scope')
+    result=evaluate(source,e['replacement'].encode(),tests,name,testname)
+    if result['status']=='PASS': private_write(p/(t['id']+'.candidate.json'),json.dumps(e))
+    return result
