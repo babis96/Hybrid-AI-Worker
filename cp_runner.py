@@ -12,7 +12,7 @@ def check(source,tests,name,test_name):
         if not node: raise ValueError('Node missing')
         p=Path(d); (p/name).write_bytes(source); (p/test_name).write_bytes(tests)
         with tempfile.TemporaryFile() as out:
-            r=subprocess.run(['bwrap','--unshare-all','--die-with-parent','--new-session','--clearenv','--ro-bind','/usr','/usr','--ro-bind-try','/lib','/lib','--ro-bind-try','/lib64','/lib64','--ro-bind',d,'/work','--tmpfs','/tmp','--dev','/dev','--proc','/proc','--ro-bind',str(Path(node).resolve()),'/node','--chdir','/work','/node','--test','--test-reporter=tap',test_name],stdout=out,stderr=subprocess.STDOUT,timeout=45,preexec_fn=limits)
+            r=subprocess.run(['prlimit','--cpu=20:20','--fsize=262144:262144','--as=2147483648:2147483648','--','bwrap','--unshare-all','--die-with-parent','--new-session','--clearenv','--ro-bind','/usr','/usr','--ro-bind-try','/lib','/lib','--ro-bind-try','/lib64','/lib64','--ro-bind',d,'/work','--tmpfs','/tmp','--dev','/dev','--proc','/proc','--ro-bind',str(Path(node).resolve()),'/node','--chdir','/work','/node','--test','--test-reporter=tap',test_name],stdout=out,stderr=subprocess.STDOUT,timeout=45)
             out.seek(0); raw=out.read(262145)
     if len(raw)>262144: raise ValueError('output size')
     if not re.search(rb'^TAP version ',raw,re.M): raise ValueError('Node startup failed: '+raw[:1000].decode(errors='replace'))
