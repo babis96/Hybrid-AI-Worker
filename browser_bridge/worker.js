@@ -17,6 +17,8 @@ chrome.runtime.onMessage.addListener((m,s,reply)=>{
  try{
  const [tab]=await chrome.tabs.query({active:true,currentWindow:true});
  if(!tab?.id||new URL(tab.url).origin!=="https://gemini.google.com")throw Error("Open Gemini first");
+ const stored=await chrome.storage.local.get('hw33Receipts');
+ seen.clear();for(const [k,v] of Object.entries(stored.hw33Receipts||{}))seen.set(k,v);
  const n=await copyOnce({read,extract,seen,wait:ms=>new Promise(r=>setTimeout(r,ms)),click:async()=>{
  const [r]=await chrome.scripting.executeScript({target:{tabId:tab.id},func:()=>{
  const buttons=[...document.querySelectorAll("button")].filter(b=>!b.disabled&&b.getClientRects().length&&/^(copy response|copy)$/i.test((b.getAttribute("aria-label")||b.getAttribute("title")||"").trim()));
@@ -28,6 +30,7 @@ chrome.runtime.onMessage.addListener((m,s,reply)=>{
  if(new TextEncoder().encode(raw).length>4096)throw Error("Proposal too large");
  await chrome.downloads.download({url:"data:text/plain;charset=utf-8,"+encodeURIComponent(raw),filename:"hw33-proposal.txt",saveAs:false,conflictAction:"uniquify"});
  }});
+ await chrome.storage.local.set({hw33Receipts:Object.fromEntries(seen)});
  reply({count:n});
  }catch(e){reply({error:e.message});}
  finally{busy=false;await chrome.offscreen.closeDocument().catch(()=>{});}
