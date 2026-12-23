@@ -9,7 +9,18 @@ from google_docs_adapter import DocsStore
 def deliver(store,folder,db,seconds=360):
     reg=registry()
     raw=store.pending()
-    if not raw: raise ValueError('no approved pending batch')
+    if not raw:
+        for identity in reg:
+            marker='HW33_RESULT:'+identity+' '
+            lines=[]
+            for channel in ('inbox','log'):
+                content,_=store.read(channel)
+                matches=[x for x in content.splitlines() if x.startswith(marker)]
+                if len(matches)!=1: raise ValueError('no approved pending batch')
+                lines.append(matches[0])
+            result=json.loads(lines[0][len(marker):])
+            if lines[0]!=lines[1] or result.get('status')!='PASS' or result.get('task_id')!=reg[identity]['task_id']: raise ValueError('receipt mismatch')
+        return {'status':'PASS','completed':3,'already_delivered':True}
     pending=json.loads(raw)
     expected=[{k:v for k,v in a.items() if k!='threshold'} | {'objective':f"Free shipping starts at exactly {a['threshold']} cents; preserve other behavior."} for a in reg.values()]
     if pending!={'scope':'synthetic-hw33','tasks':expected}: raise ValueError('pending mismatch')
