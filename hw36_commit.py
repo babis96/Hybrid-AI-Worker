@@ -22,7 +22,7 @@ def commit_candidate(root,raw):
             git('commit','-m','HW036: stop execution after byte budget exceedance',cwd=w)
             sha=git('rev-parse','HEAD',cwd=w)
             if git('rev-parse','HEAD^',cwd=w)!=BASE or git('diff','--name-only',BASE,sha,cwd=w)!=PATH: raise ValueError('commit gate')
-            if git('show',sha+':'+PATH,cwd=w)!=candidate.decode().strip(): raise ValueError('content mismatch')
+            if subprocess.check_output(['/usr/bin/git','-C',str(w),'show',sha+':'+PATH],env=env,timeout=30)!=candidate: raise ValueError('content mismatch')
             git('update-ref','refs/heads/'+BRANCH,sha,BASE)
             return dict(evidence,commit=sha,parent=BASE,branch=BRANCH,pushed=False)
         finally:
