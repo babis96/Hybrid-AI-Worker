@@ -16,7 +16,12 @@ class Backlog:
         with closing(self.connect()) as c:
             c.execute('BEGIN IMMEDIATE')
             if any(not c.execute('SELECT 1 FROM backlog WHERE id=?',(d,)).fetchone() for d in deps): raise ValueError('unknown dependency')
-            c.execute("INSERT INTO backlog VALUES(?,?,?,?,'PENDING',NULL,NULL)",(id,raw,priority,json.dumps(list(deps))))
+            depraw=json.dumps(list(deps))
+            existing=c.execute('SELECT payload,priority,deps FROM backlog WHERE id=?',(id,)).fetchone()
+            if existing:
+                if existing!=(raw,priority,depraw): raise ValueError('task identity conflict')
+                c.commit(); return
+            c.execute("INSERT INTO backlog VALUES(?,?,?,?,'PENDING',NULL,NULL)",(id,raw,priority,depraw))
             c.commit()
     def claim(self):
         with closing(self.connect()) as c:
