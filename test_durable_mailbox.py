@@ -16,7 +16,9 @@ class RecoveryTests(unittest.TestCase):
         a=self.run_task(); b=self.run_task()
         self.assertEqual(a,b); self.assertEqual(self.out[0],self.out[1])
         self.assertEqual(a['outcome']['document']['value'],42)
-        with closing(self.ledger.connect()) as c: self.assertEqual(c.execute('SELECT used FROM budget').fetchone()[0],1)
+        with closing(self.ledger.connect()) as c:
+            self.assertEqual(c.execute('SELECT used FROM synthetic_budget').fetchone()[0],1)
+            self.assertEqual(c.execute('SELECT COALESCE(SUM(used),0) FROM budget').fetchone()[0],0)
     def test_delivery_failure(self):
         def fail(_): raise OSError('network')
         with self.assertRaises(OSError): self.run_task(fail)
