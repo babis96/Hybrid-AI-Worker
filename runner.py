@@ -3,7 +3,7 @@ import json, os, subprocess, sys, tempfile
 from pathlib import Path
 from contracts import validate_task
 
-def execute(task, document, patch, timeout=3):
+def _execute(task, document, patch, timeout=3):
     validate_task(task)
     if type(timeout) not in (int,float) or not 0<timeout<=5:
         raise ValueError('invalid timeout')
@@ -20,3 +20,18 @@ def execute(task, document, patch, timeout=3):
         if p.returncode or len(p.stdout)>32768:
             return {'status':'REJECTED'}
         return json.loads(p.stdout)
+
+def execute(task, document, patch, timeout=3, *, ledger, limit=10):
+    from ledger import Ledger
+    if type(ledger) is not Ledger: raise ValueError('persistent ledger required')
+    token=ledger.reserve_budget(task,limit)
+    if token is None: return {'status':'BLOCKED'}
+    try:
+        outcome=_execute(task,document,patch,timeout)
+        state='COMPLETE' if outcome['status']=='PROPOSED' else 'FAILED'
+        if not ledger.transition(task,token,state,outcome):
+            raise RuntimeError('checkpoint rejected')
+        return outcome
+    except Exception:
+        ledger.transition(task,token,'FAILED',{'status':'FAILED'})
+        raise
