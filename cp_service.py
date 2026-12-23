@@ -18,19 +18,33 @@ def run(p,row):
     baseline=check(source,tests,name,testname)
     if baseline['status']!='FAIL' or baseline['executed']!=3: raise ValueError('baseline not demonstrated')
     digest=hashlib.sha256(source).hexdigest()
-    if row['lane']=='free-api':
-        payload=json.dumps({'objective':t['objective'],'files':[{'path':path,'before_sha256':digest,'source':source.decode()}],'acceptance_tests':tests.decode()})
-        if not reserve(p/'ledger.db',t['id']+'::1',daily_limit=450,token_bound=2*len(payload.encode())+16384): raise ValueError('budget')
-        raw=generate(payload,private_read(p/'gemini.key').strip(),free_confirmed=True)
-    else:
-        raw=private_read(p/(t['id']+'.proposal.json'))
-    edits=json.loads(raw)
-    if not isinstance(edits,list) or len(edits)!=1: raise ValueError('one edit')
-    e=edits[0]
-    if set(e)!={'path','before_sha256','replacement'} or e['path']!=path or e['before_sha256']!=digest: raise ValueError('scope')
-    result=evaluate(source,e['replacement'].encode(),tests,name,testname)
-    if result['status']=='PASS': private_write(p/(t['id']+'.candidate.json'),json.dumps(e))
-    result['candidate_sha256']=hashlib.sha256(e['replacement'].encode()).hexdigest()
+    payload=json.dumps({'objective':t['objective'],'files':[{'path':path,'before_sha256':digest,'source':source.decode()}],'acceptance_tests':tests.decode()})
+    history=[]; seen=set()
+    for attempt in range(1,3 if row['lane']=='free-api' else 2):
+        if row['lane']=='free-api':
+            feedback=history[-1] if history else None
+            bound=2*(len(payload.encode())+len(json.dumps(feedback).encode()))+16384
+            if not reserve(p/'ledger.db',t['id']+'::'+str(attempt),daily_limit=450,token_bound=bound): raise ValueError('budget')
+            raw=generate(payload,private_read(p/'gemini.key').strip(),free_confirmed=True,feedback=feedback)
+        else:
+            raw=private_read(p/(t['id']+'.proposal.json'))
+        edits=json.loads(raw)
+        if not isinstance(edits,list) or len(edits)!=1: raise ValueError('one edit')
+        e=edits[0]
+        if set(e)!={'path','before_sha256','replacement'} or e['path']!=path or e['before_sha256']!=digest: raise ValueError('scope')
+        sha=hashlib.sha256(e['replacement'].encode()).hexdigest()
+        if sha in seen: return dict(result,reason='repeated patch',attempts=attempt)
+        seen.add(sha)
+        private_write(p/(t['id']+'.attempt-'+str(attempt)+'.json'),json.dumps(e))
+        diagnostics=[]
+        result=evaluate(source,e['replacement'].encode(),tests,name,testname,diagnostics.append)
+        private_write(p/(t['id']+'.attempt-'+str(attempt)+'.tap'),''.join(diagnostics))
+        result['candidate_sha256']=sha
+        result['attempts']=attempt
+        if result['status']=='PASS':
+            private_write(p/(t['id']+'.candidate.json'),json.dumps(e))
+            return result
+        history.append({'status':'FAIL','candidate':e['replacement'],'diagnostics':''.join(diagnostics)[:12000]})
     return result
 
 def delivery_plan(p,row,result):
