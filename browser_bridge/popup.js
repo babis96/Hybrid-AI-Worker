@@ -5,3 +5,4 @@ document.getElementById("import").addEventListener("click",async()=>{
  catch(e){status.textContent="Import failed: "+e.message;}
  finally{button.disabled=false;}
 });
+document.getElementById("native").addEventListener("click",async()=>{const status=document.getElementById("status");try{const r=await chrome.runtime.sendMessage({target:"hw-native-trial"});status.textContent=r.error||("Saved "+r.count+" proposal(s)");}catch(e){status.textContent=e.message;}});
