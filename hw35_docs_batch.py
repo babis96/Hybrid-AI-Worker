@@ -6,7 +6,7 @@ from hw35_receive import read
 from oauth_transport import private_dir,private_read,service
 from google_docs_adapter import DocsStore
 
-def deliver(store,folder,db,seconds=360):
+def deliver(store,folder,db,seconds=900):
     reg=registry()
     raw=store.pending()
     if not raw:
