@@ -7,7 +7,14 @@ def step(backlog,routes):
         if type(payload) is not dict or set(payload)!={'suite','input'} or payload['suite'] not in routes: raise ValueError('unsupported task')
         prepare,acceptance,adversarial=routes[payload['suite']]
         staged=prepare(payload['input'])
-        result=evaluate(staged,acceptance,adversarial)
+        backlog.checkpoint(id,token,'PREPARED')
+        def checked(stage,runner):
+            def invoke(s):
+                result=runner(s)
+                backlog.checkpoint(id,token,stage)
+                return result
+            return invoke
+        result=evaluate(staged,checked('ACCEPTANCE',acceptance),checked('ADVERSARIAL',adversarial))
     except Exception:
         result={'status':'FAIL','reason':'execution rejected'}
     if not backlog.finish(id,token,result): raise RuntimeError('lost reservation')
