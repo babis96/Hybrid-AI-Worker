@@ -17,7 +17,7 @@ def main():
         if cfg['repository']!='babis96/QA-Workstation-': raise ValueError('repository')
         root=Path(cfg['checkout']).resolve()
         source=inventory(root,BASE,[NAME],[NAME])[NAME].decode()
-        t=dict(task_id='HW37-1',nonce='API037',revision=1,repository=cfg['repository'],branch='implementation/hw037-api-pilot',commit=BASE,files=[NAME],suite='discovery',objective="Restrict Playwright test discovery to *.spec.ts using a single testMatch property immediately after testDir. Preserve all other configuration.")
+        t=dict(task_id='HW37-2',nonce='API037',revision=1,repository=cfg['repository'],branch='implementation/hw037-api-pilot',commit=BASE,files=[NAME],suite='discovery',objective="Restrict Playwright test discovery to *.spec.ts using a single testMatch property immediately after testDir. Preserve all other configuration.")
         a=dict(t,disclosure=True,task_sha256=hashlib.sha256(json.dumps(t,sort_keys=True,separators=(',',':')).encode()).hexdigest())
         if input('Confirm current Gemini project free tier, billing disabled and private source disclosure permitted (NO BILLING): ')!='NO BILLING': raise ValueError('not confirmed')
         key=private_read(p/'gemini.key').strip()
@@ -39,7 +39,7 @@ def main():
                     return dict(status='PASS' if inventory_gate(base,full,expected) else 'FAIL',exit_code=0 if inventory_gate(base,full,expected) else 1,baseline=baseline,base=base,full=full,browser_tests_executed=False)
                 finally:
                     subprocess.run(cmd+['remove','--force',str(w)],check=True,timeout=60)
-        result=run_api(q,root,p/'ledger.db',lambda payload,history:generate(payload,key,free_confirmed=True,feedback=history,anchored=True),runner,True)
+        result=run_api(q,root,p/'ledger.db',lambda payload,history:generate(payload,key,free_confirmed=True,feedback=history,anchored=True),runner,True,daily_limit=450)
         print(json.dumps(result,sort_keys=True))
         if not result or result['status']!='PASS': raise SystemExit(1)
 if __name__=='__main__': main()
