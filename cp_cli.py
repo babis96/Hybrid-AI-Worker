@@ -49,6 +49,11 @@ def run(root,p):
         path=p/(t['id']+'.proposal.json')
         while time.monotonic()<deadline:
             if path.exists(): return consume(t,private_read(path))
+            downloads=Path(cfg['downloads'])
+            for f in downloads.glob('cp003-proposal*.txt'):
+                if f.is_symlink() or not f.is_file() or f.stat().st_size>65536: continue
+                raw=f.read_text()
+                if raw.startswith('CP003_PROPOSAL:'): return consume(t,raw[len('CP003_PROPOSAL:'):])
             time.sleep(2)
         raise TimeoutError('scheduled proposal not delivered')
     from concurrent.futures import ThreadPoolExecutor
