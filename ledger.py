@@ -40,3 +40,26 @@ class Ledger:
         with closing(self.connect()) as c:
             row=c.execute("SELECT state,checkpoint FROM tasks WHERE id=? AND nonce=?",(task['task_id'],task['nonce'])).fetchone()
         return None if row is None else (row[0],json.loads(row[1]) if row[1] else None)
+
+    def reserve_budget(self,task,limit=10):
+        validate_task(task)
+        if type(limit) is not int or not 1<=limit<=10: raise ValueError('budget limit')
+        digest=hashlib.sha256(json.dumps(task,sort_keys=True).encode()).hexdigest()
+        token=secrets.token_hex(16)
+        with closing(self.connect()) as c:
+            c.execute("CREATE TABLE IF NOT EXISTS budget (day TEXT PRIMARY KEY, used INTEGER NOT NULL)")
+            c.execute("BEGIN IMMEDIATE")
+            day=c.execute("SELECT date('now')").fetchone()[0]
+            row=c.execute("SELECT digest FROM tasks WHERE id=? AND nonce=?",(task['task_id'],task['nonce'])).fetchone()
+            if row:
+                c.rollback()
+                if row[0]!=digest: raise ValueError('identity conflict')
+                return None
+            used=c.execute("SELECT used FROM budget WHERE day=?",(day,)).fetchone()
+            if used and not 0<=used[0]<limit:
+                c.rollback()
+                return None
+            c.execute("INSERT INTO budget VALUES (?,1) ON CONFLICT(day) DO UPDATE SET used=used+1",(day,))
+            c.execute("INSERT INTO tasks VALUES (?,?,?,?,?,NULL)",(task['task_id'],task['nonce'],digest,token,'RESERVED'))
+            c.commit()
+            return token
