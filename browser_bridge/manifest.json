@@ -3,7 +3,7 @@
   "name": "Hybrid Worker Selected Proposal",
   "version": "0.1.0",
   "permissions": [
-    "contextMenus"
+    "contextMenus", "downloads"
   ],
   "background": {
     "service_worker": "worker.js"
