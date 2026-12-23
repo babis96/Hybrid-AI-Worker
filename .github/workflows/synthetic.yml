@@ -1,7 +1,7 @@
 name: Synthetic engine tests
 on:
   push:
-    branches: [implementation/execution-engine]
+    branches: [implementation/execution-engine, implementation/parallel-providers]
   workflow_dispatch:
 permissions:
   contents: read
