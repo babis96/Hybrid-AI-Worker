@@ -7,6 +7,7 @@ class Store:
         self.raw=json.dumps({'scope':'synthetic-hw33','tasks':[{k:v for k,v in a.items() if k!='threshold'}|{'objective':f"Free shipping starts at exactly {a['threshold']} cents; preserve other behavior."} for a in registry().values()]})
         self.lines={}
     def pending(self): return self.raw
+    def read(self,c): return '\n'.join(v for (channel,_),v in self.lines.items() if channel==c),'rev'
     def ensure_line(self,c,m,l):
         if (c,m) in self.lines and self.lines[c,m]!=l: raise ValueError('conflict')
         self.lines[c,m]=l
@@ -24,6 +25,7 @@ class BatchTests(unittest.TestCase):
             db=folder/'receipts.db'
             self.assertEqual(deliver(store,folder,db,30),{'status':'PASS','completed':3})
             self.assertIsNone(store.raw); self.assertEqual(len(store.lines),6)
+            self.assertEqual(deliver(store,folder,db,30),{'status':'PASS','completed':3,'already_delivered':True})
             store.raw=raw
             self.assertEqual(deliver(store,folder,db,30)['completed'],3)
             self.assertEqual(len(store.lines),6)
