@@ -4,5 +4,5 @@ chrome.contextMenus.onClicked.addListener(async(info,tab)=>{
  const s=info.selectionText||"";
  if(s.length>4096||!s.startsWith("HW31_PROPOSAL:HW-SCHEDULED-001 "))return;
  const url="data:text/plain;charset=utf-8,"+encodeURIComponent(s);
- await chrome.tabs.create({url});
+ await chrome.downloads.download({url,filename:'hw31-proposal.txt',saveAs:true,conflictAction:'uniquify'});
 });
