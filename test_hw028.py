@@ -39,7 +39,8 @@ class HW028(unittest.TestCase):
         self.b.add('a',{'suite':'x','input':1})
         marker=self.root/'escaped'
         def prepare(x):
-            subprocess.Popen([sys.executable,'-c','import time,pathlib,sys; time.sleep(2); pathlib.Path(sys.argv[1]).touch()',str(marker)])
+            child=subprocess.Popen([sys.executable,'-c','import time,pathlib,sys; time.sleep(2); pathlib.Path(sys.argv[1]).touch()',str(marker)])
+            child.wait(timeout=10)
             time.sleep(10)
             return {}
         ok=lambda s:{'status':'PASS'}
