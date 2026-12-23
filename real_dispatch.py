@@ -7,7 +7,7 @@ from acceptance_budget import CHECKS
 from quality_gate import evaluate
 from node_acceptance import run as acceptance
 SAFE_CASES = ('oversized response blocks subsequent empty response','within budget remains allowed','oversized response blocked','exact exhaustion permits empty response','zero budget permits empty response','exact exhaustion blocks positive response and subsequent empty response')
-def execute(task,approval,root,db,provider,runner,free_confirmed=False):
+def execute(task,approval,root,db,provider,runner,free_confirmed=False,daily_limit=2):
     authorize(task,approval)
     inv=inventory(root,task['commit'],task['files'],approval['files'])
     if task['suite']=='node-budget':
@@ -16,7 +16,7 @@ def execute(task,approval,root,db,provider,runner,free_confirmed=False):
             return dict(gate['checks']['adversarial'],status=gate['status'],checks=gate['checks'])
     history=[]; seen=[]
     for attempt in (1,2):
-        edits=propose(task,approval,root,db,lambda payload:provider(payload,history[:]),attempt,free_confirmed)
+        edits=propose(task,approval,root,db,lambda payload:provider(payload,history[:]),attempt,free_confirmed,daily_limit)
         if edits in seen: return {'status':'FAIL','reason':'repeated patch','attempts':history}
         seen.append(edits)
         envelope={k:task[k] for k in ('task_id','nonce','revision','suite')}
