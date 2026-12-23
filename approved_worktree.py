@@ -5,7 +5,7 @@ PATCH=[{'op':'add','path':'/scripts/test:list','value':'playwright test --list'}
 def git(repo,*args):
     env={'PATH':os.defpath,'HOME':str(repo),'GIT_CONFIG_NOSYSTEM':'1','GIT_CONFIG_GLOBAL':'/dev/null','GIT_TERMINAL_PROMPT':'0'}
     return subprocess.check_output(['git','-c','core.hooksPath=/dev/null','-c','core.fsmonitor=false','-C',str(repo),*args],env=env,stderr=subprocess.STDOUT,timeout=30)
-def apply(repo,approval):
+def apply(repo,approval,*,dependencies=None):
     repo=Path(repo).resolve()
     if set(approval)!={'branch','commit','blob_sha','patch','approved'} or approval['approved'] is not True or approval['patch']!=PATCH: raise ValueError('approval policy')
     branch=approval['branch']
@@ -29,6 +29,10 @@ def apply(repo,approval):
             checked=json.loads(p.read_text())
             if checked['scripts'].pop('test:list')!='playwright test --list' or checked!=original: raise ValueError('validation')
             if git(work,'diff','--name-only').decode().splitlines()!=['package.json']: raise ValueError('unexpected changes')
-            return {'status':'VALIDATED','structural_validation':True,'project_tests_executed':False,'patch':PATCH,'commit':commit}
+            listing={}
+            if dependencies is not None:
+                from playwright_guard import list_tests
+                listing=list_tests(work,dependencies)
+            return {**listing,'status':'VALIDATED','structural_validation':True,'project_tests_executed':False,'patch':PATCH,'commit':commit}
         finally:
             git(repo,'worktree','remove','--force',str(work))
