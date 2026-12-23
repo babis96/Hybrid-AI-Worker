@@ -20,10 +20,10 @@ chrome.runtime.onMessage.addListener((m,s,reply)=>{
  const stored=await chrome.storage.local.get('hw33Receipts');
  seen.clear();for(const [k,v] of Object.entries(stored.hw33Receipts||{}))seen.set(k,v);
  const n=await copyOnce({read,extract,seen,wait:ms=>new Promise(r=>setTimeout(r,ms)),click:async()=>{
- const [r]=await chrome.scripting.executeScript({target:{tabId:tab.id},func:()=>{
- const buttons=[...document.querySelectorAll("button")].filter(b=>!b.disabled&&b.getClientRects().length&&/^(copy response|copy)$/i.test((b.getAttribute("aria-label")||b.getAttribute("title")||"").trim()));
- if(buttons.length!==1)return false;
- buttons[0].click();return true;
+ await chrome.scripting.executeScript({target:{tabId:tab.id},files:["observer.js"]});
+ const [r]=await chrome.scripting.executeScript({target:{tabId:tab.id},func:async()=>{
+ const button=await waitForCopyButton(document,MutationObserver,window);
+ button.click();return true;
  }});
  if(!r?.result)throw Error("Copy button missing or ambiguous");
  },save:async raw=>{
