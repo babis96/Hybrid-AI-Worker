@@ -27,7 +27,7 @@ class Ledger:
     def read(self,task):
         validate_task(task)
         with closing(self.connect()) as c:
-            row=c.execute("SELECT state,checkpoint FROM tasks WHERE id=? AND nonce=?",(task['task_id'],task['nonce'])).fetchone()
+            row=c.execute("SELECT state,checkpoint,digest FROM tasks WHERE id=? AND nonce=?",(task['task_id'],task['nonce'])).fetchone()
         return None if row is None else (row[0],json.loads(row[1]) if row[1] else None)
 
     def reserve_budget(self,task,limit=10):
