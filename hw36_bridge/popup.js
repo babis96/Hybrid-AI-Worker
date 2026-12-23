@@ -1,0 +1,1 @@
+for(const id of ["arm","stop"])document.getElementById(id).onclick=async()=>{const r=await chrome.runtime.sendMessage({target:id});document.getElementById("status").textContent=JSON.stringify(r);};
