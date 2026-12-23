@@ -19,7 +19,12 @@ def generate(task, raw, ledger, provider, *, free_confirmed=False):
                 if k in d: raise ValueError('duplicate key')
                 d[k]=v
             return d
-        if json.loads(answer,object_pairs_hook=unique)!=expected: raise ValueError('patch policy')
+        parsed=json.loads(answer,object_pairs_hook=unique)
+        if parsed!=expected:
+            # Only report bounded structural metadata; never print arbitrary model text.
+            value=parsed.get('test:list') if isinstance(parsed,dict) else None
+            diagnostic={'object':isinstance(parsed,dict),'key_count':len(parsed) if isinstance(parsed,dict) else None,'expected_key':isinstance(parsed,dict) and 'test:list' in parsed,'value_type':type(value).__name__,'known_variant':value in ('npx playwright test --list','npm exec playwright -- test --list','playwright test --list') if isinstance(value,str) else False}
+            raise ValueError('patch policy: '+json.dumps(diagnostic))
         with tempfile.TemporaryDirectory() as d:
             p=Path(d)/'package.json'
             p.write_bytes(raw)
