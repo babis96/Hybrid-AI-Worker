@@ -4,6 +4,7 @@ from oauth_transport import private_dir,private_read,service
 from google_docs_adapter import DocsStore
 from discovery_audit import audit
 from discovery_repair import validate_config,listing
+from targeted_patch import discovery_patch
 from generic_generator import generate
 from generic_gemini import generate as remote
 from repair_cycle import repair
@@ -31,23 +32,30 @@ def main():
         path='playwright.config.ts'; source=git('show',e['commit']+':'+path)
         inv={path:source}; policy={'files':{path},'suites':{'discovery'}}
         if t['files']!=[path] or t['suite']!='discovery': raise ValueError('task scope')
-        if input('Confirm billing disabled and approve sending ONLY Playwright configuration to Gemini (type NO BILLING): ')!='NO BILLING': raise ValueError('not approved')
-        key=private_read(p/'gemini.key'); ledger=Ledger(p/'ledger.db'); attempt=0
+        offline=e['task']['objective'].startswith('OFFLINE:')
+        if not offline and input('Confirm billing disabled and approve sending ONLY Playwright configuration to Gemini (type NO BILLING): ')!='NO BILLING': raise ValueError('not approved')
+        key='' if offline else private_read(p/'gemini.key'); ledger=Ledger(p/'ledger.db'); attempt=0
         def propose(task,feedback):
             nonlocal attempt
             attempt+=1
+            if offline:
+                return [{'path':path,'before_sha256':hashlib.sha256(source).hexdigest(),'replacement':discovery_patch(source.decode(),"  testDir: 'tests',\n  testMatch: '**/*.spec.ts',")}]
             def reserve(_):
                 identity={'task_id':task['task_id'],'nonce':task['nonce']+'-AI-'+str(attempt),'revision':task['revision'],'allowed_keys':[hashlib.sha256(raw.encode()).hexdigest()]}
                 return ledger.reserve_budget(identity) is not None
             return generate(task,inv,policy,lambda payload:remote(payload,key,free_confirmed=True,feedback=feedback),reserve,approved_disclosure=True)
         def run(task,patch):
-            try: validate_config(source.decode(),patch[0]['replacement'])
+            try:
+                replacement=patch[0]['replacement']
+                if replacement.startswith("  testDir: 'tests',"):
+                    replacement=discovery_patch(source.decode(),replacement)
+                validate_config(source.decode(),replacement)
             except ValueError: return {'status':'FAIL','executed':0,'exit_code':2}
             with tempfile.TemporaryDirectory() as d:
                 w=Path(d)/'work'
                 git('worktree','add','--detach',str(w),e['commit'])
                 try:
-                    (w/path).write_text(patch[0]['replacement'])
+                    (w/path).write_text(replacement)
                     r=listing(w,cfg['dependencies'],expected)
                     if set(r['listed_names'])!=expected or r['listed_files']!=len(expected): r['status']='FAIL'
                     return {'status':r['status'],'executed':r['listed_tests'],'exit_code':r['exit_code'] if r['status']=='PASS' else 1}
