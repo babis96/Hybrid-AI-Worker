@@ -27,8 +27,6 @@ def main():
         if loc not in allowed: raise ValueError('allowlist')
         t={k:e[k] for k in ('task_id','nonce','revision')}
         t['allowed_keys']=[hashlib.sha256(raw.encode()).hexdigest()]
-        # Ledger contract uses short keys; bind full envelope via nonce-independent local checkpoint.
-        t['allowed_keys']=['value']
         ledger=Ledger(p/'ledger.db')
         saved=ledger.read(t)
         if saved:
