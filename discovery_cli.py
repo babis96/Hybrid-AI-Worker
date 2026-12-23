@@ -57,6 +57,7 @@ def main():
                 try:
                     (w/path).write_text(replacement)
                     r=listing(w,cfg['dependencies'],expected)
+                    print(json.dumps({'discovery_diagnostic':r,'missing_files':sorted(expected-set(r['listed_names'])),'unexpected_files':sorted(set(r['listed_names'])-expected)},sort_keys=True),flush=True)
                     if set(r['listed_names'])!=expected or r['listed_files']!=len(expected): r['status']='FAIL'
                     return {'status':r['status'],'executed':r['listed_tests'],'exit_code':r['exit_code'] if r['status']=='PASS' else 1}
                 finally: git('worktree','remove','--force',str(w))
