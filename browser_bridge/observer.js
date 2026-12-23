@@ -1,9 +1,9 @@
-function waitForCopyButton(doc,Observer,clock,limit=120000){
+function waitForCopyButton(doc,Observer,clock,limit=120000,exclude=new Set()){
  return new Promise((resolve,reject)=>{
   let observer,timer,stable,last,done=false;
   function finish(error,button){if(done)return;done=true;observer?.disconnect();clock.clearTimeout(timer);clock.clearTimeout(stable);error?reject(error):resolve(button);}
   function scan(){
-   const buttons=[...doc.querySelectorAll("button")].filter(b=>!b.disabled&&b.getClientRects().length&&/^copy response$/i.test((b.getAttribute("aria-label")||b.getAttribute("title")||"").trim()));
+   const buttons=[...doc.querySelectorAll("button")].filter(b=>!exclude.has(b)&&!b.disabled&&b.getClientRects().length&&/^copy response$/i.test((b.getAttribute("aria-label")||b.getAttribute("title")||"").trim()));
    if(buttons.length!==1){last=null;clock.clearTimeout(stable);return;}
    if(last===buttons[0])return;
    last=buttons[0];clock.clearTimeout(stable);
