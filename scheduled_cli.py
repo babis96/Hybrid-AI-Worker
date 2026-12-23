@@ -2,6 +2,7 @@ import json,fcntl
 from oauth_transport import private_dir,private_read,service
 from google_docs_adapter import DocsStore
 from scheduled_trial import TASK,execute
+from proposal_import import parse
 from dispatch_checkpoint import deliver
 def main():
     from googleapiclient.discovery import build
@@ -20,7 +21,7 @@ def main():
         lines=[l for l in s.read('inbox')[0].splitlines() if l.startswith(marker)]
         if not lines: print('WAITING FOR GEMINI'); return
         if len(lines)!=1 or len(lines[0])>4096: raise ValueError('proposal conflict')
-        proposal=json.loads(lines[0][len(marker):])
+        proposal=parse(lines[0])
         result=deliver(s,p/'scheduled31.db',proposal,execute)
         s.clear_if_equal(raw)
         print(json.dumps(result,sort_keys=True))
