@@ -1,11 +1,18 @@
 """One-shot private generation; operator must verify key project has no billing."""
 import json,fcntl,getpass,hashlib
-from oauth_transport import private_dir,private_read,service
+from oauth_transport import private_dir,private_read,private_write,service
 from google_docs_adapter import DocsStore
 from github_read import fetch
 from ai_generator import generate
 from gemini_transport import generate as remote
 from ledger import Ledger
+def credential(p,name,label):
+    path=p/name
+    if path.exists(): return private_read(path).decode() if isinstance(private_read(path),bytes) else private_read(path)
+    value=getpass.getpass(label)
+    if not value: raise ValueError('missing credential')
+    private_write(path,value)
+    return value
 def main():
     from googleapiclient.discovery import build
     p=private_dir()
@@ -34,10 +41,10 @@ def main():
             result=saved[1]
         else:
             if input('Confirm the Gemini API key belongs to a project with billing disabled (type NO BILLING): ')!='NO BILLING': raise ValueError('billing not confirmed')
-            source=fetch(*loc,getpass.getpass('Read-only GitHub token: '))
+            source=fetch(*loc,credential(p,'github.key','Read-only GitHub token: '))
             sha=hashlib.sha1(b'blob '+str(len(source)).encode()+b'\0'+source).hexdigest()
             if sha!=e['blob_sha']: raise ValueError('stale blob')
-            key=getpass.getpass('Gemini API key: ')
+            key=credential(p,'gemini.key','Gemini API key: ')
             result=generate(t,source,ledger,lambda prompt:remote(prompt,key,free_confirmed=True),free_confirmed=True)
         marker='HW_RESULT:'+t['task_id']+'::'+t['nonce']
         payload=json.dumps(result,sort_keys=True)
