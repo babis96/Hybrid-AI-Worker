@@ -41,10 +41,22 @@ def main():
             attempt+=1
             if offline:
                 return [{'path':path,'before_sha256':hashlib.sha256(source).hexdigest(),'replacement':discovery_patch(source.decode(),"  testDir: 'tests',\n  testMatch: '**/*.spec.ts',")}]
+            reservation = []
             def reserve(_):
                 identity={'task_id':task['task_id'],'nonce':task['nonce']+'-AI-'+str(attempt),'revision':task['revision'],'allowed_keys':[hashlib.sha256(raw.encode()).hexdigest()]}
-                return ledger.reserve_budget(identity,ai=True) is not None
-            return generate(task,inv,policy,lambda payload:remote(payload,key,free_confirmed=True,feedback=feedback),reserve,approved_disclosure=True)
+                token = ledger.reserve_budget(identity,ai=True)
+                if token is not None: reservation.append((identity,token))
+                return token is not None
+            try:
+                result = generate(task,inv,policy,lambda payload:remote(payload,key,free_confirmed=True,feedback=feedback),reserve,approved_disclosure=True)
+            except BaseException:
+                for identity,token in reservation:
+                    ledger.transition(identity,token,'FAILED',{'phase':'proposal','reason':'generation interrupted or failed'})
+                raise
+            for identity,token in reservation:
+                if not ledger.transition(identity,token,'COMPLETE',{'phase':'proposal','qa_certified':False}):
+                    raise RuntimeError('reservation lost')
+            return result
         def run(task,patch):
             try:
                 replacement=patch[0]['replacement']
