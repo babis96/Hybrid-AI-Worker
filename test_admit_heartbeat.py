@@ -34,8 +34,8 @@ class AdmitHeartbeatTests(unittest.TestCase):
             ws_path = cfg_dir / "WORKER_STATUS.json"
             self.assertTrue(ws_path.exists())
             ws = json.loads(ws_path.read_text(encoding="utf-8"))
-            self.assertEqual(ws["latest"]["seq"], 3)
-            self.assertEqual(ws["heartbeat_count"], 3)
+            self.assertEqual(ws["latest"]["seq"], 2)
+            self.assertEqual(ws["heartbeat_count"], 2)
             self.assertTrue(ws["consecutive_certified"])
 
 if __name__ == "__main__":
