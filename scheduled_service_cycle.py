@@ -23,6 +23,8 @@ def cycle(store,p,q,rows):
         id,row=eligible[0]
     if not re.fullmatch(r'[A-Za-z0-9_-]{1,80}',id): raise ValueError('task id')
     a=publish(store,p,row)
+    from scheduled_inbox import collect
+    if not (p/(id+'.proposal.json')).exists(): collect(store,p,row,a)
     receipt=p/(id+'.scheduled-receipt.txt')
     if receipt.exists():
         receive(p,row,private_read(receipt))
