@@ -145,3 +145,35 @@ def emit_service_heartbeat(cfg_dir, service_state="active", quota_used=0, daily_
     if health.get("stale"):
         write_checkpoint(cfg_dir, "WORKER-HEARTBEAT", "heartbeat_check", "FAIL", {"reason": f"stale_heartbeat_{health.get('age_sec')}s"})
     return record_worker_heartbeat(cfg_dir, next_seq, service_state, int(quota_used), int(daily_limit))
+
+
+def run_service_cycle(cfg_dir, cfg=None, tasks=None, executor=None, service_state="active", quota_used=0, daily_limit=48, seq=None):
+    cfg_path = Path(cfg_dir)
+    cfg = cfg or {}
+    daily_limit = int(cfg.get("daily_limit", daily_limit))
+    if daily_limit < 1 or daily_limit > 450:
+        daily_limit = 48
+    health = check_heartbeat_health(cfg_path)
+    last_error = None
+    processed = []
+    if health.get("stale"):
+        last_error = f"stale_heartbeat_{health.get('age_sec')}s"
+        write_checkpoint(cfg_path, "WORKER-HEARTBEAT", "heartbeat_check", "FAIL", {"reason": last_error})
+    for task in (tasks or []):
+        tid = task.get("id", "UNKNOWN")
+        write_checkpoint(cfg_path, tid, "api_request", "STARTED", {"suite": task.get("suite")})
+        try:
+            res = executor(task) if executor else {"status": "SKIPPED", "exit_code": 0}
+            write_checkpoint(cfg_path, tid, "result_persistence", res.get("status", "UNKNOWN"), {"exit_code": res.get("exit_code")})
+            processed.append({"id": tid, "status": res.get("status", "UNKNOWN")})
+        except Exception as exc:
+            last_error = str(exc)
+            write_checkpoint(cfg_path, tid, "api_request", "FAIL", {"reason": last_error})
+            processed.append({"id": tid, "status": "FAIL", "error": last_error})
+    status_doc = emit_service_heartbeat(cfg_path, service_state=service_state, quota_used=quota_used, daily_limit=daily_limit, seq=seq)
+    return {
+        "processed_count": len(processed),
+        "processed": processed,
+        "last_error": last_error,
+        "heartbeat_seq": (status_doc.get("latest") or {}).get("seq"),
+    }
