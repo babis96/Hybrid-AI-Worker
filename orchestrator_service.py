@@ -1,3 +1,5 @@
+import traceback, sys
+from reliability_checkpoints import write_checkpoint, record_worker_heartbeat
 import json,signal,threading,hashlib
 from pathlib import Path
 from oauth_transport import private_dir,private_read,private_write
@@ -22,7 +24,7 @@ def main():
         task=row['task']; approval=row['approval']
         authorize(task,approval)
         if task['task_id']!=id or task['repository']!=row['repository'] or task['files']!=row['files'] or approval.get('disclosure') is not True: raise ValueError('scope')
-        if task['suite']!='node-budget': raise ValueError('unsupported suite')
+        if task['suite'] not in ('node-budget','node-privacy','node-permission','node-pricing'): raise ValueError('unsupported suite')
         root=Path(cfg['repositories'][task['repository']]).resolve()
         return task,approval,root
     def gate(staged):
@@ -45,8 +47,18 @@ def main():
             from cp_service import run
             result=run(p,row); persist(id,row,result); return result
         task,approval,root=approved(id,row)
+        write_checkpoint(p,id,'api_request','STARTED',{'suite':task['suite']})
         key=private_read(p/'gemini.key').strip()
-        result=execute(task,approval,root,p/'ledger.db',lambda payload,history:generate(payload,key,free_confirmed=True,feedback=history,anchored=True),gate,True,daily_limit=2)
+        raw_limit=cfg.get('daily_limit',2)
+        daily_limit=raw_limit if type(raw_limit) is int and 1<=raw_limit<=450 else 2
+        try:
+            result=execute(task,approval,root,p/'ledger.db',lambda payload,history:generate(payload,key,free_confirmed=True,feedback=history,anchored=True),gate,True,daily_limit=daily_limit)
+            write_checkpoint(p,id,'result_persistence',result.get('status','UNKNOWN'),{'exit_code':result.get('exit_code')})
+        except Exception as exc:
+            write_checkpoint(p,id,'api_request','FAIL',{'reason':str(exc)})
+            print(f'ORCH_ERR {id}: {exc}',file=sys.stderr,flush=True)
+            traceback.print_exc(file=sys.stderr)
+            raise
         persist(id,row,result)
         return result
     def scheduled(id,row):
