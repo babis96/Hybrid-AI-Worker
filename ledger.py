@@ -1,5 +1,13 @@
 """Durable local SQLite ledger; interrupted work is quarantined, never retried automatically."""
-import sqlite3, json, hashlib, secrets
+import sqlite3, json, hashlib, secrets, os
+from pathlib import Path
+
+def owner_identity(pid):
+    boot=Path('/proc/sys/kernel/random/boot_id').read_text().strip()
+    ns=os.stat('/proc/self/ns/pid').st_ino
+    stat=Path(f'/proc/{pid}/stat').read_text().rsplit(')',1)[1].split()
+    return boot,ns,pid,stat[19]
+
 from contextlib import closing
 from contracts import validate_task
 from shared_budget import MAX_DAILY_CALLS
@@ -9,6 +17,25 @@ class Ledger:
         self.path=path
         with closing(self.connect()) as c:
             c.execute("CREATE TABLE IF NOT EXISTS tasks (id TEXT, nonce TEXT, digest TEXT NOT NULL, token TEXT NOT NULL, state TEXT NOT NULL, checkpoint TEXT, PRIMARY KEY(id,nonce))")
+    def recover_abandoned(self):
+        # Only recover tracked owners in the same PID namespace and boot.
+        boot,ns,_,_=owner_identity(os.getpid())
+        with closing(self.connect()) as c:
+            c.execute('BEGIN IMMEDIATE')
+            c.execute('CREATE TABLE IF NOT EXISTS task_owners (id TEXT, nonce TEXT, boot TEXT, ns INTEGER, pid INTEGER, started TEXT, PRIMARY KEY(id,nonce))')
+            rows=c.execute("SELECT o.id,o.nonce,o.pid,o.started FROM task_owners o JOIN tasks t USING(id,nonce) WHERE t.state='RESERVED' AND o.boot=? AND o.ns=?",(boot,ns)).fetchall()
+            count=0
+            for id,nonce,pid,started in rows:
+                try:
+                    dead=owner_identity(pid)[3]!=started
+                except FileNotFoundError:
+                    dead=True
+                except (OSError,ValueError,IndexError):
+                    continue
+                if dead:
+                    count+=c.execute("UPDATE tasks SET state='INTERRUPTED' WHERE id=? AND nonce=? AND state='RESERVED'",(id,nonce)).rowcount
+            c.commit()
+            return count
     def connect(self):
         c=sqlite3.connect(self.path,timeout=5,isolation_level=None)
         c.execute("PRAGMA synchronous=FULL")
@@ -37,6 +64,7 @@ class Ledger:
         if type(limit) is not int or not 1<=limit<=(MAX_DAILY_CALLS if ai else 10): raise ValueError('budget limit')
         digest=hashlib.sha256(json.dumps(task,sort_keys=True).encode()).hexdigest()
         token=secrets.token_hex(16)
+        owner=owner_identity(os.getpid())
         with closing(self.connect()) as c:
             c.execute("CREATE TABLE IF NOT EXISTS budget (day TEXT PRIMARY KEY, used INTEGER NOT NULL)")
             c.execute('CREATE TABLE IF NOT EXISTS synthetic_budget (day TEXT PRIMARY KEY, used INTEGER NOT NULL)')
@@ -56,5 +84,7 @@ class Ledger:
                 return None
             c.execute(f'INSERT INTO {table} VALUES (?,1) ON CONFLICT(day) DO UPDATE SET used=used+1',(day,))
             c.execute("INSERT INTO tasks VALUES (?,?,?,?,?,NULL)",(task['task_id'],task['nonce'],digest,token,'RESERVED'))
+            c.execute('CREATE TABLE IF NOT EXISTS task_owners (id TEXT, nonce TEXT, boot TEXT, ns INTEGER, pid INTEGER, started TEXT, PRIMARY KEY(id,nonce))')
+            c.execute('INSERT INTO task_owners VALUES (?,?,?,?,?,?)',(task['task_id'],task['nonce'],*owner))
             c.commit()
             return token
