@@ -1,9 +1,14 @@
-import json, resource, sys
+import json, sys
 from pathlib import Path
-resource.setrlimit(resource.RLIMIT_CPU,(2,2))
-resource.setrlimit(resource.RLIMIT_AS,(128*1024*1024,128*1024*1024))
-resource.setrlimit(resource.RLIMIT_FSIZE,(0,0))
-resource.setrlimit(resource.RLIMIT_NOFILE,(32,32))
+try:
+    import resource
+except ImportError:
+    resource = None
+if resource is not None:
+    resource.setrlimit(resource.RLIMIT_CPU,(2,2))
+    resource.setrlimit(resource.RLIMIT_AS,(128*1024*1024,128*1024*1024))
+    resource.setrlimit(resource.RLIMIT_FSIZE,(0,0))
+    resource.setrlimit(resource.RLIMIT_NOFILE,(32,32))
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 from patch_engine import apply
 try:

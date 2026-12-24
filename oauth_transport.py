@@ -7,14 +7,14 @@ SCOPE='https://www.googleapis.com/auth/drive.file'
 def private_dir():
     p=Path.home()/'.config'/'hybrid-worker'
     p.mkdir(mode=0o700,parents=True,exist_ok=True)
-    if p.is_symlink() or p.stat().st_uid!=os.getuid() or stat.S_IMODE(p.stat().st_mode)!=0o700:
+    if p.is_symlink() or p.stat().st_uid!=getattr(os,getuid,lambda:None)() or stat.S_IMODE(p.stat().st_mode)!=0o700:
         raise ValueError('unsafe config directory')
     return p
 def private_read(p):
-    fd=os.open(p,os.O_RDONLY|os.O_NOFOLLOW)
+    fd=os.open(p,os.O_RDONLY|getattr(os,O_NOFOLLOW,0))
     with os.fdopen(fd,'r') as f:
         s=os.fstat(f.fileno())
-        if not stat.S_ISREG(s.st_mode) or s.st_uid!=os.getuid() or s.st_mode&0o077:
+        if not stat.S_ISREG(s.st_mode) or s.st_uid!=getattr(os,getuid,lambda:None)() or s.st_mode&0o077:
             raise ValueError('unsafe credential file')
         return f.read(65537)
 def private_write(p,value):
