@@ -8,6 +8,16 @@ from acceptance_budget import CHECKS
 from quality_gate import evaluate
 from node_acceptance import run as acceptance
 SAFE_CASES = ('oversized response blocks subsequent empty response','within budget remains allowed','oversized response blocked','exact exhaustion permits empty response','zero budget permits empty response','exact exhaustion blocks positive response and subsequent empty response')
+def failure_class(result):
+    if result.get('status')=='PASS': return 'passed'
+    if result.get('status')!='FAIL': return 'unknown'
+    checks=result.get('checks')
+    if isinstance(checks,dict) and checks:
+        failed=[v for v in checks.values() if isinstance(v,dict) and v.get('status')=='FAIL']
+        if not failed or any(v.get('exit_code')!=1 for v in failed): return 'infrastructure_or_unknown'
+        return 'assertion_failure'
+    return 'assertion_failure' if type(result.get('exit_code')) is int and result['exit_code']==1 else 'infrastructure_or_unknown'
+
 def execute(task,approval,root,db,provider,runner,free_confirmed=False,daily_limit=2):
     authorize(task,approval)
     inv=inventory(root,task['commit'],task['files'],approval['files'])
@@ -30,4 +40,7 @@ def execute(task,approval,root,db,provider,runner,free_confirmed=False,daily_lim
         if task['suite']=='node-budget':
             history[-1]['failed_cases']=[name for name in SAFE_CASES if name in result['result'].get('failed_assertions',[])]
         if result['status']=='PASS': return dict(result,edits=edits,attempts=history)
-    return dict(result,edits=edits,attempts=history)
+        category=failure_class(result['result'])
+        if category!='assertion_failure': return dict(result,edits=edits,attempts=history,failure_class=category)
+    
+    return dict(result,edits=edits,attempts=history,failure_class='assertion_failure',repair_exhausted=True)
