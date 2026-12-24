@@ -55,7 +55,9 @@ def main():
     q=ParallelBacklog(p/'service-backlog.db')
     from local_reuse_lane import authorize_local,execute_local
     def approved(id,row):
-        if row.get('lane')=='local-reuse': return authorize_local(p,id,row)
+        if row.get('lane')=='local-reuse':
+            if cfg.get('certified_reuse_enabled') is not True: raise ValueError('certified reuse disabled')
+            return authorize_local(p,id,row)
         if 'reuse' in row: raise ValueError('reuse requires dedicated local approval path')
         task=row['task']; approval=row['approval']
         authorize(task,approval)
@@ -79,7 +81,9 @@ def main():
         if envelope['token']!=token or envelope['task_digest']!=hashlib.sha256(json.dumps(row,sort_keys=True).encode()).hexdigest(): raise ValueError('receipt mismatch')
         return envelope['result']
     def local_reuse(id,row):
-        result=execute_local(p,id,row)
+        approved(id,row)
+        from certified_reuse import backend
+        result=execute_local(p,id,row,backend(p))
         persist(id,row,result)
         return result
     def api(id,row):
