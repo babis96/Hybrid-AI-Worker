@@ -1,4 +1,4 @@
-"""Container execution against 4786ac8: all three assertions groups passed."""
+"""Quota regression; execution status must be established by running this file."""
 import tempfile,sqlite3,concurrent.futures
 from shared_budget import reserve
 
