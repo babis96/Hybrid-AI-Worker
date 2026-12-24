@@ -1,5 +1,5 @@
 """Durable local SQLite ledger; interrupted work is quarantined, never retried automatically."""
-import sqlite3, json, hashlib, secrets
+import sqlite3, json, hashlib, secrets, time
 from contextlib import closing
 from contracts import validate_task
 from shared_budget import MAX_DAILY_CALLS
@@ -54,6 +54,14 @@ class Ledger:
             if (ai and ((used and used[0]<0) or (used[0] if used else 0)+anchored>=min(limit,MAX_DAILY_CALLS))) or (used and not 0<=used[0]<limit):
                 c.rollback()
                 return None
+            if ai:
+                c.execute('CREATE TABLE IF NOT EXISTS api_rate (identity TEXT PRIMARY KEY, ts REAL NOT NULL, tokens INTEGER NOT NULL)')
+                now=time.time()
+                n,tokens=c.execute('SELECT COUNT(*),COALESCE(SUM(tokens),0) FROM api_rate WHERE ts>?',(now-60,)).fetchone()
+                if n>=15 or tokens+250000>250000:
+                    c.rollback()
+                    return None
+                c.execute('INSERT INTO api_rate VALUES (?,?,?)',('ledger:'+token,now,250000))
             c.execute(f'INSERT INTO {table} VALUES (?,1) ON CONFLICT(day) DO UPDATE SET used=used+1',(day,))
             c.execute("INSERT INTO tasks VALUES (?,?,?,?,?,NULL)",(task['task_id'],task['nonce'],digest,token,'RESERVED'))
             c.commit()
