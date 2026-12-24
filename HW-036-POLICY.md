@@ -1,0 +1,5 @@
+# HW-036 private scheduled pilot
+
+Use only user-authorized Gemini Scheduled Actions for proposal generation. Private repository content must remain in private local storage and approved private Docs, never public CI or repository. Pin repository, base commit, blob, task identity, source digest, exact allowed path and candidate scope before disclosure. No credentials in proposals. Local consumer must reject stale or conflicting proposals and use isolated staging, baseline failure, acceptance and adversarial regression gates, then compare changed paths. No arbitrary commands from model output. Commit only to the explicitly approved non-main private pilot branch after gates; use non-force update with expected parent and verify readback. Fail closed on missing write permission or budget uncertainty. No automatic private Actions runs if charges cannot be excluded. Public engine tests synthetic only.
+
+Initial scope: one bounded real bug fix. Subsequent tasks require separate admission. No production certification until actual scheduled proposal, local tests and private commit verified.

@@ -1,0 +1,1 @@
+Public synthetic development only. No private checkout, secrets, private patches, artifacts, paid runners, scheduled jobs or external AI calls. Private execution stays on authorized private or local infrastructure. Foundation: 7 local unittest cases passed.
