@@ -2,7 +2,7 @@
 import sqlite3, json, hashlib, secrets, time
 from contextlib import closing
 from contracts import validate_task
-from shared_budget import MAX_DAILY_CALLS
+from shared_budget import MAX_DAILY_CALLS, reserve_rate
 
 class Ledger:
     def __init__(self,path):
@@ -31,7 +31,7 @@ class Ledger:
             row=c.execute("SELECT state,checkpoint,digest FROM tasks WHERE id=? AND nonce=?",(task['task_id'],task['nonce'])).fetchone()
         return None if row is None else (row[0],json.loads(row[1]) if row[1] else None)
 
-    def reserve_budget(self,task,limit=None,*,ai=False):
+    def reserve_budget(self,task,limit=None,*,ai=False,token_bound=250000):
         validate_task(task)
         if limit is None: limit=MAX_DAILY_CALLS if ai else 10
         if type(limit) is not int or not 1<=limit<=(MAX_DAILY_CALLS if ai else 10): raise ValueError('budget limit')
@@ -54,14 +54,9 @@ class Ledger:
             if (ai and ((used and used[0]<0) or (used[0] if used else 0)+anchored>=min(limit,MAX_DAILY_CALLS))) or (used and not 0<=used[0]<limit):
                 c.rollback()
                 return None
-            if ai:
-                c.execute('CREATE TABLE IF NOT EXISTS api_rate (identity TEXT PRIMARY KEY, ts REAL NOT NULL, tokens INTEGER NOT NULL)')
-                now=time.time()
-                n,tokens=c.execute('SELECT COUNT(*),COALESCE(SUM(tokens),0) FROM api_rate WHERE ts>?',(now-60,)).fetchone()
-                if n>=15 or tokens+250000>250000:
-                    c.rollback()
-                    return None
-                c.execute('INSERT INTO api_rate VALUES (?,?,?)',('ledger:'+token,now,250000))
+            if ai and not reserve_rate(c,'ledger:'+token,token_bound):
+                c.rollback()
+                return None
             c.execute(f'INSERT INTO {table} VALUES (?,1) ON CONFLICT(day) DO UPDATE SET used=used+1',(day,))
             c.execute("INSERT INTO tasks VALUES (?,?,?,?,?,NULL)",(task['task_id'],task['nonce'],digest,token,'RESERVED'))
             c.commit()
