@@ -1,4 +1,19 @@
 import traceback, sys
+from shared_budget import MAX_DAILY_CALLS
+
+def current_quota_used(db):
+    import sqlite3
+    from contextlib import closing
+    if not db.exists():
+        return 0
+    with closing(sqlite3.connect(db.as_uri()+'?mode=ro', uri=True, timeout=5)) as c:
+        c.execute('BEGIN')
+        tables = {r[0] for r in c.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+        legacy = c.execute("SELECT COALESCE(SUM(used),0) FROM budget WHERE day=date('now')").fetchone()[0] if 'budget' in tables else 0
+        anchored = c.execute("SELECT COUNT(*) FROM ai22 WHERE day=date('now')").fetchone()[0] if 'ai22' in tables else 0
+        if legacy < 0: raise ValueError('invalid quota ledger')
+        return legacy + anchored
+
 from reliability_checkpoints import write_checkpoint, record_worker_heartbeat, check_heartbeat_health
 import json,signal,threading,hashlib
 from pathlib import Path
@@ -118,9 +133,9 @@ def main():
         deliver_completed()
         # HW24-HEARTBEAT-ADMIT-HOOK
         try:
-            raw_limit = cfg.get('daily_limit', 48)
-            lim = raw_limit if type(raw_limit) is int and 1 <= raw_limit <= 450 else 48
-            emit_service_heartbeat(p, service_state='active', quota_used=0, daily_limit=lim)
+            raw_limit = cfg.get('daily_limit', 2)
+            lim = raw_limit if type(raw_limit) is int and 1 <= raw_limit <= MAX_DAILY_CALLS else 2
+            emit_service_heartbeat(p, service_state='active', quota_used=current_quota_used(p/'ledger.db'), daily_limit=lim)
         except Exception as exc:
             print(f'HW24_HB_ERR: {type(exc).__name__}: {exc}', file=sys.stderr, flush=True)
         if cfg.get('cp_enabled') is True:
