@@ -7,17 +7,25 @@ def publish(store,p,row):
     inv=inventory(row['root'],row['commit'],[t['path'],t['test']],[t['path'],t['test']])
     digest=hashlib.sha256(inv[t['path']]).hexdigest()
     arm=p/'scheduled-doc-arm.json'
+    current,rev=store.read('pending')
+    def payload(nonce):
+        return json.dumps({'task_id':t['id'],'nonce':nonce,'objective':t['objective'],'path':t['path'],'before_sha256':digest,'source':inv[t['path']].decode(),'acceptance_tests':inv[t['test']].decode(),'instruction':'Return CP003_PROPOSAL: followed by a JSON array with one object containing path, before_sha256, nonce, replacement (complete module).'})
     if arm.exists():
         a=json.loads(private_read(arm))
         if a['id']!=t['id'] or a['digest']!=digest: raise ValueError('active task conflict')
+    elif current.strip():
+        existing=json.loads(current)
+        nonce=existing.get('nonce')
+        if not isinstance(nonce,str) or len(nonce)!=32 or any(c not in '0123456789abcdef' for c in nonce): raise ValueError('invalid pending nonce')
+        if current.rstrip('\n')!=payload(nonce): raise ValueError('pending document occupied')
+        a={'id':t['id'],'digest':digest,'nonce':nonce}
     else:
         a={'id':t['id'],'digest':digest,'nonce':secrets.token_hex(16)}
-        private_write(arm,json.dumps(a))
-    raw=json.dumps({'task_id':t['id'],'nonce':a['nonce'],'objective':t['objective'],'path':t['path'],'before_sha256':digest,'source':inv[t['path']].decode(),'acceptance_tests':inv[t['test']].decode(),'instruction':'Return CP003_PROPOSAL: followed by a JSON array with one object containing path, before_sha256, nonce, replacement (complete module).'})
+    raw=payload(a['nonce'])
     if len(raw.encode())>60000: raise ValueError('task too large')
-    current,rev=store.read('pending')
+    if current.strip() and current.rstrip('\n')!=raw: raise ValueError('pending document occupied')
+    if not arm.exists(): private_write(arm,json.dumps(a))
     if current.rstrip('\n')==raw: return a
-    if current.strip(): raise ValueError('pending document occupied')
     store.write('pending',rev,[{'insertText':{'location':{'index':1},'text':raw}}])
     if store.pending()!=raw: raise ValueError('publication verification failed')
     return a
