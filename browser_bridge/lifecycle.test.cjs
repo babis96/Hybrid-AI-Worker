@@ -1,0 +1,13 @@
+const test=require('node:test'),assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs');
+const source=fs.readFileSync(__dirname+'/worker.js','utf8');
+function fixture(){
+ const state={},downloads=[],events={};let tab={id:1,url:'https://gemini.google.com/app/abc'}, proposals=[{nonce:'a',raw:'proposal'}],next='complete',armed=false;
+ const event=k=>({addListener:f=>events[k]=f});
+ const chrome={storage:{local:{get:async()=>structuredClone(state),set:async x=>Object.assign(state,structuredClone(x))}},tabs:{get:async id=>{if(id!==tab.id)throw Error('missing');return tab},query:async()=>[tab]},scripting:{executeScript:async()=>[{result:proposals}]},downloads:{download:async x=>{downloads.push({...x,id:downloads.length+1,state:next});return downloads.length},search:async q=>downloads.filter(d=>Object.entries(q).every(([k,v])=>d[k]===v))},alarms:{create:async()=>{armed=true},clear:async()=>{armed=false},onAlarm:event('alarm')},action:{setBadgeText:async()=>{}},runtime:{onStartup:event('startup'),onInstalled:event('installed'),onMessage:event('message'),getURL:x=>'extension://'+x}};
+ let ctx;function restart(){ctx=vm.createContext({chrome,URL,encodeURIComponent,importScripts:()=>{},cpExtract:x=>x});vm.runInContext(source,ctx);}
+ restart();return {state,downloads,events,restart,changeTab:()=>tab={...tab,id:2},setNext:x=>next=x,proposals:x=>proposals=x,armed:()=>armed,poll:()=>vm.runInContext('serial(poll)',ctx),send:target=>new Promise(resolve=>events.message({target},{url:'extension://popup.html'},resolve))};
+}
+test('arm stop and dedup',async()=>{const f=fixture();assert.equal((await f.send('hw-native-trial')).armed,true);await f.poll();assert.equal(f.downloads.length,1);await f.send('hw-stop');f.proposals([{nonce:'b',raw:'other'}]);await f.poll();assert.equal(f.downloads.length,1);assert.equal(f.armed(),false)});
+test('restart and changed tab',async()=>{const f=fixture();await f.send('hw-native-trial');f.changeTab();f.restart();await f.events.startup();f.proposals([{nonce:'b',raw:'other'}]);await f.poll();assert.equal(f.state.hwArm.tabId,2);assert.equal(f.downloads.length,2)});
+test('interrupted retry',async()=>{const f=fixture();f.setNext('interrupted');await f.send('hw-native-trial');f.setNext('complete');await f.poll();assert.equal(f.downloads.length,2);assert.equal(f.state.cpReceipts.a.done,true)});
+test('recover download without persisted id',async()=>{const f=fixture();await f.send('hw-native-trial');delete f.state.cpReceipts.a.id;f.state.cpReceipts.a.done=false;f.restart();await f.poll();assert.equal(f.downloads.length,1);assert.equal(f.state.cpReceipts.a.done,true)});
