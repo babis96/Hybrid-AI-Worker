@@ -45,9 +45,13 @@ def load_registry(path):
     return result
 
 class ProviderQuota:
-    def __init__(self, database, registry_path):
+    def __init__(self, database, registry_path, upstream_groups=None):
         self.database = str(database)
         self.registry_path = registry_path
+        self.upstream_groups = dict(upstream_groups or {})
+        for provider, group in self.upstream_groups.items():
+            if provider not in PROVIDERS or type(group) is not str or not group:
+                raise ValueError("invalid upstream group")
         with sqlite3.connect(self.database) as db:
             db.execute("CREATE TABLE IF NOT EXISTS free_reservations (provider TEXT NOT NULL, identity TEXT NOT NULL, units INTEGER NOT NULL CHECK(units > 0), created REAL NOT NULL, PRIMARY KEY(provider, identity))")
             db.execute("CREATE INDEX IF NOT EXISTS free_reservations_window ON free_reservations(provider, created)")
@@ -58,7 +62,8 @@ class ProviderQuota:
             return False
         db = None
         try:
-            p = load_registry(self.registry_path).get(provider)
+            registry = load_registry(self.registry_path)
+            p = registry.get(provider)
             if not p or not p["enabled"] or p["verification"] != "verified_free":
                 return False
             if p["unit"] == "requests/day" and units != 1:
@@ -69,6 +74,18 @@ class ProviderQuota:
             used = db.execute("SELECT COALESCE(SUM(units), 0) FROM free_reservations WHERE provider=? AND created>?", (provider, now - 86400)).fetchone()[0]
             if used + units > p["quota_hint"]:
                 return False
+            group = self.upstream_groups.get(provider)
+            if group is not None:
+                members = sorted(k for k, v in self.upstream_groups.items() if v == group)
+                policies = [registry.get(k) for k in members]
+                if any(not q or q["unit"] != p["unit"] or q["quota_hint"] is None for q in policies):
+                    return False
+                marks = ",".join("?" for _ in members)
+                total = db.execute("SELECT COALESCE(SUM(units), 0) FROM free_reservations WHERE provider IN (" + marks + ") AND created>?", (*members, now - 86400)).fetchone()[0]
+                if total + units > min(q["quota_hint"] for q in policies):
+                    return False
+                if db.execute("SELECT 1 FROM free_reservations WHERE provider IN (" + marks + ") AND identity=?", (*members, identity)).fetchone():
+                    return False
             db.execute("INSERT INTO free_reservations VALUES (?, ?, ?, ?)", (provider, identity, units, now))
             db.commit()
             return True
