@@ -1,7 +1,7 @@
 import sqlite3,time
 from contextlib import closing
 
-MAX_DAILY_CALLS = 2
+MAX_DAILY_CALLS = 450
 
 def reserve(db,identity,*,daily_limit=2,token_bound=0):
     if type(daily_limit) is not int or not 1<=daily_limit<=500: raise ValueError('daily limit')
