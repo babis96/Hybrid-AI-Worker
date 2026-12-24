@@ -54,6 +54,7 @@ def main():
     if cfg.get('free_only') is not True or cfg.get('billing_disabled_confirmed') is not True: raise ValueError('explicit free tier approval required')
     q=ParallelBacklog(p/'service-backlog.db')
     def approved(id,row):
+        if 'reuse' in row: raise ValueError('reuse requires dedicated local approval path')
         task=row['task']; approval=row['approval']
         authorize(task,approval)
         if task['task_id']!=id or task['repository']!=row['repository'] or task['files']!=row['files'] or approval.get('disclosure') is not True: raise ValueError('scope')
@@ -76,6 +77,7 @@ def main():
         if envelope['token']!=token or envelope['task_digest']!=hashlib.sha256(json.dumps(row,sort_keys=True).encode()).hexdigest(): raise ValueError('receipt mismatch')
         return envelope['result']
     def api(id,row):
+        if 'reuse' in row: raise ValueError('reuse must not enter Gemini dispatch')
         if 'cp' in row:
             from cp_service import run
             result=run(p,row); persist(id,row,result); return result
