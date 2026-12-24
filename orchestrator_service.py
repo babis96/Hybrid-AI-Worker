@@ -1,3 +1,4 @@
+from shared_budget import MAX_DAILY_CALLS
 import json,signal,threading,hashlib
 from pathlib import Path
 from oauth_transport import private_dir,private_read,private_write
@@ -46,7 +47,7 @@ def main():
             result=run(p,row); persist(id,row,result); return result
         task,approval,root=approved(id,row)
         key=private_read(p/'gemini.key').strip()
-        result=execute(task,approval,root,p/'ledger.db',lambda payload,history:generate(payload,key,free_confirmed=True,feedback=history,anchored=True),gate,True,daily_limit=2)
+        result=execute(task,approval,root,p/'ledger.db',lambda payload,history:generate(payload,key,free_confirmed=True,feedback=history,anchored=True),gate,True,daily_limit=MAX_DAILY_CALLS)
         persist(id,row,result)
         return result
     def scheduled(id,row):
