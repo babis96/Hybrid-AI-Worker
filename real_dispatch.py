@@ -1,3 +1,4 @@
+from shared_budget import MAX_DAILY_CALLS
 from approved_scope import authorize
 from anchored_provider import propose
 from pinned_inventory import inventory
@@ -7,7 +8,7 @@ from acceptance_budget import CHECKS
 from quality_gate import evaluate
 from node_acceptance import run as acceptance
 SAFE_CASES = ('oversized response blocks subsequent empty response','within budget remains allowed','oversized response blocked','exact exhaustion permits empty response','zero budget permits empty response','exact exhaustion blocks positive response and subsequent empty response')
-def execute(task,approval,root,db,provider,runner,free_confirmed=False,daily_limit=2):
+def execute(task,approval,root,db,provider,runner,free_confirmed=False,daily_limit=MAX_DAILY_CALLS):
     authorize(task,approval)
     inv=inventory(root,task['commit'],task['files'],approval['files'])
     if task['suite']=='node-budget':
