@@ -103,3 +103,37 @@ class ProviderQuota:
         finally:
             if db is not None:
                 db.close()
+
+    def admit(self, db, provider, identity, units=1):
+        """Caller owns transaction and must roll back on denial or exception."""
+        if not db.in_transaction:
+            raise ValueError('transaction required')
+        if type(provider) is not str or type(identity) is not str or not identity.strip() or len(identity) > 256 or type(units) is not int or not 0 < units <= 1000000000:
+            return False
+        registry = load_registry(self.registry_path)
+        p = registry.get(provider)
+        if not p or not p["enabled"] or p["verification"] != "verified_free":
+            return False
+        if p["unit"] == "requests/day" and units != 1:
+            return False
+        row = db.execute("SELECT config FROM upstream_config WHERE id=1").fetchone()
+        if not row or row[0] != json.dumps(self.upstream_groups, sort_keys=True):
+            return False
+        now = time.time()
+        used = db.execute("SELECT COALESCE(SUM(units), 0) FROM free_reservations WHERE provider=? AND created>?", (provider, now - 86400)).fetchone()[0]
+        if used + units > p["quota_hint"]:
+            return False
+        group = self.upstream_groups.get(provider)
+        if group is not None:
+            members = sorted(k for k, v in self.upstream_groups.items() if v == group)
+            policies = [registry.get(k) for k in members]
+            if any(not q or q["unit"] != p["unit"] or q["quota_hint"] is None for q in policies):
+                return False
+            marks = ",".join("?" for _ in members)
+            total = db.execute("SELECT COALESCE(SUM(units), 0) FROM free_reservations WHERE provider IN (" + marks + ") AND created>?", (*members, now - 86400)).fetchone()[0]
+            if total + units > min(q["quota_hint"] for q in policies):
+                return False
+            if db.execute("SELECT 1 FROM free_reservations WHERE provider IN (" + marks + ") AND identity=?", (*members, identity)).fetchone():
+                return False
+        db.execute("INSERT INTO free_reservations VALUES (?, ?, ?, ?)", (provider, identity, units, now))
+        return True
