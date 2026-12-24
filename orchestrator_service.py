@@ -19,6 +19,7 @@ import json,signal,threading,hashlib
 from pathlib import Path
 from oauth_transport import private_dir,private_read,private_write
 from parallel_backlog import ParallelBacklog
+from backlog_feeder import feed_approved
 from orchestrator import Orchestrator
 from approved_scope import authorize
 from real_dispatch import execute
@@ -148,21 +149,17 @@ def main():
                 q.add_task(id,row)
         inbox=p/'approved-inbox'
         inbox.mkdir(mode=0o700,exist_ok=True)
+        candidates=[]
         for f in sorted(inbox.glob('*.json')):
             try:
                 row=json.loads(private_read(f))
                 id=row['task']['task_id']
-                approved(id,row)
                 if f.name!=id+'.json': raise ValueError('filename')
-                if row['lane']=='scheduled' and not (p/(id+'.scheduled.json')).exists(): continue
-                q.add_task(id,row)
+                candidates.append(row)
             except (ValueError,KeyError,TypeError,OSError):
                 continue
-        for row in cfg.get('tasks',[]):
-            id=row['task']['task_id']
-            approved(id,row)
-            if row['lane']=='scheduled' and not (p/(id+'.scheduled.json')).exists(): continue
-            q.add_task(id,row)
+        candidates.extend(cfg.get('tasks',[]))
+        feed_approved(q,candidates,approved,lambda id,row: row['lane']!='scheduled' or (p/(id+'.scheduled.json')).exists())
     def recover_ledger():
         from ledger import Ledger
         return Ledger(p/'ledger.db').recover_abandoned()
