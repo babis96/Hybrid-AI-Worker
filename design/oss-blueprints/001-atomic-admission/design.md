@@ -1,0 +1,2 @@
+# Atomic admission
+Use existing shared_budget.reserve and ProviderQuota.admit in the same SQLite transaction. Existing reserve permits omitted provider arguments; candidate makes both mandatory. Inspired by mini-SWE-agent retry utility (10 attempts, exponential delay); do not copy upstream until license verified. Each transport attempt gets a durable caller-assigned identity; denial or ledger exception prevents dispatch. Transport must have no internal retries; this is a contract, not enforced network isolation. Registry policy pinning and crash recovery remain pending.
