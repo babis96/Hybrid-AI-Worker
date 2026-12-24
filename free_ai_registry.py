@@ -53,6 +53,12 @@ class ProviderQuota:
             if provider not in PROVIDERS or type(group) is not str or not group:
                 raise ValueError("invalid upstream group")
         with sqlite3.connect(self.database) as db:
+            db.execute("BEGIN IMMEDIATE")
+            db.execute("CREATE TABLE IF NOT EXISTS upstream_config (id INTEGER PRIMARY KEY CHECK(id=1), config TEXT NOT NULL)")
+            config = json.dumps(self.upstream_groups, sort_keys=True)
+            db.execute("INSERT OR IGNORE INTO upstream_config VALUES (1, ?)", (config,))
+            if db.execute("SELECT config FROM upstream_config WHERE id=1").fetchone()[0] != config:
+                raise ValueError("incompatible upstream configuration")
             db.execute("CREATE TABLE IF NOT EXISTS free_reservations (provider TEXT NOT NULL, identity TEXT NOT NULL, units INTEGER NOT NULL CHECK(units > 0), created REAL NOT NULL, PRIMARY KEY(provider, identity))")
             db.execute("CREATE INDEX IF NOT EXISTS free_reservations_window ON free_reservations(provider, created)")
 
@@ -70,6 +76,9 @@ class ProviderQuota:
                 return False
             db = sqlite3.connect(self.database, timeout=10, isolation_level=None)
             db.execute("BEGIN IMMEDIATE")
+            row = db.execute("SELECT config FROM upstream_config WHERE id=1").fetchone()
+            if not row or row[0] != json.dumps(self.upstream_groups, sort_keys=True):
+                return False
             now = time.time()
             used = db.execute("SELECT COALESCE(SUM(units), 0) FROM free_reservations WHERE provider=? AND created>?", (provider, now - 86400)).fetchone()[0]
             if used + units > p["quota_hint"]:
