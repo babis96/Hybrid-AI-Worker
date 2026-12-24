@@ -14,8 +14,12 @@ async function poll(){
  }
  if(!tab.url||new URL(tab.url).origin!=="https://gemini.google.com")return;
  const [page]=await chrome.scripting.executeScript({target:{tabId:a.tabId},func:()=>document.querySelector("main")?.innerText||document.body.innerText});
- const proposals=cpExtract(page.result).map(p=>({...p,filename:"cp003-proposal-"+p.nonce+".txt"}));
- for(const raw of extract(page.result)){
+ return ingest(page.result);
+}
+async function ingest(text){
+ const {cpReceipts:receipts={}}=await chrome.storage.local.get("cpReceipts");
+ const proposals=cpExtract(text).map(p=>({...p,filename:"cp003-proposal-"+p.nonce+".txt"}));
+ for(const raw of extract(text)){
   const p=JSON.parse(raw.slice("HW33_PROPOSAL:".length));
   const canonical="HW33_PROPOSAL:"+JSON.stringify(Object.fromEntries(Object.keys(p).sort().map(k=>[k,p[k]])));
   proposals.push({nonce:p.task_id+"::"+p.nonce,raw:canonical,filename:"hw33-proposal-"+p.task_id+".txt"});
@@ -48,8 +52,9 @@ chrome.runtime.onInstalled.addListener(()=>serial(restore));
 chrome.alarms.onAlarm.addListener(a=>{if(a.name===alarm)serial(poll).catch(()=>chrome.action.setBadgeText({text:"ERR"}));});
 chrome.runtime.onMessage.addListener((m,s,reply)=>{
  if(s.url!==chrome.runtime.getURL("popup.html"))return;
- if(!["hw-stop","hw-native-trial"].includes(m?.target))return;
+ if(!["hw-stop","hw-native-trial","hw-import"].includes(m?.target))return;
  serial(async()=>{
+  if(m.target==="hw-import"){if(typeof m.text!=="string")throw Error("Invalid clipboard");await ingest(m.text);return {imported:true};}
   if(m.target==="hw-stop"){await chrome.storage.local.set({hwArm:{enabled:false}});await chrome.alarms.clear(alarm);await chrome.action.setBadgeText({text:""});return {stopped:true};}
   const [tab]=await chrome.tabs.query({active:true,currentWindow:true});
   if(!tab?.id||new URL(tab.url).origin!=="https://gemini.google.com")throw Error("Open Gemini first");
