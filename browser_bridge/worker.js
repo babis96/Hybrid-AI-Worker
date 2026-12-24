@@ -5,7 +5,13 @@ function serial(fn){const job=queue.then(fn);queue=job.catch(()=>{});return job;
 async function poll(){
  const {hwArm:a,cpReceipts:receipts={}}=await chrome.storage.local.get(["hwArm","cpReceipts"]);
  if(!a?.enabled)return;
- const tab=await chrome.tabs.get(a.tabId);
+ let tab;
+ try{tab=await chrome.tabs.get(a.tabId);}catch{}
+ if(!tab||tab.url!==a.url){
+  const matches=(await chrome.tabs.query({url:"https://gemini.google.com/*"})).filter(t=>t.url===a.url);
+  if(matches.length!==1)return;
+  tab=matches[0];a.tabId=tab.id;await chrome.storage.local.set({hwArm:a});
+ }
  if(!tab.url||new URL(tab.url).origin!=="https://gemini.google.com")return;
  const [page]=await chrome.scripting.executeScript({target:{tabId:a.tabId},func:()=>document.querySelector("main")?.innerText||document.body.innerText});
  for(const {nonce,raw} of cpExtract(page.result)){
@@ -14,7 +20,11 @@ async function poll(){
   if(previous?.done)continue;
   let id=previous?.id;
   if(id===undefined){
-   id=await chrome.downloads.download({url:"data:text/plain;charset=utf-8,"+encodeURIComponent(raw),filename:"cp003-proposal.txt",saveAs:false,conflictAction:"uniquify"});
+   const url="data:text/plain;charset=utf-8,"+encodeURIComponent(raw);
+   receipts[nonce]={raw,done:false};
+   await chrome.storage.local.set({cpReceipts:receipts});
+   const existing=(await chrome.downloads.search({url})).filter(d=>d.state==="complete"||d.state==="in_progress");
+   id=existing.length?existing[0].id:await chrome.downloads.download({url,filename:"cp003-proposal-"+nonce+".txt",saveAs:false,conflictAction:"uniquify"});
    receipts[nonce]={raw,id,done:false};
    await chrome.storage.local.set({cpReceipts:receipts});
   }
@@ -37,7 +47,7 @@ chrome.runtime.onMessage.addListener((m,s,reply)=>{
   if(m.target==="hw-stop"){await chrome.storage.local.set({hwArm:{enabled:false}});await chrome.alarms.clear(alarm);await chrome.action.setBadgeText({text:""});return {stopped:true};}
   const [tab]=await chrome.tabs.query({active:true,currentWindow:true});
   if(!tab?.id||new URL(tab.url).origin!=="https://gemini.google.com")throw Error("Open Gemini first");
-  await chrome.storage.local.set({hwArm:{enabled:true,tabId:tab.id}});
+  await chrome.storage.local.set({hwArm:{enabled:true,tabId:tab.id,url:tab.url}});
   await restore();await poll();return {armed:true};
  }).then(reply,e=>reply({error:e.message}));return true;
 });
