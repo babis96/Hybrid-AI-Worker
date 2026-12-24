@@ -100,6 +100,13 @@ def main():
                 continue
     def admit():
         deliver_completed()
+        # HW24-HEARTBEAT-ADMIT-HOOK
+        try:
+            raw_limit = cfg.get('daily_limit', 48)
+            lim = raw_limit if type(raw_limit) is int and 1 <= raw_limit <= 450 else 48
+            emit_service_heartbeat(p, service_state='active', quota_used=0, daily_limit=lim)
+        except Exception:
+            pass
         if cfg.get('cp_enabled') is True:
             from cp_service import rows
             for id,row in rows(p,cfg):
