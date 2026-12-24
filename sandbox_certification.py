@@ -1,6 +1,7 @@
-from linux_reuse_sandbox import run
+from linux_reuse_sandbox import run,SandboxTermination
 def certify():
     checks={}
+    if run(b'',b'console.log(JSON.stringify({ok:true}))',marker=True)!={'ok':True}: raise ValueError('positive control')
     result=run(b'',b"""
 import fs from 'node:fs';
 import cp from 'node:child_process';
@@ -14,9 +15,17 @@ console.log(JSON.stringify({read:denied(()=>fs.readFileSync('/etc/passwd')),writ
     if result!={k:True for k in ('read','write','spawn','credentials','network')}: raise ValueError('isolation failure')
     checks.update(result)
     for name,harness in [('cpu',b'while(true){}'),('output',b"console.log('x'.repeat(100000))"),('wall',b'await new Promise(r=>setTimeout(r,20000))')]:
-        try: run(b'',harness)
-        except ValueError: checks[name]=True
+        try: run(b'',harness,marker=True)
+        except SandboxTermination as exc:
+            expected={'cpu':(152,-24,137,-9),'output':(153,-25,1),'wall':()}[name]
+            if not exc.started or (name=='wall' and exc.kind!='timeout') or (name!='wall' and (exc.kind!='exit' or exc.code not in expected)): raise
+            checks[name]=True
         else: raise ValueError('resource probe escaped: '+name)
+    try: run(b'',b"const a=[];while(true){a.push(new Array(1000000).fill(42))}",marker=True)
+    except SandboxTermination as exc:
+        if not exc.started or exc.kind!='exit' or exc.code not in (134,-6): raise
+        checks['memory']=True
+    else: raise ValueError('memory probe escaped')
     return checks
 if __name__=='__main__':
     import json
