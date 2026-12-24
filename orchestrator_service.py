@@ -118,6 +118,9 @@ def main():
         return result
     def scheduled(id,row):
         if 'cp' in row:
+            if cfg.get('scheduled_docs_enabled') is True:
+                from scheduled_cp_approval import authorize as authorize_cp
+                authorize_cp(p/'scheduled-approvals',row)
             from cp_service import run
             result=run(p,row); persist(id,row,result); return result
         task,approval,root=approved(id,row)
@@ -175,7 +178,13 @@ def main():
                 try:
                     from scheduled_doc import connect
                     from scheduled_service_cycle import cycle
-                    cycle(connect(p),p,q,[(id,row) for id,row in cp_rows if row['lane']=='scheduled'])
+                    from scheduled_cp_approval import authorize as authorize_cp
+                    eligible=[]
+                    for id,row in cp_rows:
+                        if row['lane']!='scheduled': continue
+                        try: eligible.append((id,authorize_cp(p/'scheduled-approvals',row)))
+                        except (ValueError,OSError,KeyError,TypeError): continue
+                    cycle(connect(p),p,q,eligible)
                 except Exception as exc:
                     print(f'SCHEDULED_DOC_ERR: {type(exc).__name__}',file=sys.stderr,flush=True)
             for id,row in cp_rows:
