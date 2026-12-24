@@ -1,0 +1,35 @@
+{
+  "id": "001",
+  "status": "candidate_untested",
+  "sources": [
+    {
+      "repo": "babis96/Hybrid-AI-Worker",
+      "commit": "ac6dda5970698227442c6ed644e47e6f6e3bbf7a",
+      "path": "shared_budget.py",
+      "blob": "d02606eb2eaa66a7ae97ecfd1b22a05ad726260e"
+    },
+    {
+      "path": "free_ai_registry.py",
+      "blob": "f7e6517afaac6e11b8a61c73a5add1e302e63687"
+    },
+    {
+      "repo": "SWE-agent/mini-swe-agent",
+      "commit": "eea7bc9f9c5eed05a176203c4eb8734c95d26e1e",
+      "path": "src/minisweagent/models/utils/retry.py",
+      "blob": "055d4b6fd4f57c1420dfa7622a8fe24148354548",
+      "license": "pending verification",
+      "reuse": "concept only"
+    }
+  ],
+  "dependencies": [
+    "shared_budget",
+    "free_ai_registry"
+  ],
+  "backlog": [
+    "OSS-004",
+    "OSS-067",
+    "OSS-068",
+    "OSS-077",
+    "OSS-082"
+  ]
+}
