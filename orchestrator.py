@@ -1,4 +1,9 @@
-import fcntl,threading,time
+import threading,time
+try:
+    import fcntl
+except ImportError:
+    fcntl=None
+    import msvcrt
 from contextlib import closing
 from concurrent.futures import ThreadPoolExecutor
 from parallel_backlog import ParallelBacklog,LANES
@@ -38,7 +43,10 @@ class Orchestrator:
     def serve(self,stop,interval=10,admit=None):
         if interval<1: raise ValueError('interval')
         with open(self.lock_path,'a') as lock:
-            fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+            if fcntl is not None:
+                fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+            else:
+                lock.seek(0); msvcrt.locking(lock.fileno(),msvcrt.LK_NBLCK,1)
             self.recover()
             def loop(lane):
                 while not stop.is_set():
