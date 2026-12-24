@@ -1,8 +1,9 @@
+from shared_budget import MAX_DAILY_CALLS
 import json,hashlib
 from approved_scope import authorize,reserve
 from pinned_inventory import inventory
 from targeted_patch import expand
-def propose(task,approval,root,db,provider,attempt,free_confirmed=False,daily_limit=2):
+def propose(task,approval,root,db,provider,attempt,free_confirmed=False,daily_limit=MAX_DAILY_CALLS):
     authorize(task,approval)
     if free_confirmed is not True or approval.get('disclosure') is not True or type(attempt) is not int or attempt not in (1,2): raise ValueError('approval')
     inv=inventory(root,task['commit'],task['files'],approval['files'])
