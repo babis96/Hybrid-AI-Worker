@@ -13,13 +13,13 @@ def source(pin,path,reader=get):
 
 def inspect(raw):
     text=raw.decode('utf-8-sig')
-    return sorted(set(re.findall(r'(?:export\\s+)?function\\s+(\\w+)\\s*\\(',text)))
+    return sorted(set(re.findall(r'(?:export\s+)?function\s+(\w+)\s*\(',text)))
 
 def review(pins,paths,reader=get):
     if set(pins)!={'integration','competitive','business','continuous'}: raise ValueError('scope')
     result={}
     for path in paths:
-        if not re.fullmatch(r'[A-Za-z0-9_./-]+\\.(?:mjs|cjs|js)',path) or '..' in path.split('/'): raise ValueError('path')
+        if not re.fullmatch(r'[A-Za-z0-9_./-]+\.(?:mjs|cjs|js)',path) or '..' in path.split('/'): raise ValueError('path')
         versions={}
         for name,pin in sorted(pins.items()):
             raw,sha=source(pin,path,reader)
