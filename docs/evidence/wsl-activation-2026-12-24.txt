@@ -1,0 +1,8 @@
+service=active
+enabled=enabled
+linger=Linger=yes
+qa_head=e4e2f10
+cp004_02_status=FAIL
+cp004_03_status=FAIL
+reserve_sig=(db, identity, *, daily_limit=2, token_bound=0)
+blocker=cp_service_requires_pinned_failing_baseline_b637c7a
