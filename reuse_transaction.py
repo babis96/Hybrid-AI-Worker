@@ -9,13 +9,16 @@ from qa_eligibility import digest
 
 @contextmanager
 def locked(root,id,row):
-    authorize_local(root,id,row)
+    import re
+    if not re.fullmatch('[A-Za-z0-9_-]{1,80}',id): raise ValueError('id')
     d=Path(root)/'reuse-approvals'/id
     for p in (Path(root),d.parent,d):
         s=p.lstat()
         if not stat.S_ISDIR(s.st_mode) or s.st_uid!=os.getuid() or stat.S_IMODE(s.st_mode)!=0o700: raise ValueError('private directory')
     fd=os.open(d/'transaction.lock',os.O_CREAT|os.O_RDWR|os.O_NOFOLLOW,0o600)
     with os.fdopen(fd,'r+') as f:
+        s=os.fstat(f.fileno())
+        if not stat.S_ISREG(s.st_mode) or s.st_uid!=os.getuid() or stat.S_IMODE(s.st_mode)!=0o600 or s.st_nlink!=1: raise ValueError('private lock')
         fcntl.flock(f,fcntl.LOCK_EX)
         authorize_local(root,id,row)
         yield d
