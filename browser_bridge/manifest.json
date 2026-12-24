@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Hybrid Worker Selected Proposal",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "permissions": [
     "contextMenus",
     "downloads",
@@ -19,6 +19,7 @@
     "default_popup": "popup.html"
   },
   "host_permissions": [
-    "https://gemini.google.com/*"
+    "https://gemini.google.com/*",
+    "https://chatgpt.com/*"
   ]
 }
