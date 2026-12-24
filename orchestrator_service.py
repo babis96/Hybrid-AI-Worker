@@ -137,5 +137,16 @@ def main():
     admit()
     stop=threading.Event()
     for sig in (signal.SIGTERM,signal.SIGINT): signal.signal(sig,lambda *_:stop.set())
-    Orchestrator(q,{'free-api':api,'scheduled':scheduled},p/'service.lock',recover_result=recover).serve(stop,admit=admit)
+    publisher = None
+    if cfg.get('status_enabled') is True:
+        from worker_status import loop, REPO
+        from github_write import GitHubWrite
+        remote = GitHubWrite(private_read(p/'github-write.key').strip(), [REPO])
+        publisher = threading.Thread(target=loop, args=(stop,q,p/'ledger.db',MAX_DAILY_CALLS,remote), daemon=True)
+        publisher.start()
+    try:
+        Orchestrator(q,{'free-api':api,'scheduled':scheduled},p/'service.lock',recover_result=recover).serve(stop,admit=admit)
+    finally:
+        stop.set()
+        if publisher: publisher.join(timeout=5)
 if __name__=='__main__':main()
