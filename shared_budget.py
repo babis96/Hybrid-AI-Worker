@@ -3,7 +3,7 @@ from contextlib import closing
 
 MAX_DAILY_CALLS = 450
 
-def reserve(db,identity,*,daily_limit=2,token_bound=0):
+def reserve(db,identity,*,daily_limit=MAX_DAILY_CALLS,token_bound=0):
     if type(daily_limit) is not int or not 1<=daily_limit<=500: raise ValueError('daily limit')
     daily_limit = min(daily_limit, MAX_DAILY_CALLS)
     if type(token_bound) is not int or not 0<=token_bound<=250000: raise ValueError('token bound')
