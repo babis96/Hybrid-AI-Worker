@@ -1,0 +1,69 @@
+{
+  "schema_version": 1,
+  "default_policy": "deny",
+  "providers": [
+    {
+      "id": "groq",
+      "source": "https://console.groq.com/docs/rate-limits",
+      "enabled": false,
+      "quota_hint": 100,
+      "unit": "requests/day",
+      "verification": "pending_revalidation",
+      "authorized_paid": false
+    },
+    {
+      "id": "nvidia",
+      "source": "https://build.nvidia.com/",
+      "enabled": false,
+      "quota_hint": null,
+      "unit": null,
+      "verification": "pending_revalidation",
+      "authorized_paid": false
+    },
+    {
+      "id": "zai",
+      "source": "https://docs.z.ai/",
+      "enabled": false,
+      "quota_hint": null,
+      "unit": null,
+      "verification": "pending_revalidation",
+      "authorized_paid": false
+    },
+    {
+      "id": "sambanova",
+      "source": "https://docs.sambanova.ai/",
+      "enabled": false,
+      "quota_hint": null,
+      "unit": null,
+      "verification": "pending_revalidation",
+      "authorized_paid": false
+    },
+    {
+      "id": "gemini",
+      "source": "https://ai.google.dev/gemini-api/docs/rate-limits",
+      "enabled": false,
+      "quota_hint": null,
+      "unit": null,
+      "verification": "pending_revalidation",
+      "authorized_paid": false
+    },
+    {
+      "id": "openrouter",
+      "source": "https://openrouter.ai/docs/api-reference/limits",
+      "enabled": false,
+      "quota_hint": 50,
+      "unit": "requests/day",
+      "verification": "pending_revalidation",
+      "authorized_paid": false
+    },
+    {
+      "id": "cloudflare",
+      "source": "https://developers.cloudflare.com/workers-ai/platform/pricing/",
+      "enabled": false,
+      "quota_hint": 10000,
+      "unit": "neurons/day",
+      "verification": "pending_revalidation",
+      "authorized_paid": false
+    }
+  ]
+}
