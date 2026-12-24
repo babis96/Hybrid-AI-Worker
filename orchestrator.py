@@ -50,7 +50,7 @@ class Orchestrator:
                 while not stop.is_set():
                     self.tick(lane)
                     stop.wait(interval)
-            with ThreadPoolExecutor(max_workers=2) as pool:
+            with ThreadPoolExecutor(max_workers=max(1,len(self.handlers))) as pool:
                 futures=[pool.submit(loop,lane) for lane in self.handlers]
                 try:
                     while not stop.wait(1):
