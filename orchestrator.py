@@ -45,6 +45,7 @@ class Orchestrator:
             fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
             self.recover()
             if self.recover_ledger is not None: self.recover_ledger()
+            if admit is not None: admit()
             def loop(lane):
                 while not stop.is_set():
                     self.tick(lane)
