@@ -21,5 +21,5 @@ class RecoveryLockTests(unittest.TestCase):
             with open(p/'lock','a') as lock:
                 fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
                 with self.assertRaises(BlockingIOError):
-                    Orchestrator(ParallelBacklog(p/'db'),{},p/'lock',recover_ledger=lambda:calls.append(1)).serve(threading.Event())
+                    Orchestrator(ParallelBacklog(p/'db'),{},p/'lock',recover_ledger=lambda:calls.append(1)).serve(threading.Event(),admit=lambda:calls.append('admit'))
             self.assertEqual(calls,[])
