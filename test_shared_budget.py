@@ -27,3 +27,11 @@ class SharedBudgetTests(unittest.TestCase):
             self.assertTrue(reserve(db,'same'))
             self.assertFalse(reserve(db,'same'))
             self.assertTrue(reserve(db,'different'))
+
+    def test_caller_cannot_raise_global_cap(self):
+        with tempfile.TemporaryDirectory() as d:
+            db=Path(d)/'budget.db'
+            self.assertTrue(reserve(db,'first',daily_limit=450))
+            self.assertTrue(reserve(db,'second',daily_limit=450))
+            self.assertFalse(reserve(db,'third',daily_limit=450))
+            self.assertFalse(reserve(db,'fourth'))
