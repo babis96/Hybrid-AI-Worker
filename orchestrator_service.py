@@ -20,6 +20,7 @@ from pathlib import Path
 from oauth_transport import private_dir,private_read,private_write
 from parallel_backlog import ParallelBacklog
 from backlog_feeder import feed_approved
+from master_backlog_bridge import rows as master_rows
 from orchestrator import Orchestrator
 from approved_scope import authorize
 from real_dispatch import execute
@@ -159,6 +160,17 @@ def main():
             except (ValueError,KeyError,TypeError,OSError):
                 continue
         candidates.extend(cfg.get('tasks',[]))
+        for repo,root in cfg.get('repositories',{}).items():
+            if repo not in cfg.get('master_backlog_repositories',[]): continue
+            try:
+                from subprocess import check_output
+                manifest=check_output(['git','-C',root,'show','HEAD:WORKER_TASKS.json'],timeout=5).decode('utf-8')
+                approvals=json.loads(private_read(p/'master-approvals.json'))
+                candidates.extend(master_rows(manifest,approvals,repo))
+            except (ValueError,KeyError,TypeError,OSError):
+                continue
+            except Exception as exc:
+                print(f'MASTER_BACKLOG_ERR: {type(exc).__name__}',file=sys.stderr,flush=True)
         feed_approved(q,candidates,approved,lambda id,row: row['lane']!='scheduled' or (p/(id+'.scheduled.json')).exists())
     def recover_ledger():
         from ledger import Ledger
