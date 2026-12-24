@@ -14,7 +14,13 @@ async function poll(){
  }
  if(!tab.url||new URL(tab.url).origin!=="https://gemini.google.com")return;
  const [page]=await chrome.scripting.executeScript({target:{tabId:a.tabId},func:()=>document.querySelector("main")?.innerText||document.body.innerText});
- for(const {nonce,raw} of cpExtract(page.result)){
+ const proposals=cpExtract(page.result).map(p=>({...p,filename:"cp003-proposal-"+p.nonce+".txt"}));
+ for(const raw of extract(page.result)){
+  const p=JSON.parse(raw.slice("HW33_PROPOSAL:".length));
+  const canonical="HW33_PROPOSAL:"+JSON.stringify(Object.fromEntries(Object.keys(p).sort().map(k=>[k,p[k]])));
+  proposals.push({nonce:p.task_id+"::"+p.nonce,raw:canonical,filename:"hw33-proposal-"+p.task_id+".txt"});
+ }
+ for(const {nonce,raw,filename} of proposals){
   const previous=receipts[nonce];
   if(previous&&previous.raw!==raw)throw Error("Conflicting nonce");
   if(previous?.done)continue;
@@ -24,7 +30,7 @@ async function poll(){
    receipts[nonce]={raw,done:false};
    await chrome.storage.local.set({cpReceipts:receipts});
    const existing=(await chrome.downloads.search({url})).filter(d=>d.state==="complete"||d.state==="in_progress");
-   id=existing.length?existing[0].id:await chrome.downloads.download({url,filename:"cp003-proposal-"+nonce+".txt",saveAs:false,conflictAction:"uniquify"});
+   id=existing.length?existing[0].id:await chrome.downloads.download({url,filename,saveAs:false,conflictAction:"uniquify"});
    receipts[nonce]={raw,id,done:false};
    await chrome.storage.local.set({cpReceipts:receipts});
   }
