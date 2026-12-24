@@ -77,15 +77,16 @@ def main():
         private_write(p/(id+'.service-result.json'),json.dumps(envelope))
     def recover(id,row,token):
         if 'cp' not in row: approved(id,row)
+        if row.get('lane')=='local-reuse':
+            from reuse_transaction import recover as recover_reuse
+            return recover_reuse(p,id,row,token)
         envelope=json.loads(private_read(p/(id+'.service-result.json')))
         if envelope['token']!=token or envelope['task_digest']!=hashlib.sha256(json.dumps(row,sort_keys=True).encode()).hexdigest(): raise ValueError('receipt mismatch')
         return envelope['result']
     def local_reuse(id,row):
         approved(id,row)
-        from certified_reuse import backend
-        result=execute_local(p,id,row,backend(p))
-        persist(id,row,result)
-        return result
+        from reuse_transaction import execute as execute_reuse
+        return execute_reuse(p,id,row,q)
     def api(id,row):
         if 'reuse' in row: raise ValueError('reuse must not enter Gemini dispatch')
         if 'cp' in row:
