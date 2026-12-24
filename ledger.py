@@ -1,6 +1,20 @@
 """Durable local SQLite ledger; interrupted work is quarantined, never retried automatically."""
 import sqlite3, json, hashlib, secrets, os
 from pathlib import Path
+import re
+
+def installation_identity():
+    # Explicit opt-in: machine-id alone is not proof of an installation.
+    # Operator must provision a unique persistent identifier outside the ledger.
+    value=os.environ.get('HYBRID_INSTALLATION_ID','')
+    if not re.fullmatch(r'[0-9a-f]{64}',value): return None
+    try:
+        machine=Path('/etc/machine-id').read_text().strip()
+        if not re.fullmatch(r'[0-9a-f]{32}',machine): return None
+        if os.stat('/proc/self/ns/pid').st_ino != os.stat('/proc/1/ns/pid').st_ino: return None
+    except OSError: return None
+    return hashlib.sha256((machine+':'+value).encode()).hexdigest()
+
 
 def owner_identity(pid):
     boot=Path('/proc/sys/kernel/random/boot_id').read_text().strip()
@@ -18,20 +32,28 @@ class Ledger:
         with closing(self.connect()) as c:
             c.execute("CREATE TABLE IF NOT EXISTS tasks (id TEXT, nonce TEXT, digest TEXT NOT NULL, token TEXT NOT NULL, state TEXT NOT NULL, checkpoint TEXT, PRIMARY KEY(id,nonce))")
     def recover_abandoned(self):
-        # Only recover tracked owners in the same PID namespace and boot.
+        # Previous boots require explicitly provisioned installation identity.
         boot,ns,_,_=owner_identity(os.getpid())
+        host=installation_identity()
         with closing(self.connect()) as c:
             c.execute('BEGIN IMMEDIATE')
             c.execute('CREATE TABLE IF NOT EXISTS task_owners (id TEXT, nonce TEXT, boot TEXT, ns INTEGER, pid INTEGER, started TEXT, PRIMARY KEY(id,nonce))')
-            rows=c.execute("SELECT o.id,o.nonce,o.pid,o.started FROM task_owners o JOIN tasks t USING(id,nonce) WHERE t.state='RESERVED' AND o.boot=? AND o.ns=?",(boot,ns)).fetchall()
+            c.execute('CREATE TABLE IF NOT EXISTS task_installations (id TEXT, nonce TEXT, host TEXT NOT NULL, PRIMARY KEY(id,nonce))')
+            rows=c.execute("SELECT o.id,o.nonce,o.pid,o.started,o.boot,o.ns,i.host FROM task_owners o JOIN tasks t USING(id,nonce) LEFT JOIN task_installations i USING(id,nonce) WHERE t.state='RESERVED'").fetchall()
             count=0
-            for id,nonce,pid,started in rows:
-                try:
-                    dead=owner_identity(pid)[3]!=started
-                except FileNotFoundError:
+            for id,nonce,pid,started,old_boot,old_ns,old_host in rows:
+                if old_host is not None and old_host!=host: continue
+                if old_boot!=boot:
+                    if host is None or old_host!=host: continue
                     dead=True
-                except (OSError,ValueError,IndexError):
-                    continue
+                else:
+                    if old_ns!=ns: continue
+                    try:
+                        dead=owner_identity(pid)[3]!=started
+                    except FileNotFoundError:
+                        dead=True
+                    except (OSError,ValueError,IndexError):
+                        continue
                 if dead:
                     count+=c.execute("UPDATE tasks SET state='INTERRUPTED' WHERE id=? AND nonce=? AND state='RESERVED'",(id,nonce)).rowcount
             c.commit()
@@ -86,5 +108,9 @@ class Ledger:
             c.execute("INSERT INTO tasks VALUES (?,?,?,?,?,NULL)",(task['task_id'],task['nonce'],digest,token,'RESERVED'))
             c.execute('CREATE TABLE IF NOT EXISTS task_owners (id TEXT, nonce TEXT, boot TEXT, ns INTEGER, pid INTEGER, started TEXT, PRIMARY KEY(id,nonce))')
             c.execute('INSERT INTO task_owners VALUES (?,?,?,?,?,?)',(task['task_id'],task['nonce'],*owner))
+            host=installation_identity()
+            if host is not None:
+                c.execute('CREATE TABLE IF NOT EXISTS task_installations (id TEXT, nonce TEXT, host TEXT NOT NULL, PRIMARY KEY(id,nonce))')
+                c.execute('INSERT INTO task_installations VALUES (?,?,?)',(task['task_id'],task['nonce'],host))
             c.commit()
             return token
