@@ -1,4 +1,8 @@
-import shutil,hashlib,subprocess,tempfile,resource,re
+import shutil,hashlib,subprocess,tempfile,re
+try:
+    import resource
+except ImportError:
+    resource = None
 from pathlib import Path
 def limits():
     resource.setrlimit(resource.RLIMIT_CPU,(20,20))

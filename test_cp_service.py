@@ -1,4 +1,4 @@
-import unittest,tempfile,json,hashlib
+import os,unittest,tempfile,json,hashlib
 from pathlib import Path
 from unittest.mock import patch
 from cp_service import run
@@ -24,6 +24,6 @@ class CPRepairTests(unittest.TestCase):
             self.assertEqual(result['status'],'PASS' if passing else 'FAIL')
             self.assertEqual((p/'fixture.candidate.json').exists(),passing)
             self.assertEqual((p/'fixture.attempt-1.tap').read_text(),'failure detail')
-            self.assertEqual((p/'fixture.attempt-1.json').stat().st_mode & 0o777,0o600)
+            if os.name != 'nt': self.assertEqual((p/'fixture.attempt-1.json').stat().st_mode & 0o777,0o600)
     def test_repair_pass(self): self.exercise(True)
     def test_bounded_failure(self): self.exercise(False)
