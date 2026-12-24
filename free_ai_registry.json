@@ -64,6 +64,69 @@
       "unit": "neurons/day",
       "verification": "pending_revalidation",
       "authorized_paid": false
+    },
+    {
+      "id": "modelscope",
+      "source": "https://modelscope.cn/",
+      "enabled": false,
+      "quota_hint": null,
+      "unit": null,
+      "verification": "pending_revalidation",
+      "authorized_paid": false
+    },
+    {
+      "id": "ovhcloud",
+      "source": "https://www.ovhcloud.com/",
+      "enabled": false,
+      "quota_hint": null,
+      "unit": null,
+      "verification": "pending_revalidation",
+      "authorized_paid": false
+    },
+    {
+      "id": "llm7",
+      "source": "https://llm7.io/",
+      "enabled": false,
+      "quota_hint": null,
+      "unit": null,
+      "verification": "pending_revalidation",
+      "authorized_paid": false
+    },
+    {
+      "id": "opencode",
+      "source": "https://opencode.ai/",
+      "enabled": false,
+      "quota_hint": null,
+      "unit": null,
+      "verification": "pending_revalidation",
+      "authorized_paid": false
+    },
+    {
+      "id": "cohere",
+      "source": "https://docs.cohere.com/",
+      "enabled": false,
+      "quota_hint": null,
+      "unit": null,
+      "verification": "pending_revalidation",
+      "authorized_paid": false
+    },
+    {
+      "id": "kilo",
+      "source": "https://kilo.ai/",
+      "enabled": false,
+      "quota_hint": null,
+      "unit": null,
+      "verification": "pending_revalidation",
+      "authorized_paid": false
+    },
+    {
+      "id": "pollinations",
+      "source": "https://pollinations.ai/",
+      "enabled": false,
+      "quota_hint": null,
+      "unit": null,
+      "verification": "pending_revalidation",
+      "authorized_paid": false
     }
   ]
 }
