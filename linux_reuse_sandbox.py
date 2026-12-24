@@ -17,11 +17,12 @@ def run(raw,harness=None,marker=False):
     with tempfile.TemporaryDirectory() as td:
         p=Path(td)
         (p/'candidate.mjs').write_bytes(raw)
+        (p/'launcher.py').write_bytes(Path(__file__).with_name('kernel_launcher.py').read_bytes())
         (p/'probe.mjs').write_bytes((b"console.log('SANDBOX_STARTED');\n" if marker else b'')+harness)
         args=['/usr/bin/prlimit','--cpu=3:4','--fsize=8192:8192','--core=0:0','--nofile=64:64','--as=4294967296:4294967296','--',bwrap,'--unshare-all','--die-with-parent','--new-session','--cap-drop','ALL','--clearenv','--ro-bind','/usr','/usr']
         for name in ('/lib','/lib64','/bin'):
             if Path(name).exists(): args+=['--ro-bind',name,name]
-        args+=['--dev','/dev','--proc','/proc','--tmpfs','/tmp','--ro-bind',td,'/work','--chdir','/work','--setenv','HOME','/tmp',str(node),'--max-old-space-size=128','--permission','--allow-fs-read=/work','/work/probe.mjs']
+        args+=['--dev','/dev','--proc','/proc','--tmpfs','/tmp','--ro-bind',td,'/work','--chdir','/work','--setenv','HOME','/tmp','/usr/bin/python3','-I','-B','/work/launcher.py',str(node),'--max-old-space-size=128','--permission','--allow-fs-read=/work','/work/probe.mjs']
         with tempfile.TemporaryFile() as out:
             proc=subprocess.Popen(args,stdin=subprocess.DEVNULL,stdout=out,stderr=subprocess.DEVNULL,env={'PATH':'/usr/bin:/bin'},start_new_session=True)
             try: code=proc.wait(timeout=10)
