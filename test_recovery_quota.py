@@ -1,5 +1,6 @@
 import unittest, tempfile, sqlite3
 from pathlib import Path
+from contextlib import closing
 from concurrent.futures import ThreadPoolExecutor
 from unittest.mock import patch
 from shared_budget import reserve
@@ -14,7 +15,7 @@ class QuotaTests(unittest.TestCase):
         with patch('shared_budget.time.time',return_value=1000+450*61):
             self.assertFalse(reserve(self.db,'451',daily_limit=500))
     def test_mixed_seeded(self):
-        with sqlite3.connect(self.db) as c:
+        with closing(sqlite3.connect(self.db)) as c, c:
             c.execute('CREATE TABLE budget(day TEXT PRIMARY KEY,used INTEGER NOT NULL)')
             c.execute("INSERT INTO budget VALUES(date('now'),449)")
         self.assertTrue(reserve(self.db,'a',daily_limit=450))
