@@ -18,10 +18,11 @@ def cycle(store,p,q,rows):
             finalize(store,p,row,{'status':states[id]})
             return 'FINALIZED'
     else:
-        eligible=[(id,row) for id,row in rows if id not in states]
+        eligible=[(id,row) for id,row in rows if id not in states and all(states.get(d)=='PASS' for d in row.get('dependencies',[]))]
         if not eligible: return 'IDLE'
         id,row=eligible[0]
     if not re.fullmatch(r'[A-Za-z0-9_-]{1,80}',id): raise ValueError('task id')
+    if not arm.exists() and (p/(id+'.proposal.json')).exists(): raise ValueError('stale proposal')
     a=publish(store,p,row)
     from scheduled_inbox import collect
     if not (p/(id+'.proposal.json')).exists(): collect(store,p,row,a)
@@ -29,6 +30,6 @@ def cycle(store,p,q,rows):
     if receipt.exists():
         receive(p,row,private_read(receipt))
     if (p/(id+'.proposal.json')).exists():
-        q.add_task(id,row)
+        q.add_task(id,row,priority=row.get('priority',0),deps=row.get('dependencies',[]))
         return 'ADMITTED'
     return 'WAITING'
