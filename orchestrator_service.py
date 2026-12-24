@@ -15,6 +15,22 @@ from acceptance_budget import CHECKS
 from adversarial_budget import ADVERSARIAL
 from quality_gate import evaluate
 
+def emit_service_heartbeat(cfg_dir, service_state="active", quota_used=0, daily_limit=48, seq=None):
+    import json, sqlite3
+    ws_path = cfg_dir / "WORKER_STATUS.json"
+    prev_seq = 0
+    if ws_path.exists():
+        try:
+            prev_seq = int((json.loads(ws_path.read_text(encoding="utf-8")).get("latest") or {}).get("seq", 0))
+        except Exception:
+            prev_seq = 0
+    next_seq = seq if seq is not None else (prev_seq + 1)
+    health = check_heartbeat_health(cfg_dir)
+    if health.get("stale"):
+        write_checkpoint(cfg_dir, "WORKER-HEARTBEAT", "heartbeat_check", "FAIL", {"reason": f"stale_heartbeat_{health.get('age_sec')}s"})
+    return record_worker_heartbeat(cfg_dir, next_seq, service_state, int(quota_used), int(daily_limit))
+
+
 def main():
     p=private_dir()
     cfg=json.loads(private_read(p/'service-config.json'))
@@ -137,22 +153,6 @@ def main():
     for sig in (signal.SIGTERM,signal.SIGINT): signal.signal(sig,lambda *_:stop.set())
     Orchestrator(q,{'free-api':api,'scheduled':scheduled},p/'service.lock',recover_result=recover).serve(stop,admit=admit)
 if __name__=='__main__':main()
-
-def emit_service_heartbeat(cfg_dir, service_state="active", quota_used=0, daily_limit=48, seq=None):
-    import json, sqlite3
-    ws_path = cfg_dir / "WORKER_STATUS.json"
-    prev_seq = 0
-    if ws_path.exists():
-        try:
-            prev_seq = int((json.loads(ws_path.read_text(encoding="utf-8")).get("latest") or {}).get("seq", 0))
-        except Exception:
-            prev_seq = 0
-    next_seq = seq if seq is not None else (prev_seq + 1)
-    health = check_heartbeat_health(cfg_dir)
-    if health.get("stale"):
-        write_checkpoint(cfg_dir, "WORKER-HEARTBEAT", "heartbeat_check", "FAIL", {"reason": f"stale_heartbeat_{health.get('age_sec')}s"})
-    return record_worker_heartbeat(cfg_dir, next_seq, service_state, int(quota_used), int(daily_limit))
-
 
 def run_service_cycle(cfg_dir, cfg=None, tasks=None, executor=None, service_state="active", quota_used=0, daily_limit=48, seq=None):
     cfg_path = Path(cfg_dir)
