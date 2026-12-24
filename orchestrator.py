@@ -4,12 +4,13 @@ from concurrent.futures import ThreadPoolExecutor
 from parallel_backlog import ParallelBacklog,LANES
 
 class Orchestrator:
-    def __init__(self,queue,handlers,lock_path,recover_result=None):
+    def __init__(self,queue,handlers,lock_path,recover_result=None,recover_ledger=None):
         if not set(handlers)<=set(LANES): raise ValueError('unknown lane')
         self.queue=queue
         self.handlers=handlers
         self.lock_path=lock_path
         self.recover_result=recover_result
+        self.recover_ledger=recover_ledger
     def recover(self):
         # Unknown external side effects must never be replayed automatically.
         for id in self.queue.interrupted():
@@ -43,6 +44,7 @@ class Orchestrator:
         with open(self.lock_path,'a') as lock:
             fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
             self.recover()
+            if self.recover_ledger is not None: self.recover_ledger()
             def loop(lane):
                 while not stop.is_set():
                     self.tick(lane)
@@ -51,6 +53,7 @@ class Orchestrator:
                 futures=[pool.submit(loop,lane) for lane in self.handlers]
                 try:
                     while not stop.wait(1):
+                        if self.recover_ledger is not None: self.recover_ledger()
                         if admit is not None: admit()
                         for f in futures:
                             if f.done(): f.result(); raise RuntimeError('lane stopped')
