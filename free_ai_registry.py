@@ -5,7 +5,7 @@ import time
 from pathlib import Path
 from urllib.parse import urlparse
 
-PROVIDERS = frozenset(("groq", "nvidia", "zai", "sambanova", "gemini", "openrouter", "cloudflare"))
+PROVIDERS = frozenset(("groq", "nvidia", "zai", "sambanova", "gemini", "openrouter", "cloudflare", "modelscope", "ovhcloud", "llm7", "opencode", "cohere", "kilo", "pollinations"))
 FIELDS = frozenset(("id", "source", "enabled", "quota_hint", "unit", "verification", "authorized_paid"))
 
 def load_registry(path):
