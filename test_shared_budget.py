@@ -31,7 +31,9 @@ class SharedBudgetTests(unittest.TestCase):
     def test_caller_cannot_raise_global_cap(self):
         with tempfile.TemporaryDirectory() as d:
             db=Path(d)/'budget.db'
-            self.assertTrue(reserve(db,'first',daily_limit=450))
-            self.assertTrue(reserve(db,'second',daily_limit=450))
-            self.assertFalse(reserve(db,'third',daily_limit=450))
-            self.assertFalse(reserve(db,'fourth'))
+            with closing(sqlite3.connect(db)) as c, c:
+                c.execute('CREATE TABLE budget(day TEXT PRIMARY KEY,used INTEGER NOT NULL)')
+                c.execute("INSERT INTO budget VALUES(date('now'),449)")
+            self.assertTrue(reserve(db,'last',daily_limit=500))
+            self.assertFalse(reserve(db,'overflow',daily_limit=500))
+            self.assertFalse(reserve(db,'overflow2',daily_limit=450))
