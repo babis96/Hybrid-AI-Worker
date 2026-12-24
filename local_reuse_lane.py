@@ -8,7 +8,7 @@ def authorize_local(root,id,row):
     if row!={'lane':'local-reuse','reuse':True,'repository':'babis96/QA-Workstation-','files':[PATH],'task':{'task_id':id},'evidence_sha256':row.get('evidence_sha256')}: raise ValueError('scope')
     if not re.fullmatch('[0-9a-f]{64}',row['evidence_sha256']): raise ValueError('digest')
     directory=root/'reuse-approvals'/id
-    if (directory/'revoked').exists(): raise ValueError('revoked')
+    if (directory/'revoked').exists() or (directory/'revoked').is_symlink(): raise ValueError('revoked')
     report=private_json(directory/'report.json')
     approval=private_json(directory/'approval.json')
     if digest(report)!=row['evidence_sha256'] or approval!=provision(report,'APPROVE '+digest(report)): raise ValueError('approval')
