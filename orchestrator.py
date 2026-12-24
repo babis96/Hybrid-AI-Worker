@@ -31,7 +31,10 @@ class Orchestrator:
         try:
             result=handler(id,payload)
             if not self.queue.finish(id,token,result): raise ValueError('reservation lost')
-        except Exception:
+        except Exception as exc:
+            import sys, traceback
+            print(f'ORCH_ERR {id}: {type(exc).__name__}: {exc}', file=sys.stderr, flush=True)
+            traceback.print_exc(file=sys.stderr)
             self.queue.quarantine(id)
             return False
         return True

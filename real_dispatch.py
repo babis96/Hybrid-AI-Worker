@@ -1,3 +1,4 @@
+from qa_multi_suites import evaluate_suite
 from approved_scope import authorize
 from anchored_provider import propose
 from pinned_inventory import inventory
@@ -14,6 +15,9 @@ def execute(task,approval,root,db,provider,runner,free_confirmed=False,daily_lim
         def runner(staged):
             gate=evaluate(staged,lambda s:acceptance(s,CHECKS,3),lambda s:acceptance(s,ADVERSARIAL,6))
             return dict(gate['checks']['adversarial'],status=gate['status'],checks=gate['checks'])
+    elif task['suite'] in ('node-privacy','node-permission','node-pricing'):
+        def runner(staged):
+            return evaluate_suite(staged,task['suite'])
     history=[]; seen=[]
     for attempt in (1,2):
         edits=propose(task,approval,root,db,lambda payload:provider(payload,history[:]),attempt,free_confirmed,daily_limit)
