@@ -1,4 +1,4 @@
-﻿"""Single bounded Gemini request. Free-tier status must be verified externally."""
+"""Single bounded Gemini request. Free-tier status must be verified externally."""
 import json
 import urllib.error
 import urllib.request
