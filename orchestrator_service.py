@@ -47,7 +47,7 @@ def main():
     def api(id,row):
         if 'cp' in row:
             from cp_service import run
-            result=run(p,row); persist(id,row,result); return result
+            result=run(p,row,daily_limit=daily_limit); persist(id,row,result); return result
         task,approval,root=approved(id,row)
         key=private_read(p/'gemini.key').strip()
         result=execute(task,approval,root,p/'ledger.db',lambda payload,history:generate(payload,key,free_confirmed=True,feedback=history,anchored=True),gate,True,daily_limit=daily_limit)
@@ -56,7 +56,7 @@ def main():
     def scheduled(id,row):
         if 'cp' in row:
             from cp_service import run
-            result=run(p,row); persist(id,row,result); return result
+            result=run(p,row,daily_limit=daily_limit); persist(id,row,result); return result
         task,approval,root=approved(id,row)
         receipt=json.loads(private_read(p/(id+'.scheduled.json')))
         if receipt.get('nonce')!=task['nonce'] or receipt.get('task_id')!=id: raise ValueError('receipt identity')
