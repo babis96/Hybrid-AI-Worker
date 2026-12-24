@@ -1,8 +1,4 @@
-"""Executed in Python 3.13.5 against shared_budget blob 4ec180a68b159c6835ab254ce97e1e4431af0fcf.
-PASS 450 reservations; 30 batches of 20 across 8 processes; 15/min;
-451st denied; simulated day rollover; duplicate denied.
-Ledger integration not tested by this script.
-"""
+"""Regression script; no certification implied by its presence."""
 import tempfile, sqlite3, multiprocessing as mp
 from shared_budget import reserve
 
