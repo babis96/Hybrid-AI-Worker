@@ -1,4 +1,5 @@
 import sqlite3,time
+from pathlib import Path
 from contextlib import closing
 
 MAX_DAILY_CALLS = 450
@@ -29,7 +30,13 @@ def reserve(db,identity,*,daily_limit=MAX_DAILY_CALLS,token_bound=0,provider_quo
         if not reserve_rate(c,identity,token_bound):
             c.rollback(); return False
         if provider_quota is not None or provider is not None:
-            if provider_quota is None or provider is None or not provider_quota.admit(c,provider,identity,provider_units):
+            try:
+                admitted = (provider_quota is not None and provider is not None
+                            and Path(provider_quota.database).resolve() == Path(db).resolve()
+                            and provider_quota.admit(c,provider,identity,provider_units))
+            except (ValueError, TypeError, OSError, sqlite3.Error):
+                admitted = False
+            if not admitted:
                 c.rollback(); return False
         c.execute('INSERT INTO ai22 VALUES (?,?)',(identity,day))
         c.commit(); return True
