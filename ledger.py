@@ -31,7 +31,8 @@ class Ledger:
             row=c.execute("SELECT state,checkpoint,digest FROM tasks WHERE id=? AND nonce=?",(task['task_id'],task['nonce'])).fetchone()
         return None if row is None else (row[0],json.loads(row[1]) if row[1] else None)
 
-    def reserve_budget(self,task,limit=10,*,ai=False):
+    def reserve_budget(self,task,limit=None,*,ai=False):
+        if limit is None: limit=2 if ai else 10
         validate_task(task)
         if type(limit) is not int or not 1<=limit<=(MAX_DAILY_CALLS if ai else 10): raise ValueError('budget limit')
         digest=hashlib.sha256(json.dumps(task,sort_keys=True).encode()).hexdigest()
