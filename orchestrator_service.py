@@ -131,6 +131,8 @@ def main():
                 private_write(p/(id+'.delivered.json'),json.dumps(receipt))
             except (ValueError,KeyError,OSError):
                 continue
+    from project_sync_cache import SyncCache
+    sync_cache=SyncCache()
     def admit():
         deliver_completed()
         # HW24-HEARTBEAT-ADMIT-HOOK
@@ -163,8 +165,10 @@ def main():
         for repo,root in cfg.get('repositories',{}).items():
             if repo not in cfg.get('master_backlog_repositories',[]): continue
             try:
-                from subprocess import check_output
-                manifest=check_output(['git','-C',root,'show','HEAD:WORKER_TASKS.json'],timeout=5).decode('utf-8')
+                pin=cfg.get('master_backlog_pins',{}).get(repo)
+                if not pin: continue
+                manifest=sync_cache.read(repo,pin,'WORKER_TASKS.json',p/'github-read.key')
+                if manifest is None: continue
                 approvals=json.loads(private_read(p/'master-approvals.json'))
                 candidates.extend(master_rows(manifest,approvals,repo))
             except (ValueError,KeyError,TypeError,OSError):
