@@ -1,0 +1,91 @@
+# OSS integration backlog
+
+Status: proposed, not certified. No paid calls, no main writes. Each task requires offline evidence before completion; live providers remain disabled pending verification. Prioritize atomic admission, context indexing, property tests and deterministic execution. No automatic upstream code copying before license review.
+
+- [ ] OSS-001 — Audit dispatchers
+- [ ] OSS-002 — License inventory/SBOM
+- [ ] OSS-003 — Dependency pinning
+- [ ] OSS-004 — Atomic admission multiprocessing
+- [ ] OSS-005 — LiteLLM offline adapter
+- [ ] OSS-006 — Free-only allowlist
+- [ ] OSS-007 — Retry interception
+- [ ] OSS-008 — Fallback
+- [ ] OSS-009 — Token accounting
+- [ ] OSS-010 — OpenHands SDK adapter
+- [ ] OSS-011 — Docker isolation
+- [ ] OSS-012 — Network isolation
+- [ ] OSS-013 — Restricted GitHub delivery
+- [ ] OSS-014 — Temporal prototype
+- [ ] OSS-015 — SQLite vs Temporal benchmark
+- [ ] OSS-016 — Native vs OpenHands benchmark
+- [ ] OSS-017 — Crash recovery
+- [ ] OSS-018 — 24h endurance
+- [ ] OSS-019 — 72h endurance
+- [ ] OSS-020 — 7-day zero API cost
+- [ ] OSS-021 — mini-SWE-agent adapter
+- [ ] OSS-022 — Benchmark mini-SWE/OpenHands/native
+- [ ] OSS-023 — DBOS recovery prototype
+- [ ] OSS-024 — SQLite queue benchmark
+- [ ] OSS-025 — Promptfoo evaluation
+- [ ] OSS-026 — AgentSWE-inspired holdout
+- [ ] OSS-027 — Engine selection
+- [ ] OSS-028 — Repository context compression
+- [ ] OSS-029 — Local model benchmark
+- [ ] OSS-030 — Property-based quota tests
+- [ ] OSS-031 — Security checks
+- [ ] OSS-032 — Telemetry
+- [ ] OSS-033 — Prompt optimization
+- [ ] OSS-034 — Automatic version evaluation
+- [ ] OSS-035 — Canary rollback
+- [ ] OSS-036 — Productivity per 24h
+- [ ] OSS-037 — Aider RepoMap
+- [ ] OSS-038 — Tree-sitter index
+- [ ] OSS-039 — Dependency graph
+- [ ] OSS-040 — Incremental indexing
+- [ ] OSS-041 — Context token budget
+- [ ] OSS-042 — FTS5 search
+- [ ] OSS-043 — Ollama adapter
+- [ ] OSS-044 — llama.cpp adapter
+- [ ] OSS-045 — Hardware discovery
+- [ ] OSS-046 — Adaptive model loading
+- [ ] OSS-047 — Quantization benchmark
+- [ ] OSS-048 — Hypothesis quotas
+- [ ] OSS-049 — Stateful concurrency
+- [ ] OSS-050 — Semgrep custom rules
+- [ ] OSS-051 — Bandit integration
+- [ ] OSS-052 — Gitleaks integration
+- [ ] OSS-053 — Trivy integration
+- [ ] OSS-054 — Ruff deterministic repair
+- [ ] OSS-055 — Mutation testing
+- [ ] OSS-056 — OpenTelemetry
+- [ ] OSS-057 — DSPy optimization
+- [ ] OSS-058 — Optuna experiments
+- [ ] OSS-059 — License/SBOM inventory
+- [ ] OSS-060 — Integrated benchmark
+- [ ] OSS-061 — Tree-sitter capture deduplication
+- [ ] OSS-062 — Git blob-based cache invalidation
+- [ ] OSS-063 — Safe cache recovery
+- [ ] OSS-064 — Strict token verification
+- [ ] OSS-065 — Repository path isolation
+- [ ] OSS-066 — Guarded model adapter
+- [ ] OSS-067 — Logical task and attempt separation
+- [ ] OSS-068 — Block uncontrolled SDK retries
+- [ ] OSS-069 — HTTP error classification
+- [ ] OSS-070 — Persistent provider cooldown
+- [ ] OSS-071 — Context compaction contract
+- [ ] OSS-072 — Upstream bug regression suite
+- [ ] OSS-073 — Refresh context after code change
+- [ ] OSS-074 — Golden repository map fixtures
+- [ ] OSS-075 — Multilingual symbol extraction
+- [ ] OSS-076 — Avoid duplicate context
+- [ ] OSS-077 — Atomic reservation for context compaction
+- [ ] OSS-078 — Persist response on FormatError
+- [ ] OSS-079 — Reject unknown pricing before dispatch
+- [ ] OSS-080 — Sync and async fallback checks
+- [ ] OSS-081 — Reject unauthorized fallback
+- [ ] OSS-082 — Fail closed on ledger failure
+- [ ] OSS-083 — Verify upstream commit and blob identity
+- [ ] OSS-084 — Isolate adapter from direct API access
+
+## Source audit
+Aider test_repomap.py: commit 9453f6c05a82a66343d5066bedb66e7aa9429ee3; refresh policies can deliberately retain stale maps. mini-SWE-agent litellm_model.py: commit eea7bc9f9c5eed05a176203c4eb8734c95d26e1e; query and query_text retry; cost calculated after dispatch. LiteLLM router.py: requested 1a56deacf2d3790f105ab5526488125341bf6908, returned URL referenced another commit; unresolved provenance. Tests not executed.
