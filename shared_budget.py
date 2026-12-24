@@ -12,7 +12,7 @@ def reserve_rate(c,identity,token_bound):
     c.execute('INSERT INTO api_rate VALUES (?,?,?)',(identity,now,token_bound))
     return True
 
-def reserve(db,identity,*,daily_limit=MAX_DAILY_CALLS,token_bound=0):
+def reserve(db,identity,*,daily_limit=MAX_DAILY_CALLS,token_bound=0,provider_quota=None,provider=None,provider_units=1):
     if type(daily_limit) is not int or not 1<=daily_limit<=500: raise ValueError('daily limit')
     daily_limit = min(daily_limit, MAX_DAILY_CALLS)
     if type(token_bound) is not int or not 0<=token_bound<=250000: raise ValueError('token bound')
@@ -28,5 +28,8 @@ def reserve(db,identity,*,daily_limit=MAX_DAILY_CALLS,token_bound=0):
             c.rollback(); return False
         if not reserve_rate(c,identity,token_bound):
             c.rollback(); return False
+        if provider_quota is not None or provider is not None:
+            if provider_quota is None or provider is None or not provider_quota.admit(c,provider,identity,provider_units):
+                c.rollback(); return False
         c.execute('INSERT INTO ai22 VALUES (?,?)',(identity,day))
         c.commit(); return True
