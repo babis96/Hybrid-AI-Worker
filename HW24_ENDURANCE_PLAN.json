@@ -1,0 +1,14 @@
+{
+  "mode": "dry_run_offline_guardrailed",
+  "duration_hours": 24,
+  "next_eligible_task": {
+    "id": "HW24-001",
+    "title": "\u2014 Repository audit (partial audit)",
+    "state": "PARTIAL",
+    "ref": "engine-parallel"
+  },
+  "heartbeat_interval_sec": 300,
+  "stale_threshold_sec": 900,
+  "paid_calls_allowed": false,
+  "main_branch_writes_allowed": false
+}

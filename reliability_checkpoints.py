@@ -80,3 +80,31 @@ def record_worker_heartbeat(cfg_dir: pathlib.Path, seq: int, service_state: str,
     doc["doc_sha256"] = hashlib.sha256(json.dumps(doc, sort_keys=True).encode("utf-8")).hexdigest()
     atomic_write_json(ws_path, doc)
     return doc
+
+
+def check_heartbeat_health(cfg_dir: pathlib.Path, max_age_sec: int = 900) -> dict:
+    ws_path = cfg_dir / "WORKER_STATUS.json"
+    if not ws_path.exists():
+        return {"healthy": False, "reason": "missing_worker_status", "age_sec": None}
+    try:
+        data = json.loads(ws_path.read_text(encoding="utf-8"))
+    except Exception as exc:
+        return {"healthy": False, "reason": f"corrupt_worker_status:{type(exc).__name__}", "age_sec": None}
+    latest = data.get("latest") or {}
+    ts = latest.get("ts")
+    if not ts:
+        return {"healthy": False, "reason": "missing_ts", "age_sec": None}
+    try:
+        import datetime
+        dt = datetime.datetime.strptime(ts, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=datetime.timezone.utc)
+        age = (datetime.datetime.now(datetime.timezone.utc) - dt).total_seconds()
+    except Exception:
+        return {"healthy": False, "reason": "invalid_ts", "age_sec": None}
+    stale = age > max_age_sec
+    return {
+        "healthy": (not stale) and bool(data.get("consecutive_certified")),
+        "stale": stale,
+        "age_sec": int(age),
+        "seq": latest.get("seq"),
+        "quota_used": latest.get("quota_used"),
+    }

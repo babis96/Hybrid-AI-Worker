@@ -1,0 +1,212 @@
+{
+  "source_branch": "origin/implementation/autonomous-24x7",
+  "total_items": 33,
+  "guardrails": {
+    "daily_limit": 48,
+    "shared_hard_cap": 450,
+    "free_only": true,
+    "billing_disabled_confirmed": true,
+    "github_delivery_enabled": false,
+    "ai_calls_in_cycle": 0
+  },
+  "items": [
+    {
+      "id": "HW24-001",
+      "title": "\u2014 Repository audit (partial audit)",
+      "state": "PARTIAL",
+      "ref": "engine-parallel"
+    },
+    {
+      "id": "HW24-002",
+      "title": "\u2014 Provider registry evidence (candidate registration committed; tests and terms pending)",
+      "state": "PARTIAL",
+      "ref": "registry/provider_registry.py"
+    },
+    {
+      "id": "HW24-003",
+      "title": "\u2014 Atomic request token compute ledger",
+      "state": "DONE",
+      "ref": "ledger.py"
+    },
+    {
+      "id": "HW24-004",
+      "title": "\u2014 Zero-cost dispatch",
+      "state": "PARTIAL",
+      "ref": "real_dispatch.py"
+    },
+    {
+      "id": "HW24-005",
+      "title": "\u2014 Shared upstream quotas",
+      "state": "PARTIAL",
+      "ref": "shared_budget.py"
+    },
+    {
+      "id": "HW24-006",
+      "title": "\u2014 Python daemon",
+      "state": "DONE",
+      "ref": "orchestrator_service.py"
+    },
+    {
+      "id": "HW24-007",
+      "title": "\u2014 Persistent queue SQLite WAL",
+      "state": "PARTIAL",
+      "ref": "ledger.py"
+    },
+    {
+      "id": "HW24-008",
+      "title": "\u2014 Leases heartbeats deduplication",
+      "state": "DONE",
+      "ref": "reliability_checkpoints.py"
+    },
+    {
+      "id": "HW24-009",
+      "title": "\u2014 Crash recovery checkpoints",
+      "state": "DONE",
+      "ref": "reliability_checkpoints.py"
+    },
+    {
+      "id": "HW24-010",
+      "title": "\u2014 VM systemd deployment",
+      "state": "DONE",
+      "ref": "hybrid-worker.service"
+    },
+    {
+      "id": "HW24-011",
+      "title": "\u2014 GitHub execution adapter",
+      "state": "PENDING",
+      "ref": "unverified"
+    },
+    {
+      "id": "HW24-012",
+      "title": "\u2014 Gemini Groq adapters",
+      "state": "PENDING",
+      "ref": "unverified"
+    },
+    {
+      "id": "HW24-013",
+      "title": "\u2014 Cloudflare neuron adapter",
+      "state": "PENDING",
+      "ref": "unverified"
+    },
+    {
+      "id": "HW24-014",
+      "title": "\u2014 OpenRouter free-only adapter",
+      "state": "PENDING",
+      "ref": "unverified"
+    },
+    {
+      "id": "HW24-015",
+      "title": "\u2014 Local inference adapter",
+      "state": "PENDING",
+      "ref": "unverified"
+    },
+    {
+      "id": "HW24-016",
+      "title": "\u2014 Certify seven candidates",
+      "state": "PENDING",
+      "ref": "unverified"
+    },
+    {
+      "id": "HW24-017",
+      "title": "\u2014 Circuit breakers failover",
+      "state": "PENDING",
+      "ref": "unverified"
+    },
+    {
+      "id": "HW24-018",
+      "title": "\u2014 Capability routing",
+      "state": "PENDING",
+      "ref": "unverified"
+    },
+    {
+      "id": "HW24-019",
+      "title": "\u2014 Task decomposition",
+      "state": "PENDING",
+      "ref": "unverified"
+    },
+    {
+      "id": "HW24-020",
+      "title": "\u2014 Context compression cache",
+      "state": "PENDING",
+      "ref": "unverified"
+    },
+    {
+      "id": "HW24-021",
+      "title": "\u2014 Deterministic execution",
+      "state": "PENDING",
+      "ref": "unverified"
+    },
+    {
+      "id": "HW24-022",
+      "title": "\u2014 Next task selection",
+      "state": "PENDING",
+      "ref": "unverified"
+    },
+    {
+      "id": "HW24-023",
+      "title": "\u2014 Independent regression verification",
+      "state": "PENDING",
+      "ref": "unverified"
+    },
+    {
+      "id": "HW24-024",
+      "title": "\u2014 Provider metrics",
+      "state": "PENDING",
+      "ref": "unverified"
+    },
+    {
+      "id": "HW24-025",
+      "title": "\u2014 Failure patterns",
+      "state": "PENDING",
+      "ref": "unverified"
+    },
+    {
+      "id": "HW24-026",
+      "title": "\u2014 Improvement proposals",
+      "state": "PENDING",
+      "ref": "unverified"
+    },
+    {
+      "id": "HW24-027",
+      "title": "\u2014 Holdout benchmarks",
+      "state": "PENDING",
+      "ref": "unverified"
+    },
+    {
+      "id": "HW24-028",
+      "title": "\u2014 Canary rollback",
+      "state": "PENDING",
+      "ref": "unverified"
+    },
+    {
+      "id": "HW24-029",
+      "title": "\u2014 Secret isolation",
+      "state": "PENDING",
+      "ref": "unverified"
+    },
+    {
+      "id": "HW24-030",
+      "title": "\u2014 Dashboard emergency stop",
+      "state": "PENDING",
+      "ref": "unverified"
+    },
+    {
+      "id": "HW24-031",
+      "title": "\u2014 24h endurance",
+      "state": "PENDING",
+      "ref": "unverified"
+    },
+    {
+      "id": "HW24-032",
+      "title": "\u2014 72h unattended",
+      "state": "PENDING",
+      "ref": "unverified"
+    },
+    {
+      "id": "HW24-033",
+      "title": "\u2014 7-day zero-cost certification",
+      "state": "PENDING",
+      "ref": "unverified"
+    }
+  ]
+}
