@@ -53,7 +53,9 @@ def main():
     cfg=json.loads(private_read(p/'service-config.json'))
     if cfg.get('free_only') is not True or cfg.get('billing_disabled_confirmed') is not True: raise ValueError('explicit free tier approval required')
     q=ParallelBacklog(p/'service-backlog.db')
+    from local_reuse_lane import authorize_local,execute_local
     def approved(id,row):
+        if row.get('lane')=='local-reuse': return authorize_local(p,id,row)
         if 'reuse' in row: raise ValueError('reuse requires dedicated local approval path')
         task=row['task']; approval=row['approval']
         authorize(task,approval)
@@ -76,6 +78,10 @@ def main():
         envelope=json.loads(private_read(p/(id+'.service-result.json')))
         if envelope['token']!=token or envelope['task_digest']!=hashlib.sha256(json.dumps(row,sort_keys=True).encode()).hexdigest(): raise ValueError('receipt mismatch')
         return envelope['result']
+    def local_reuse(id,row):
+        result=execute_local(p,id,row)
+        persist(id,row,result)
+        return result
     def api(id,row):
         if 'reuse' in row: raise ValueError('reuse must not enter Gemini dispatch')
         if 'cp' in row:
@@ -121,6 +127,7 @@ def main():
             with closing(q.connect()) as c:
                 row=json.loads(c.execute('SELECT payload FROM backlog WHERE id=?',(id,)).fetchone()[0])
             try:
+                if row.get('lane')=='local-reuse': continue
                 if 'cp' in row:
                     if cfg.get('cp_delivery_enabled') is not True: continue
                     from cp_service import delivery_plan
@@ -183,7 +190,7 @@ def main():
         return Ledger(p/'ledger.db').recover_abandoned()
     stop=threading.Event()
     for sig in (signal.SIGTERM,signal.SIGINT): signal.signal(sig,lambda *_:stop.set())
-    Orchestrator(q,{'free-api':api,'scheduled':scheduled},p/'service.lock',recover_result=recover,recover_ledger=recover_ledger).serve(stop,admit=admit)
+    Orchestrator(q,{'free-api':api,'scheduled':scheduled,'local-reuse':local_reuse},p/'service.lock',recover_result=recover,recover_ledger=recover_ledger).serve(stop,admit=admit)
 if __name__=='__main__':main()
 
 def run_service_cycle(cfg_dir, cfg=None, tasks=None, executor=None, service_state="active", quota_used=0, daily_limit=48, seq=None):
