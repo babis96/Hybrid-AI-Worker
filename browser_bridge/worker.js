@@ -26,7 +26,7 @@ async function ingest(text){
  }
  for(const {nonce,raw,filename} of proposals){
   const previous=receipts[nonce];
-  if(previous&&previous.raw!==raw)throw Error("Conflicting nonce");
+  if(previous&&previous.raw!==raw){console.error("Conflicting nonce",nonce);continue;}
   if(previous?.done)continue;
   let id=previous?.id;
   if(id===undefined){
@@ -40,15 +40,16 @@ async function ingest(text){
   }
   const [d]=await chrome.downloads.search({id});
   if(d?.state==="complete"){receipts[nonce].done=true;await chrome.storage.local.set({cpReceipts:receipts});}
-  else if(!d||d.state==="interrupted"){delete receipts[nonce];await chrome.storage.local.set({cpReceipts:receipts});}
+  else if(!d||d.state==="interrupted"){receipts[nonce]={raw,done:false};await chrome.storage.local.set({cpReceipts:receipts});}
  }
 }
 async function restore(){
  const {hwArm}=await chrome.storage.local.get("hwArm");
  if(hwArm?.enabled){await chrome.alarms.create(alarm,{periodInMinutes:0.5});await chrome.action.setBadgeText({text:"ARM"});}
 }
-chrome.runtime.onStartup.addListener(()=>serial(restore));
-chrome.runtime.onInstalled.addListener(()=>serial(restore));
+async function recover(){await restore();await poll();}
+chrome.runtime.onStartup.addListener(()=>serial(recover).catch(console.error));
+chrome.runtime.onInstalled.addListener(()=>serial(recover).catch(console.error));
 chrome.alarms.onAlarm.addListener(a=>{if(a.name===alarm)serial(poll).catch(()=>chrome.action.setBadgeText({text:"ERR"}));});
 chrome.runtime.onMessage.addListener((m,s,reply)=>{
  if(s.url!==chrome.runtime.getURL("popup.html"))return;
