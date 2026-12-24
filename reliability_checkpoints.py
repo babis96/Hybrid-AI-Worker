@@ -2,7 +2,7 @@ import hashlib, json, os, pathlib, tempfile, time
 
 def classify_failure(reason: str, exit_code=None) -> str:
     r = (reason or "").lower()
-    if any(k in r for k in ("interrupted", "timeout", "connection", "service", "lock", "permission", "missing reservation", "receipt mismatch")):
+    if any(k in r for k in ("interrupted", "timeout", "connection", "service", "lock", "permission", "missing reservation", "receipt mismatch", "pathlike", "fspath", "not 'dict'")):
         return "infrastructure_failure"
     if any(k in r for k in ("parse", "schema", "repeated patch", "invalid json", "anchor", "sha256")):
         return "model_failure"
