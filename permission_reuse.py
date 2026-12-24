@@ -24,12 +24,13 @@ def probe(raw):
         result=json.loads(r.stdout)
         if not valid(result): raise ValueError('incomplete probe')
         return result
-def collect():
+def collect(runner=None):
+    if runner is None: runner=probe
     results={}
     for role,pin in PINS.items():
         raw,sha=source(pin,PATH)
         if sha!=BLOBS[role]: raise ValueError('unreviewed blob')
-        results[role]=probe(raw)
+        results[role]=runner(raw)
     return {'pins':PINS,'blobs':BLOBS,'suite_sha256':hashlib.sha256(Path(__file__).with_name('permission_contract.mjs').read_bytes()).hexdigest(),'results':results,'decision':decision(results['baseline'],results['candidate']),'parent_certified':False}
 def proposal(report,reference):
     if report!=reference or report['decision']!=decision(report['results']['baseline'],report['results']['candidate']): raise ValueError('evidence')
