@@ -1,0 +1,6 @@
+Python 3.13.5
+Command: git hash-object shared_budget.py && python test_mp.py
+4ec180a68b159c6835ab254ce97e1e4431af0fcf
+PASS 450 reservations; 30 batches of 20 across 8 processes; 15/min; 451st denied; simulated day rollover; duplicate denied
+Exit code: 0
+Scope: shared_budget only; mixed Ledger integration not tested.
