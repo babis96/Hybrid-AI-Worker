@@ -158,7 +158,16 @@ def main():
             print(f'HW24_HB_ERR: {type(exc).__name__}: {exc}', file=sys.stderr, flush=True)
         if cfg.get('cp_enabled') is True:
             from cp_service import rows
-            for id,row in rows(p,cfg):
+            cp_rows=list(rows(p,cfg))
+            if cfg.get('scheduled_docs_enabled') is True:
+                try:
+                    from scheduled_doc import connect
+                    from scheduled_service_cycle import cycle
+                    cycle(connect(p),p,q,[(id,row) for id,row in cp_rows if row['lane']=='scheduled'])
+                except Exception as exc:
+                    print(f'SCHEDULED_DOC_ERR: {type(exc).__name__}',file=sys.stderr,flush=True)
+            for id,row in cp_rows:
+                if row['lane']=='scheduled' and cfg.get('scheduled_docs_enabled') is True: continue
                 if row['lane']=='scheduled':
                     from cp_capture import collect
                     collect(p,row)
