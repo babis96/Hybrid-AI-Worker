@@ -2,6 +2,7 @@
 import sqlite3, json, hashlib, secrets
 from contextlib import closing
 from contracts import validate_task
+from shared_budget import MAX_DAILY_CALLS
 
 class Ledger:
     def __init__(self,path):
@@ -32,7 +33,7 @@ class Ledger:
 
     def reserve_budget(self,task,limit=10,*,ai=False):
         validate_task(task)
-        if type(limit) is not int or not 1<=limit<=10: raise ValueError('budget limit')
+        if type(limit) is not int or not 1<=limit<=(MAX_DAILY_CALLS if ai else 10): raise ValueError('budget limit')
         digest=hashlib.sha256(json.dumps(task,sort_keys=True).encode()).hexdigest()
         token=secrets.token_hex(16)
         with closing(self.connect()) as c:
@@ -49,7 +50,7 @@ class Ledger:
             used=c.execute(f'SELECT used FROM {table} WHERE day=?',(day,)).fetchone()
             c.execute('CREATE TABLE IF NOT EXISTS ai22 (identity TEXT PRIMARY KEY,day TEXT NOT NULL)')
             anchored=c.execute('SELECT COUNT(*) FROM ai22 WHERE day=?',(day,)).fetchone()[0]
-            if (ai and (used[0] if used else 0)+anchored>=min(limit,2)) or (used and not 0<=used[0]<limit):
+            if (ai and (used[0] if used else 0)+anchored>=min(limit,MAX_DAILY_CALLS)) or (used and not 0<=used[0]<limit):
                 c.rollback()
                 return None
             c.execute(f'INSERT INTO {table} VALUES (?,1) ON CONFLICT(day) DO UPDATE SET used=used+1',(day,))
