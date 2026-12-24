@@ -4,7 +4,7 @@ from permission_reuse import CASES,valid
 
 class SandboxTermination(ValueError):
     def __init__(self,kind,code=None,started=False):
-        super().__init__(kind)
+        super().__init__(f'{kind}: code={code}, started={started}')
         self.kind,self.code,self.started=kind,code,started
 
 def run(raw,harness=None,marker=False):
@@ -17,7 +17,7 @@ def run(raw,harness=None,marker=False):
     with tempfile.TemporaryDirectory() as td:
         p=Path(td)
         (p/'candidate.mjs').write_bytes(raw)
-        (p/'probe.mjs').write_bytes((b"console.log('SANDBOX_STARTED');\\n" if marker else b'')+harness)
+        (p/'probe.mjs').write_bytes((b"console.log('SANDBOX_STARTED');\n" if marker else b'')+harness)
         args=['/usr/bin/prlimit','--cpu=3:4','--fsize=8192:8192','--core=0:0','--nofile=64:64','--as=4294967296:4294967296','--',bwrap,'--unshare-all','--die-with-parent','--new-session','--cap-drop','ALL','--clearenv','--ro-bind','/usr','/usr']
         for name in ('/lib','/lib64','/bin'):
             if Path(name).exists(): args+=['--ro-bind',name,name]
@@ -26,10 +26,10 @@ def run(raw,harness=None,marker=False):
             proc=subprocess.Popen(args,stdin=subprocess.DEVNULL,stdout=out,stderr=subprocess.DEVNULL,env={'PATH':'/usr/bin:/bin'},start_new_session=True)
             try: code=proc.wait(timeout=10)
             except subprocess.TimeoutExpired:
-                os.killpg(proc.pid,signal.SIGKILL); proc.wait(); out.seek(0); raise SandboxTermination('timeout',proc.returncode,out.read(16)==b'SANDBOX_STARTED\\n')
+                os.killpg(proc.pid,signal.SIGKILL); proc.wait(); out.seek(0); raise SandboxTermination('timeout',proc.returncode,out.read(16)==b'SANDBOX_STARTED\n')
             out.seek(0)
             data=out.read(8193)
-            started=data.startswith(b'SANDBOX_STARTED\\n')
+            started=data.startswith(b'SANDBOX_STARTED\n')
             if code or len(data)>8192: raise SandboxTermination('exit',code,started)
             if marker:
                 if not started: raise ValueError('missing start marker')
