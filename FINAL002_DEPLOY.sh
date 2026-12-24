@@ -10,8 +10,11 @@ unit=hybrid-worker.service
 test "$(systemctl --user show "$unit" -p LoadState --value)" = loaded
 test "$(systemctl --user show "$unit" -p ActiveState --value)" = active
 test "$(loginctl show-user "$USER" -p Linger --value)" = yes
-python3 final002_health.py
-python3 -m unittest discover -q
+venv="$root/venv/bin/python"
+test -x "$venv"
+"$venv" -c 'import googleapiclient.discovery, google_auth_oauthlib.flow'
+"$venv" final002_health.py
+"$venv" -m unittest discover -q
 base="$HOME/.local/share/hybrid-worker-releases"
 mkdir -p "$base"
 exec 9>"$base/deploy.lock"
@@ -55,7 +58,7 @@ for name in ('ledger.db','service-backlog.db'):
 print('SQLite backup:',backup)
 PY
 before=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["latest"]["seq"])' "$root/WORKER_STATUS.json")
-printf '[Service]\nExecStart=\nExecStart=/usr/bin/python3 -u "%s/orchestrator_service.py"\nWorkingDirectory=%s\nRestart=always\nRestartSec=5\nNoNewPrivileges=yes\n' "$release" "$release" > "$override"
+printf '[Service]\nExecStart=\nExecStart="%s" -u "%s/orchestrator_service.py"\nWorkingDirectory=%s\nRestart=always\nRestartSec=5\nNoNewPrivileges=yes\n' "$venv" "$release" "$release" > "$override"
 systemctl --user daemon-reload
 systemctl --user start "$unit"
 for i in $(seq 1 30); do
