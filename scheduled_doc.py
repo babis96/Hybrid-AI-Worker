@@ -22,6 +22,10 @@ def publish(store,p,row):
     else:
         a={'id':t['id'],'digest':digest,'nonce':secrets.token_hex(16)}
     raw=payload(a['nonce'])
+    row_hash=hashlib.sha256(json.dumps(row,sort_keys=True).encode()).hexdigest()
+    payload_hash=hashlib.sha256(raw.encode()).hexdigest()
+    if arm.exists() and (a.get('row_sha256')!=row_hash or a.get('payload_sha256')!=payload_hash): raise ValueError('arm scope changed')
+    a.update(row_sha256=row_hash,payload_sha256=payload_hash)
     if len(raw.encode())>60000: raise ValueError('task too large')
     if current.strip() and current.rstrip('\n')!=raw: raise ValueError('pending document occupied')
     if not arm.exists(): private_write(arm,json.dumps(a))
@@ -33,7 +37,7 @@ def publish(store,p,row):
 def receive(p,row,raw):
     t=row['cp']
     a=json.loads(private_read(p/'scheduled-doc-arm.json'))
-    if a['id']!=t['id']: raise ValueError('task mismatch')
+    if a['id']!=t['id'] or a.get('row_sha256')!=hashlib.sha256(json.dumps(row,sort_keys=True).encode()).hexdigest(): raise ValueError('task mismatch')
     prefix='CP003_PROPOSAL:'
     if not raw.startswith(prefix) or len(raw.encode())>65536: raise ValueError('receipt format')
     edits=json.loads(raw[len(prefix):])
@@ -63,9 +67,11 @@ def finalize(store,p,row,result):
     arm=p/'scheduled-doc-arm.json'
     if not arm.exists(): return
     a=json.loads(private_read(arm))
-    if a['id']!=row['cp']['id']: return
+    if a['id']!=row['cp']['id'] or a.get('row_sha256')!=hashlib.sha256(json.dumps(row,sort_keys=True).encode()).hexdigest(): raise ValueError('arm scope changed')
+    if result.get('status') not in ('PASS','FAIL'): raise ValueError('nonterminal result')
     raw=store.pending()
     if raw:
+        if hashlib.sha256(raw.encode()).hexdigest()!=a.get('payload_sha256'): raise ValueError('pending payload changed')
         task=json.loads(raw)
         if task['task_id']!=a['id'] or task['nonce']!=a['nonce'] or task['before_sha256']!=a['digest']: raise ValueError('pending identity changed')
     marker='HW_RESULT:'+a['id']+'::'+a['nonce']
