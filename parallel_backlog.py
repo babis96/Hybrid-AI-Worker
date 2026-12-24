@@ -1,7 +1,7 @@
 import json,secrets
 from contextlib import closing
 from backlog import Backlog
-LANES=('scheduled','free-api','local-reuse')
+LANES=('scheduled','free-api','local-reuse','local-audit')
 class ParallelBacklog(Backlog):
     def add_task(self,id,payload,priority=0,deps=()):
         if payload.get('lane') not in LANES or not isinstance(payload.get('repository'),str) or not payload['repository']: raise ValueError('lane or repository')
