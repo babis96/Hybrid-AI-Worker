@@ -1,3 +1,4 @@
+from contextlib import closing
 import unittest,tempfile,sqlite3
 from pathlib import Path
 from shared_budget import reserve
@@ -16,10 +17,10 @@ class RateTests(unittest.TestCase):
     def test_legacy(self):
         with tempfile.TemporaryDirectory() as d:
             p=Path(d)/'db'
-            with sqlite3.connect(p) as c:
+            with closing(sqlite3.connect(p)) as c, c:
                 c.execute('CREATE TABLE budget(day TEXT PRIMARY KEY,used INTEGER NOT NULL)')
                 c.execute("INSERT INTO budget VALUES(date('now'),10)")
             self.assertFalse(reserve(p,'a'))
             self.assertTrue(reserve(p,'a',daily_limit=450))
             self.assertFalse(reserve(p,'a',daily_limit=450))
-            with sqlite3.connect(p) as c: self.assertEqual(c.execute('SELECT used FROM budget').fetchone()[0],10)
+            with closing(sqlite3.connect(p)) as c, c: self.assertEqual(c.execute('SELECT used FROM budget').fetchone()[0],10)
