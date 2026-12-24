@@ -10,7 +10,7 @@ def rows(p,cfg):
     root=Path(cfg['cp_checkout']).resolve()
     for lane,t in c['tasks'].items():
         yield t['id'],{'lane':lane,'repository':cfg['cp_repository'],'files':[t['path']],'cp':t,'commit':c['commit'],'root':str(root)}
-def run(p,row):
+def run(p,row,*,daily_limit=MAX_DAILY_CALLS):
     t=row['cp']; path=t['path']; test=t['test']
     inv=inventory(row['root'],row['commit'],[path,test],[path,test])
     source,tests=inv[path],inv[test]
@@ -24,7 +24,7 @@ def run(p,row):
         if row['lane']=='free-api':
             feedback=history[-1] if history else None
             bound=2*(len(payload.encode())+len(json.dumps(feedback).encode()))+16384
-            if not reserve(p/'ledger.db',t['id']+'::'+str(attempt),daily_limit=MAX_DAILY_CALLS,token_bound=bound): raise ValueError('budget')
+            if not reserve(p/'ledger.db',t['id']+'::'+str(attempt),daily_limit=daily_limit,token_bound=bound): raise ValueError('budget')
             raw=generate(payload,private_read(p/'gemini.key').strip(),free_confirmed=True,feedback=feedback)
         else:
             raw=private_read(p/(t['id']+'.proposal.json'))
