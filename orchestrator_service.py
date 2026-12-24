@@ -18,6 +18,9 @@ def main():
     p=private_dir()
     cfg=json.loads(private_read(p/'service-config.json'))
     if cfg.get('free_only') is not True or cfg.get('billing_disabled_confirmed') is not True: raise ValueError('explicit free tier approval required')
+    daily_limit=cfg.get('daily_limit',MAX_DAILY_CALLS)
+    if type(daily_limit) is not int or not 1<=daily_limit<=500: raise ValueError('daily limit')
+    daily_limit=min(daily_limit,MAX_DAILY_CALLS)
     q=ParallelBacklog(p/'service-backlog.db')
     def approved(id,row):
         task=row['task']; approval=row['approval']
@@ -47,7 +50,7 @@ def main():
             result=run(p,row); persist(id,row,result); return result
         task,approval,root=approved(id,row)
         key=private_read(p/'gemini.key').strip()
-        result=execute(task,approval,root,p/'ledger.db',lambda payload,history:generate(payload,key,free_confirmed=True,feedback=history,anchored=True),gate,True,daily_limit=MAX_DAILY_CALLS)
+        result=execute(task,approval,root,p/'ledger.db',lambda payload,history:generate(payload,key,free_confirmed=True,feedback=history,anchored=True),gate,True,daily_limit=daily_limit)
         persist(id,row,result)
         return result
     def scheduled(id,row):
@@ -142,7 +145,7 @@ def main():
         from worker_status import loop, REPO
         from github_write import GitHubWrite
         remote = GitHubWrite(private_read(p/'github-write.key').strip(), [REPO])
-        publisher = threading.Thread(target=loop, args=(stop,q,p/'ledger.db',MAX_DAILY_CALLS,remote), daemon=True)
+        publisher = threading.Thread(target=loop, args=(stop,q,p/'ledger.db',daily_limit,remote), daemon=True)
         publisher.start()
     try:
         Orchestrator(q,{'free-api':api,'scheduled':scheduled},p/'service.lock',recover_result=recover).serve(stop,admit=admit)
