@@ -163,10 +163,13 @@ def main():
             approved(id,row)
             if row['lane']=='scheduled' and not (p/(id+'.scheduled.json')).exists(): continue
             q.add_task(id,row)
+    def recover_ledger():
+        from ledger import Ledger
+        return Ledger(p/'ledger.db').recover_abandoned()
     admit()
     stop=threading.Event()
     for sig in (signal.SIGTERM,signal.SIGINT): signal.signal(sig,lambda *_:stop.set())
-    Orchestrator(q,{'free-api':api,'scheduled':scheduled},p/'service.lock',recover_result=recover).serve(stop,admit=admit)
+    Orchestrator(q,{'free-api':api,'scheduled':scheduled},p/'service.lock',recover_result=recover,recover_ledger=recover_ledger).serve(stop,admit=admit)
 if __name__=='__main__':main()
 
 def run_service_cycle(cfg_dir, cfg=None, tasks=None, executor=None, service_state="active", quota_used=0, daily_limit=48, seq=None):
