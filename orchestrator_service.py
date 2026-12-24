@@ -166,7 +166,6 @@ def main():
     def recover_ledger():
         from ledger import Ledger
         return Ledger(p/'ledger.db').recover_abandoned()
-    admit()
     stop=threading.Event()
     for sig in (signal.SIGTERM,signal.SIGINT): signal.signal(sig,lambda *_:stop.set())
     Orchestrator(q,{'free-api':api,'scheduled':scheduled},p/'service.lock',recover_result=recover,recover_ledger=recover_ledger).serve(stop,admit=admit)
