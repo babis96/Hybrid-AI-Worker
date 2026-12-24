@@ -1,5 +1,5 @@
 """Quota regression; execution status must be established by running this file."""
-import tempfile,sqlite3,concurrent.futures
+import contextlib,tempfile,sqlite3,concurrent.futures
 from shared_budget import reserve
 
 def test_quota():
@@ -8,7 +8,7 @@ def test_quota():
         assert reserve(p,'first')
         assert not reserve(p,'first')
         print('PASS duplicate')
-        with sqlite3.connect(p) as c:
+        with contextlib.closing(sqlite3.connect(p)) as c, c:
             c.execute("INSERT INTO budget VALUES(date('now'),448)")
         with concurrent.futures.ThreadPoolExecutor(16) as e:
             results=list(e.map(lambda i:reserve(p,str(i)),range(32)))
