@@ -8,7 +8,8 @@ def gate():
     result=certify()
     if type(result) is not dict or set(result)!=EXPECTED or any(v is not True for v in result.values()):
         raise ValueError('mandatory sandbox certification failed')
-    if run(b'',_kernel_test=True)!=dict(landlock=True,seccomp=True,no_new_privs=True,positive_read=True):
+    inherited=run(b'',_kernel_test=True)
+    if type(inherited) is not dict or set(inherited)!={'landlock','seccomp','no_new_privs','positive_read'} or any(v is not True for v in inherited.values()):
         raise ValueError('mandatory inheritance certification failed')
 def collect_certified():
     gate()
