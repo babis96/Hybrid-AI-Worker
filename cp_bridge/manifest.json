@@ -1,0 +1,1 @@
+{"manifest_version":3,"name":"Hybrid CP Scheduled Bridge","version":"0.1.0","permissions":["activeTab","scripting","downloads"],"action":{"default_popup":"popup.html"}}

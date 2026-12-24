@@ -1,0 +1,3 @@
+# HW-017 — limited approved-worktree pilot
+
+2026-12-23. Local operator output: 107 regression tests passed; approved temporary worktree patch structurally validated; isolated selected browser listing returned two tests in one file. Private document inbox and log independently verified exactly one result each; pending empty. CI run 51425887505 succeeded. No private identifiers or source included here. Full project discovery remains blocked by module-loading errors; browser tests were not executed. No remote project patch applied, no automatic push, no permanent worker. Billing not independently audited. This is a limited pilot, not a general sandbox certification.

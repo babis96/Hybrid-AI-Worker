@@ -1,0 +1,3 @@
+# HW-021 certification
+
+Engine commit 2bc9b25f14ec2a7641b92d175142a02466b0328f. Operator local output: 139/139 unit tests passed; Python unittest, Node test, Playwright discovery each exit 0 and PASS. Private Docs independently checked: pending empty; exactly one PASS marker per suite in both inbox and log. Synthetic allowlisted fixtures only. Playwright browser execution not tested. No live AI call in pilot, no private push or main change. Checkpoint replay and interrupted state covered by unit tests, not live interruption. Runtime output is process-reported; arbitrary untrusted code isolation not certified. No independent billing audit.

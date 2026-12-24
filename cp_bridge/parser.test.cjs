@@ -1,0 +1,12 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const vm=require('node:vm');
+const context={document:{getElementById:()=>({})}};
+vm.createContext(context);
+vm.runInContext(fs.readFileSync(__dirname+'/popup.js','utf8'),context);
+const nonce='a'.repeat(32);
+const e={nonce,path:'fixture.mjs',before_sha256:'b'.repeat(64),replacement:'const x = "]";\n'};
+test('multiline fenced response',()=>assert.equal(context.parseCP('CP003_PROPOSAL:\n```json\n'+JSON.stringify([e],null,2),nonce),'CP003_PROPOSAL:'+JSON.stringify([e])));
+test('reject stale and find fresh',()=>assert.equal(context.parseCP('CP003_PROPOSAL:'+JSON.stringify([{...e,nonce:'c'.repeat(32)}])+'\nCP003_PROPOSAL:'+JSON.stringify([e]),nonce),'CP003_PROPOSAL:'+JSON.stringify([e])));
+test('reject incomplete and wrong nonce',()=>{assert.equal(context.parseCP('CP003_PROPOSAL:[',nonce),null);assert.equal(context.parseCP('CP003_PROPOSAL:'+JSON.stringify([e]),'c'.repeat(32)),null);});

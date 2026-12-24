@@ -1,0 +1,31 @@
+name: Browser bridge certification
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  certify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Run regression and integration tests
+        run: |
+          set -o pipefail
+          node --test browser_bridge/*.test.cjs | tee browser-bridge-tests.log
+      - name: Package extension
+        run: |
+          zip -r browser_bridge.zip browser_bridge
+          unzip -t browser_bridge.zip
+          sha256sum browser_bridge.zip > browser_bridge.zip.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: browser-bridge-certified
+          path: |
+            browser_bridge.zip
+            browser_bridge.zip.sha256
+            browser-bridge-tests.log
+          retention-days: 3

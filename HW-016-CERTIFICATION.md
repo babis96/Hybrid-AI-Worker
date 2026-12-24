@@ -1,0 +1,3 @@
+# HW-016 certification
+
+2026-12-23. Engine commit 44688203ace9faea05c0dc005504e7af10a29f91. Public synthetic CI 51423204904: 92 tests passed in 1.236s; no ResourceWarning observed. Operator supplied local transcript: 92 tests passed in 1.178s, live AI proposal structurally validated. Private document connector independently confirmed pending empty and exactly one matching result and audit entry. No private identifiers or credentials included here. Project tests not executed, patch not applied to repository. Billing disabled attested by operator, not independently verified. Credential files are permission-restricted, not encrypted. No permanent worker enabled.
