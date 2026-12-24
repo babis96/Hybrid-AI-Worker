@@ -54,7 +54,11 @@ def main():
     if cfg.get('free_only') is not True or cfg.get('billing_disabled_confirmed') is not True: raise ValueError('explicit free tier approval required')
     q=ParallelBacklog(p/'service-backlog.db')
     from local_reuse_lane import authorize_local,execute_local
+    from local_audit_lane import approved as audit_approved, admit as audit_admit, run as audit_run
     def approved(id,row):
+        if row.get('lane')=='local-audit':
+            if cfg.get('local_audit_enabled') is not True: raise ValueError('audit disabled')
+            return audit_approved(p,id,row)
         if row.get('lane')=='local-reuse':
             if cfg.get('certified_reuse_enabled') is not True: raise ValueError('certified reuse disabled')
             return authorize_local(p,id,row)
@@ -87,6 +91,11 @@ def main():
         approved(id,row)
         from reuse_transaction import execute as execute_reuse
         return execute_reuse(p,id,row,q)
+    def local_audit(id,row):
+        approved(id,row)
+        result=audit_run(p,id,row)
+        persist(id,row,result)
+        return result
     def api(id,row):
         if 'reuse' in row: raise ValueError('reuse must not enter Gemini dispatch')
         if 'cp' in row:
@@ -132,7 +141,7 @@ def main():
             with closing(q.connect()) as c:
                 row=json.loads(c.execute('SELECT payload FROM backlog WHERE id=?',(id,)).fetchone()[0])
             try:
-                if row.get('lane')=='local-reuse': continue
+                if row.get('lane') in ('local-reuse','local-audit'): continue
                 if 'cp' in row:
                     if cfg.get('cp_delivery_enabled') is not True: continue
                     from cp_service import delivery_plan
@@ -149,6 +158,9 @@ def main():
     sync_cache=SyncCache()
     def admit():
         deliver_completed()
+        if cfg.get('local_audit_enabled') is True:
+            try: audit_admit(p,q)
+            except (ValueError,OSError,KeyError,TypeError) as exc: print(f'AUDIT_ADMIT_ERR: {type(exc).__name__}',file=sys.stderr,flush=True)
         # HW24-HEARTBEAT-ADMIT-HOOK
         try:
             raw_limit = cfg.get('daily_limit', 2)
@@ -204,7 +216,7 @@ def main():
         return Ledger(p/'ledger.db').recover_abandoned()
     stop=threading.Event()
     for sig in (signal.SIGTERM,signal.SIGINT): signal.signal(sig,lambda *_:stop.set())
-    Orchestrator(q,{'free-api':api,'scheduled':scheduled,'local-reuse':local_reuse},p/'service.lock',recover_result=recover,recover_ledger=recover_ledger).serve(stop,admit=admit)
+    Orchestrator(q,{'free-api':api,'scheduled':scheduled,'local-reuse':local_reuse,'local-audit':local_audit},p/'service.lock',recover_result=recover,recover_ledger=recover_ledger).serve(stop,admit=admit)
 if __name__=='__main__':main()
 
 def run_service_cycle(cfg_dir, cfg=None, tasks=None, executor=None, service_state="active", quota_used=0, daily_limit=48, seq=None):
