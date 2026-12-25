@@ -48,6 +48,14 @@ def emit_service_heartbeat(cfg_dir, service_state="active", quota_used=0, daily_
     return record_worker_heartbeat(cfg_dir, next_seq, service_state, int(quota_used), int(daily_limit))
 
 
+def persist_service_result(p,q,id,row,result):
+    from contextlib import closing
+    with closing(q.connect()) as c:
+        token=c.execute("SELECT token FROM backlog WHERE id=? AND state='RUNNING'",(id,)).fetchone()
+    if not token: raise ValueError('missing reservation')
+    envelope={'token':token[0],'task_digest':hashlib.sha256(json.dumps(row,sort_keys=True).encode()).hexdigest(),'result':result}
+    private_write(p/(id+'.service-result.json'),json.dumps(envelope))
+
 def execute_api_task(p,cfg,id,row,task,approval,root,gate,persist):
     from host_regression import expected_checks, PATH
     authorize(task,approval)
@@ -102,12 +110,8 @@ def main():
         r=evaluate(staged,lambda s:acceptance(s,CHECKS,3),lambda s:acceptance(s,ADVERSARIAL,6))
         return dict(r['checks']['adversarial'],status=r['status'],checks=r['checks'])
     def persist(id,row,result):
-        from contextlib import closing
-        with closing(q.connect()) as c:
-            token=c.execute("SELECT token FROM backlog WHERE id=? AND state='RUNNING'",(id,)).fetchone()
-        if not token: raise ValueError('missing reservation')
-        envelope={'token':token[0],'task_digest':hashlib.sha256(json.dumps(row,sort_keys=True).encode()).hexdigest(),'result':result}
-        private_write(p/(id+'.service-result.json'),json.dumps(envelope))
+        return persist_service_result(p,q,id,row,result)
+
     def recover(id,row,token):
         if 'cp' not in row: approved(id,row)
         if row.get('lane')=='local-reuse':
