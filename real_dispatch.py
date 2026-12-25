@@ -44,7 +44,7 @@ def failure_class(result):
         return 'assertion_failure'
     return 'infrastructure_or_unknown'
 
-def execute(task,approval,root,db,provider,runner,free_confirmed=False,daily_limit=2):
+def execute(task,approval,root,db,provider,runner,free_confirmed=False,daily_limit=2,*,regression=None,expected_checks=()):
     authorize(task,approval)
     inv=inventory(root,task['commit'],task['files'],approval['files'])
     if task['suite']=='node-budget':
@@ -68,6 +68,17 @@ def execute(task,approval,root,db,provider,runner,free_confirmed=False,daily_lim
         envelope={k:task[k] for k in ('task_id','nonce','revision','suite')}
         envelope['edits']=edits
         result=dispatch(envelope,inv,{task['suite']:set(task['files'])},{task['suite']:runner})
+        if result['status']=='PASS':
+            # No promotion without a separately configured trusted regression adapter.
+            from live_attempt_gate import certify
+            if regression is None or not expected_checks:
+                result=dict(result,status='FAIL',result={'status':'FAIL','reason':'independent regression unavailable'})
+            else:
+                report=regression(task,approval,inv,edits)
+                if not certify(expected_checks,report,digest(edits)):
+                    result=dict(result,status='FAIL',result={'status':'FAIL','reason':'independent regression rejected'})
+                else:
+                    result=dict(result,regression=report)
         history.append({'status':result['status'],'attempt':attempt,'exit_code':result['result'].get('exit_code')})
         if task['suite']=='node-budget':
             history[-1]['failed_cases']=[name for name in SAFE_CASES if name in result['result'].get('failed_assertions',[])]
