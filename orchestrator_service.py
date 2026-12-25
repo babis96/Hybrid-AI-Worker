@@ -256,9 +256,19 @@ def main():
     def recover_ledger():
         from ledger import Ledger
         return Ledger(p/'ledger.db').recover_abandoned()
+    def recover_startup_attempts():
+        from live_attempt_gate import Attempts
+        Attempts(p/'ledger.db').recover()
+        return recover_ledger()
     stop=threading.Event()
     for sig in (signal.SIGTERM,signal.SIGINT): signal.signal(sig,lambda *_:stop.set())
-    Orchestrator(q,{'free-api':api,'scheduled':scheduled,'local-reuse':local_reuse,'local-audit':local_audit},p/'service.lock',recover_result=recover,recover_ledger=recover_ledger).serve(stop,admit=admit)
+    startup=[True]
+    def recover_locked():
+        if startup[0]:
+            recover_startup_attempts()
+            startup[0]=False
+        else: recover_ledger()
+    Orchestrator(q,{'free-api':api,'scheduled':scheduled,'local-reuse':local_reuse,'local-audit':local_audit},p/'service.lock',recover_result=recover,recover_ledger=recover_locked).serve(stop,admit=admit)
 if __name__=='__main__':main()
 
 def run_service_cycle(cfg_dir, cfg=None, tasks=None, executor=None, service_state="active", quota_used=0, daily_limit=48, seq=None):
