@@ -22,9 +22,84 @@ assert [k for k,v in r['checks'].items() if v['status']=='FAIL']==['15','16','17
 PY
 "$py" restricted_first_task.py
 echo 'Certification and task preview complete. No service changes made.'
-# Activation remains fail-closed until a staged configuration and rollback
-# transaction have been verified against the actual installed service.
-if [[ "${1:-}" == --apply ]]; then
-    echo 'ACTIVATION_BLOCKED: live service rollback transaction not certified' >&2
-    exit 2
-fi
+[[ "${1:-}" == --apply ]] || exit 0
+# No work is admitted until the new service is healthy.
+test -t 0
+test "$(systemctl --user show "$unit" -p ActiveState --value)" = active
+test "$(loginctl show-user "$USER" -p Linger --value)" = yes
+sha=$(git rev-parse HEAD)
+release="$base/$sha"
+test ! -e "$release"
+mkdir "$release"
+git archive "$sha" | tar -x -C "$release"
+drop="$HOME/.config/systemd/user/$unit.d"
+mkdir -p "$drop"
+override="$drop/95-restricted.conf"
+test ! -e "$override"
+test ! -L "$override"
+backup=$(mktemp -d "$base/backup-XXXXXXXX")
+cp -p "$root/service-config.json" "$backup/config.json"
+test ! -e "$root/maintenance.lock"
+test ! -L "$root/maintenance.lock"
+test ! -e "$root/approved-inbox/HW-PROD-001.json"
+rollback() {
+    rc=$?
+    trap - EXIT INT TERM
+    if (( rc != 0 )); then
+        systemctl --user stop "$unit" || { echo 'ROLLBACK STOP FAILED'; exit 3; }
+        flock -u 8 || true
+        rm -f "$override"
+        cp -p "$backup/config.json" "$root/service-config.json.rollback"
+        mv -T "$root/service-config.json.rollback" "$root/service-config.json"
+        systemctl --user daemon-reload
+        systemctl --user start "$unit" || { echo 'ROLLBACK START FAILED'; exit 3; }
+        echo 'ROLLBACK: previous code and configuration restored; quota ledger retained'
+    fi
+    exit "$rc"
+}
+trap rollback EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+systemctl --user stop "$unit"
+test "$(systemctl --user show "$unit" -p MainPID --value)" = 0
+exec 8>>"$root/service.lock"
+flock -n 8
+"$py" - "$root" "$backup" "$PWD" <<'PY'
+import sys,sqlite3,json
+from pathlib import Path
+from contextlib import closing
+from restricted_api import validate,DISABLED,REPO
+from oauth_transport import private_read,private_write
+from release_transaction import schema
+root,backup,repo=map(Path,sys.argv[1:])
+for name in ('ledger.db','service-backlog.db'):
+    with closing(sqlite3.connect((root/name).as_uri()+'?mode=ro',uri=True)) as src, closing(sqlite3.connect(backup/name)) as dst: src.backup(dst)
+    assert schema(root/name)==schema(backup/name)
+with closing(sqlite3.connect((root/'service-backlog.db').as_uri()+'?mode=ro',uri=True)) as c:
+    if c.execute("SELECT COUNT(*) FROM backlog WHERE state IN ('PENDING','RUNNING','INTERRUPTED')").fetchone()[0]: raise ValueError('nonterminal queue requires reconciliation')
+cfg=json.loads(private_read(root/'service-config.json'))
+assert cfg.get('free_only') is True and cfg.get('billing_disabled_confirmed') is True
+cfg.update({k:False for k in DISABLED})
+cfg.update(restricted_api_only=True,repositories={REPO:str(repo)},tasks=[],master_backlog_repositories=[],daily_limit=450)
+validate(cfg)
+private_write(root/'service-config.json',json.dumps(cfg))
+PY
+before=$("$py" -c 'from systemd_upgrade import sequence; from oauth_transport import private_dir; print(sequence(private_dir()))')
+printf '[Service]\nExecStart=\nExecStart="%s" -u "%s/orchestrator_service.py"\nWorkingDirectory=%s\nRestart=always\nRestartSec=5\n' "$py" "$release" "$release" > "$override.tmp"
+mv -T "$override.tmp" "$override"
+systemctl --user daemon-reload
+flock -u 8
+systemctl --user start "$unit"
+"$py" - "$before" <<'PY'
+import sys
+from systemd_upgrade import health,Systemd
+from oauth_transport import private_dir
+assert health(private_dir(),Systemd(),int(sys.argv[1]))
+PY
+trap - EXIT INT TERM
+echo "RESTRICTED_SERVICE_ACTIVE $sha"
+digest=$("$py" -c 'from restricted_first_task import plan; print(plan()["approval"]["task_sha256"])')
+echo "To approve the first task type: APPROVE $digest"
+read -r confirmation
+"$py" restricted_first_task.py "$PWD" "$confirmation"
+echo 'FIRST_TASK_APPROVED'
