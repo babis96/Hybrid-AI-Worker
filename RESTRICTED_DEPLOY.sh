@@ -47,12 +47,13 @@ rollback() {
     trap - EXIT INT TERM
     if (( rc != 0 )); then
         systemctl --user stop "$unit" || { echo 'ROLLBACK STOP FAILED'; exit 3; }
-        flock -u 8 || true
+        if [[ -e /proc/$/fd/8 ]]; then flock -u 8 || true; fi
         rm -f "$override"
         cp -p "$backup/config.json" "$root/service-config.json.rollback"
         mv -T "$root/service-config.json.rollback" "$root/service-config.json"
         systemctl --user daemon-reload
         systemctl --user start "$unit" || { echo 'ROLLBACK START FAILED'; exit 3; }
+        systemctl --user is-active --quiet "$unit" || exit 3
         echo 'ROLLBACK: previous code and configuration restored; quota ledger retained'
     fi
     exit "$rc"
@@ -80,8 +81,26 @@ with closing(sqlite3.connect((root/'service-backlog.db').as_uri()+'?mode=ro',uri
 cfg=json.loads(private_read(root/'service-config.json'))
 assert cfg.get('free_only') is True and cfg.get('billing_disabled_confirmed') is True
 cfg.update({k:False for k in DISABLED})
-cfg.update(restricted_api_only=True,repositories={REPO:str(repo)},tasks=[],master_backlog_repositories=[],daily_limit=450)
+cfg.update(restricted_api_only=True,repositories={REPO:str(repo)},tasks=[],master_backlog_repositories=[],daily_limit=min(450,cfg.get('daily_limit',2)))
 validate(cfg)
+from restricted_api import admit
+for f in (root/'approved-inbox').glob('*.json'):
+    row=json.loads(private_read(f))
+    try: admit(row)
+    except (ValueError,KeyError,TypeError): continue
+    with closing(sqlite3.connect((root/'service-backlog.db').as_uri()+'?mode=ro',uri=True)) as c:
+        state=c.execute('SELECT state FROM backlog WHERE id=?',(row['task']['task_id'],)).fetchone()
+    if state is None or state[0] not in ('PASS','FAIL'): raise ValueError('unexpected eligible inbox task')
+# Check startup schema changes on copies, never on live databases.
+from parallel_backlog import ParallelBacklog
+from live_attempt_gate import Attempts
+from ledger import Ledger
+from release_transaction import isolated_check
+def probe(copy):
+    ParallelBacklog(copy/'service-backlog.db')
+    Attempts(copy/'ledger.db')
+    Ledger(copy/'ledger.db')
+isolated_check(root,probe)
 private_write(root/'service-config.json',json.dumps(cfg))
 PY
 before=$("$py" -c 'from systemd_upgrade import sequence; from oauth_transport import private_dir; print(sequence(private_dir()))')
