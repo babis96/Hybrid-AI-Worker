@@ -159,6 +159,23 @@ def main():
                 continue
     from project_sync_cache import SyncCache
     sync_cache=SyncCache()
+    def master_scheduled_rows():
+        if cfg.get('local_master_enabled') is not True: return []
+        from master_provisioning import load
+        from qa_live_review import PIN,REPO
+        from master_scheduled_adapter import adapt
+        raw=sync_cache.read(REPO,PIN,'PRODUCT_MASTER_BACKLOG.md',p/'github-read.key')
+        if raw is None: return []
+        obj=load(p,raw)
+        result=[]
+        for row in master_rows(json.dumps({'schema':1,'tasks':obj['items']}),obj['approvals'],REPO):
+            if row['lane']!='scheduled': continue
+            id=row['task']['task_id']
+            try:
+                adapted=adapt(row,cfg['repositories'][REPO],p/'scheduled-approvals',cfg['master_test_paths'][id])
+                result.append((id,adapted))
+            except (ValueError,OSError,KeyError,TypeError): continue
+        return sorted(result,key=lambda pair:(-pair[1]['priority'],pair[0]))
     def admit():
         deliver_completed()
         if cfg.get('local_audit_enabled') is True:
@@ -184,6 +201,8 @@ def main():
                         if row['lane']!='scheduled': continue
                         try: eligible.append((id,authorize_cp(p/'scheduled-approvals',row)))
                         except (ValueError,OSError,KeyError,TypeError): continue
+                    eligible.extend(master_scheduled_rows())
+                    if len({id for id,row in eligible})!=len(eligible): raise ValueError('duplicate scheduled identity')
                     cycle(connect(p),p,q,eligible)
                 except Exception as exc:
                     print(f'SCHEDULED_DOC_ERR: {type(exc).__name__}',file=sys.stderr,flush=True)
@@ -214,7 +233,7 @@ def main():
                 if raw is not None:
                     obj=load(p,raw)
                     from scheduled_master_selection import select
-                    candidates.extend(select(raw,obj['items'],obj['approvals'],q))
+                    # Scheduled master rows use the Docs cycle exclusively.
                     candidates.extend(r for r in master_rows(json.dumps({'schema':1,'tasks':obj['items']}),obj['approvals'],REPO) if r['lane']=='free-api')
             except (ValueError,OSError,KeyError,TypeError) as exc:
                 print(f'LOCAL_MASTER_ERR: {type(exc).__name__}',file=sys.stderr,flush=True)
