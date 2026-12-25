@@ -5,7 +5,7 @@ from linux_reuse_sandbox import run as isolation_probe
 
 def run(root, args, timeout=15):
     evidence = isolation_probe(b'', _kernel_test=True)
-    if evidence != {'no_new_privs': True, 'seccomp': True, 'read_denied': True, 'socket_denied': True}:
+    if type(evidence) is not dict or set(evidence) != {'landlock','seccomp','no_new_privs','positive_read'} or any(v is not True for v in evidence.values()):
         raise ValueError('kernel isolation evidence mismatch')
     root = Path(root).resolve(strict=True)
     node = Path('/usr/bin/node').resolve(strict=True)
