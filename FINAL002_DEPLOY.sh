@@ -30,6 +30,9 @@ drop="$HOME/.config/systemd/user/$unit.d"
 mkdir -p "$drop"
 override="$drop/90-final002.conf"
 test ! -e "$override"
+pointer="$base/current"
+test ! -e "$pointer"
+test ! -L "$pointer"
 oldpid=$(systemctl --user show "$unit" -p MainPID --value)
 test "$oldpid" -gt 0
 rollback() {
@@ -38,7 +41,7 @@ rollback() {
     if test "$rc" -ne 0; then
         systemctl --user stop "$unit" || exit 1
         flock -u 8 || true
-        rm -f "$override"
+        rm -f "$override" "$pointer"
         systemctl --user daemon-reload
         systemctl --user restart "$unit" || true
         echo 'DEPLOY_FAILED: code override removed; ledger retained' >&2
@@ -64,7 +67,9 @@ for name in ('ledger.db','service-backlog.db'):
 print('SQLite backup:',backup)
 PY
 before=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["latest"]["seq"])' "$root/WORKER_STATUS.json")
-printf '[Service]\nExecStart=\nExecStart="%s" -u "%s/orchestrator_service.py"\nWorkingDirectory=%s\nRestart=always\nRestartSec=5\nNoNewPrivileges=yes\n' "$venv" "$release" "$release" > "$override"
+"$venv" -c 'from pathlib import Path; from release_transaction import switch; import sys; switch(Path(sys.argv[1]),Path(sys.argv[2]))' "$pointer" "$release"
+printf '[Service]\nExecStart=\nExecStart="%s" -u "%s/orchestrator_service.py"\nWorkingDirectory=%s\nRestart=always\nRestartSec=5\nNoNewPrivileges=yes\n' "$venv" "$pointer" "$pointer" > "$override.tmp"
+mv -T "$override.tmp" "$override"
 systemctl --user daemon-reload
 flock -u 8
 systemctl --user start "$unit"
