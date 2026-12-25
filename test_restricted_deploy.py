@@ -12,10 +12,12 @@ class RestrictedDeployment(unittest.TestCase):
         with tempfile.TemporaryDirectory() as td:
             q=ParallelBacklog(Path(td)/'queue.db')
             row=plan()
+            self.assertEqual(row['task']['nonce'],'HW-PROD-002-V1')
+            self.assertEqual(row['task']['commit'],'6f2c908afb9801bf97a327b93d3eb25e462fe884')
             def check(id,row):
                 admit(row); authorize(row['task'],row['approval'])
-            self.assertEqual(feed_approved(q,[row],check,lambda *_:True),['HW-PROD-001'])
-            self.assertEqual(q.claim_lane('free-api')[0],'HW-PROD-001')
+            self.assertEqual(feed_approved(q,[row],check,lambda *_:True),['HW-PROD-002'])
+            self.assertEqual(q.claim_lane('free-api')[0],'HW-PROD-002')
     def test_rollback(self):
         with tempfile.TemporaryDirectory() as td:
             root=Path(td)
