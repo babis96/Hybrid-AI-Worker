@@ -1,3 +1,11 @@
+
+from live_attempt_gate import digest as attempt_digest
+
+def fixture_regression(task,approval,inv,edits):
+    from targeted_patch import expand
+    candidate=expand(inv['a.py'].decode(),edits[0]['old'],edits[0]['new'])
+    ok=candidate=='x=2'
+    return {'status':'PASS' if ok else 'FAIL','candidate_sha256':attempt_digest(edits),'checks':{'fixture':{'status':'PASS' if ok else 'FAIL','exit_code':0 if ok else 1,'executed':True}}}
 import unittest,tempfile,json,hashlib
 from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor
@@ -29,7 +37,7 @@ class HW025(unittest.TestCase):
                 fail=count==6 and staged['a.py']==b'x=3'
                 return {'status':'FAIL' if fail else 'PASS','exit_code':int(fail),'failed_assertions':[SAFE_CASES[3],'untrusted text'] if fail else []}
             with patch('real_dispatch.acceptance',side_effect=qa) as mocked:
-                result=execute(f.t,f.a,f.root,f.root/'budget.db',provider,lambda _:self.fail('bypass'),True)
+                result=execute(f.t,f.a,f.root,f.root/'budget.db',provider,lambda _:self.fail('bypass'),True,regression=fixture_regression,expected_checks=['fixture'])
             self.assertEqual(mocked.call_count,4)
             self.assertEqual(result['status'],'PASS')
             self.assertEqual(calls[1][0]['failed_cases'],[SAFE_CASES[3]])
