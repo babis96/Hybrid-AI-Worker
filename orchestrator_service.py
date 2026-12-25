@@ -108,8 +108,9 @@ def main():
         key=private_read(p/'gemini.key').strip()
         raw_limit=cfg.get('daily_limit',2)
         daily_limit=raw_limit if type(raw_limit) is int and 1<=raw_limit<=450 else 2
+        from host_regression import regression, CHECKS as independent_checks
         try:
-            result=execute(task,approval,root,p/'ledger.db',lambda payload,history:generate(payload,key,free_confirmed=True,feedback=history,anchored=True),gate,True,daily_limit=daily_limit)
+            result=execute(task,approval,root,p/'ledger.db',lambda payload,history:generate(payload,key,free_confirmed=True,feedback=history,anchored=True),gate,True,daily_limit=daily_limit,regression=regression,expected_checks=independent_checks)
             write_checkpoint(p,id,'result_persistence',result.get('status','UNKNOWN'),{'exit_code':result.get('exit_code')})
         except Exception as exc:
             write_checkpoint(p,id,'api_request','FAIL',{'reason':str(exc)})
