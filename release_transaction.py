@@ -23,7 +23,6 @@ def isolated_check(root,probe,*,allow_startup_additions=False):
     with tempfile.TemporaryDirectory() as d:
         copy=Path(d)
         for name in ('ledger.db','service-backlog.db'):
-            if not allow_startup_additions: continue
             with closing(sqlite3.connect((root/name).resolve().as_uri()+'?mode=ro',uri=True)) as src, closing(sqlite3.connect(copy/name)) as dst:
                 src.backup(dst)
         before={p.name:schema(p) for p in copy.glob('*.db')}
