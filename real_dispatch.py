@@ -9,14 +9,40 @@ from quality_gate import evaluate
 from node_acceptance import run as acceptance
 SAFE_CASES = ('oversized response blocks subsequent empty response','within budget remains allowed','oversized response blocked','exact exhaustion permits empty response','zero budget permits empty response','exact exhaustion blocks positive response and subsequent empty response')
 def failure_class(result):
-    if result.get('status')=='PASS': return 'passed'
-    if result.get('status')!='FAIL': return 'unknown'
-    checks=result.get('checks')
-    if isinstance(checks,dict) and checks:
-        failed=[v for v in checks.values() if isinstance(v,dict) and v.get('status')=='FAIL']
-        if not failed or any(v.get('exit_code')!=1 for v in failed): return 'infrastructure_or_unknown'
+    if result.get('status') == 'PASS':
+        return 'passed'
+    if result.get('status') != 'FAIL':
+        return 'unknown'
+    checks = result.get('checks')
+    if isinstance(checks, dict):
+        if not checks:
+            return 'infrastructure_or_unknown'
+        is_valid = True
+        has_fail = False
+        for v in checks.values():
+            if not isinstance(v, dict):
+                is_valid = False
+                break
+            status = v.get('status')
+            code = v.get('exit_code')
+            if status == 'PASS':
+                if not (type(code) is int and code == 0):
+                    is_valid = False
+                    break
+            elif status == 'FAIL':
+                if not (type(code) is int and code == 1):
+                    is_valid = False
+                    break
+                has_fail = True
+            else:
+                is_valid = False
+                break
+        if is_valid and has_fail:
+            return 'assertion_failure'
+        return 'infrastructure_or_unknown'
+    if type(result.get('exit_code')) is int and result.get('exit_code') == 1:
         return 'assertion_failure'
-    return 'assertion_failure' if type(result.get('exit_code')) is int and result['exit_code']==1 else 'infrastructure_or_unknown'
+    return 'infrastructure_or_unknown'
 
 def execute(task,approval,root,db,provider,runner,free_confirmed=False,daily_limit=2):
     authorize(task,approval)
