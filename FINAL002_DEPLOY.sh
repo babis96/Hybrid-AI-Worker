@@ -4,6 +4,14 @@ umask 077
 cd "$(dirname "$0")"
 test "$(git branch --show-current)" = recovery/hw-5ecc585
 test -z "$(git status --porcelain --untracked-files=no)"
+if test "${1:-}" = --upgrade; then
+    # The existing production gate must pass first.
+    "$HOME/.config/hybrid-worker/venv/bin/python" final_complete_gate.py
+    # Until an isolated candidate probe is independently certified,
+    # do not switch a running production release.
+    echo "UPGRADE_BLOCKED: isolated candidate certification required" >&2
+    exit 2
+fi
 test "${1:-}" = --apply
 # Refuse production activation until all mandatory certification gates pass.
 "$HOME/.config/hybrid-worker/venv/bin/python" final_complete_gate.py

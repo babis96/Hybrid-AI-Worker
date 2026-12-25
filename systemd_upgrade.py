@@ -77,3 +77,17 @@ def run(root, pointer, candidate, probe, certification,
         service.stop, start,
         lambda: health(root, service, previous)
     )
+
+
+def certified_deploy(root, pointer, candidate, probe,
+                     service=None):
+    from final_complete_gate import inspect
+    root = Path(root)
+    def certified():
+        result = inspect(root)
+        return (
+            result.get("deployment_allowed") is True
+            and result.get("blockers") == []
+        )
+    return run(root, pointer, candidate, probe,
+               certified, service)

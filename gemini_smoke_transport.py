@@ -56,3 +56,43 @@ def live(root, proposal, confirmation, billing_verified=False):
         root, proposal, confirmation,
         lambda prompt: transport(prompt, key)
     )
+
+
+def main():
+    import argparse
+    from gemini_live_smoke import plan
+    from qa_eligibility import digest
+    from oauth_transport import private_dir
+
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--nonce", required=True)
+    parser.add_argument("--approve")
+    parser.add_argument("--execute", action="store_true")
+    parser.add_argument("--billing-disabled-confirmed",
+                        action="store_true")
+    args = parser.parse_args()
+    proposal = plan(args.nonce)
+    confirmation = "APPROVE " + digest(proposal)
+
+    if not args.execute:
+        print(json.dumps({
+            "proposal": proposal,
+            "confirmation": confirmation,
+            "network_calls": 0
+        }, indent=2))
+        return 0
+
+    if args.approve != confirmation:
+        raise ValueError("explicit approval required")
+    if args.billing_disabled_confirmed is not True:
+        raise ValueError("billing verification required")
+
+    result = live(
+        private_dir(), proposal, args.approve,
+        billing_verified=True
+    )
+    print(json.dumps(result, indent=2))
+    return 0 if result["status"] == "PASS" else 2
+
+if __name__ == "__main__":
+    raise SystemExit(main())
