@@ -88,11 +88,13 @@ def execute_api_task(p,cfg,id,row,task,approval,root,gate,persist):
         result=execute(task,approval,root,p/'ledger.db',lambda payload,history:generate(payload,key,free_confirmed=True,feedback=history,anchored=True),gate,True,daily_limit=daily_limit,regression=regression,expected_checks=checks)
         write_checkpoint(p,id,'result_persistence',result.get('status','UNKNOWN'),{'exit_code':result.get('exit_code')})
     except Exception as exc:
-        write_checkpoint(p,id,'api_request','FAIL',{'reason':str(exc)})
-        print(f'ORCH_ERR {id}: {exc}',file=sys.stderr,flush=True)
-        traceback.print_exc(file=sys.stderr)
-        raise
-    persist(id,row,result)
+        result={'status':'FAIL','reason':'api_execution_failed','delivery':False}
+        write_checkpoint(p,id,'api_request','FAIL',{'reason':'api_execution_failed'})
+    try:
+        persist(id,row,result)
+    except Exception:
+        write_checkpoint(p,id,'result_persistence','FAIL',{'reason':'receipt_write_failed'})
+        raise RuntimeError('receipt_write_failed') from None
     return result
 
 def main():
