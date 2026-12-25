@@ -18,9 +18,8 @@ from pathlib import Path
 raw=Path(PATH).read_bytes()
 r=evaluate({PATH:raw},{PATH:raw})
 assert len(r['checks'])==17
-assert [k for k,v in r['checks'].items() if v['status']=='FAIL']==['15','16','17']
+assert r['status']=='PASS' and all(v['status']=='PASS' and v['executed'] is True for v in r['checks'].values())
 PY
-"$py" restricted_first_task.py
 echo 'Certification and task preview complete. No service changes made.'
 [[ "${1:-}" == --apply ]] || exit 0
 # No work is admitted until the new service is healthy.
@@ -41,7 +40,6 @@ cp -p "$root/service-config.json" "$backup/config.json"
 if [[ -f "$override" ]]; then cp -p "$override" "$backup/override.conf"; fi
 test ! -e "$root/maintenance.lock"
 test ! -L "$root/maintenance.lock"
-test -f "$root/approved-inbox/HW-PROD-003.json"
 rollback() {
     rc=$?
     trap - EXIT INT TERM
@@ -77,7 +75,7 @@ for name in ('ledger.db','service-backlog.db'):
     with closing(sqlite3.connect((root/name).as_uri()+'?mode=ro',uri=True)) as src, closing(sqlite3.connect(backup/name)) as dst: src.backup(dst)
     assert schema(root/name)==schema(backup/name)
 with closing(sqlite3.connect((root/'service-backlog.db').as_uri()+'?mode=ro',uri=True)) as c:
-    if c.execute("SELECT COUNT(*) FROM backlog WHERE state IN ('PENDING','RUNNING','INTERRUPTED') AND NOT (id='HW-PROD-002' AND state='INTERRUPTED') AND NOT (id='HW-PROD-003' AND state='PENDING')").fetchone()[0]: raise ValueError('nonterminal queue requires reconciliation')
+    if c.execute("SELECT COUNT(*) FROM backlog WHERE state IN ('PENDING','RUNNING','INTERRUPTED')").fetchone()[0]: raise ValueError('nonterminal queue requires reconciliation')
 cfg=json.loads(private_read(root/'service-config.json'))
 assert cfg.get('free_only') is True and cfg.get('billing_disabled_confirmed') is True
 cfg.update({k:False for k in DISABLED})
@@ -90,8 +88,6 @@ for f in (root/'approved-inbox').glob('*.json'):
     except (ValueError,KeyError,TypeError): continue
     with closing(sqlite3.connect((root/'service-backlog.db').as_uri()+'?mode=ro',uri=True)) as c:
         state=c.execute('SELECT state FROM backlog WHERE id=?',(row['task']['task_id'],)).fetchone()
-    if row['task']['task_id']=='HW-PROD-002' and state==('INTERRUPTED',): continue
-    if row['task']['task_id']=='HW-PROD-003' and state==('PENDING',): continue
     if state is None or state[0] not in ('PASS','FAIL'): raise ValueError('unexpected eligible inbox task')
 # Check startup schema changes on copies, never on live databases.
 from parallel_backlog import ParallelBacklog
@@ -127,20 +123,4 @@ assert health(private_dir(),Systemd(),int(sys.argv[1]))
 PY
 trap - EXIT INT TERM
 echo "RESTRICTED_SERVICE_ACTIVE $sha"
-echo 'EXISTING_APPROVAL_RETAINED; DOC_POLL_ENABLED'
-"$py" -u - <<'PY'
-import sqlite3,time
-from contextlib import closing
-from oauth_transport import private_dir
-p=private_dir()
-with closing(sqlite3.connect((p/'service-backlog.db').as_uri()+'?mode=ro',uri=True)) as c:
-    for _ in range(120):
-        row=c.execute("SELECT state FROM backlog WHERE id=?",('HW-PROD-003',)).fetchone()
-        print(time.strftime('%H:%M:%S'),row,flush=True)
-        if row and row[0] in ('PASS','FAIL','INTERRUPTED'):
-            f=p/'HW-PROD-003.service-result.json'
-            print(f.read_text() if f.exists() else 'NO_RECEIPT')
-            raise SystemExit(0 if row[0]=='PASS' and f.exists() else 1)
-        time.sleep(5)
-raise SystemExit('RESULT_PENDING: observation timeout; service remains active')
-PY
+echo 'DOC_POLL_ENABLED; BATCH_READY'
