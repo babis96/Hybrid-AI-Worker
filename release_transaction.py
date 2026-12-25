@@ -41,3 +41,29 @@ def activate(pointer,candidate,stop,start,healthy):
         start()
         if healthy() is not True: raise RuntimeError('rollback unhealthy')
         raise
+
+
+import fcntl
+import stat
+
+def upgrade(pointer, candidate, root, probe, stop, start, healthy):
+    pointer = Path(pointer)
+    candidate = Path(candidate).resolve(strict=True)
+    root = Path(root)
+    if not pointer.is_symlink():
+        raise ValueError("existing release required")
+    old = pointer.resolve(strict=True)
+    if candidate == old or not candidate.is_dir():
+        raise ValueError("invalid candidate")
+    lock_path = pointer.parent / "upgrade.lock"
+    fd = os.open(lock_path, os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW, 0o600)
+    with os.fdopen(fd, "a") as lock:
+        info = os.fstat(lock.fileno())
+        if not stat.S_ISREG(info.st_mode) or info.st_uid != os.getuid() or info.st_nlink != 1 or stat.S_IMODE(info.st_mode) != 0o600:
+            raise ValueError("unsafe upgrade lock")
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        if pointer.resolve(strict=True) != old:
+            raise ValueError("release changed")
+        isolated_check(root, probe)
+        activate(pointer, candidate, stop, start, healthy)
+        return {"status": "PASS", "release": str(candidate), "previous": str(old)}
