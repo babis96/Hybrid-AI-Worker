@@ -38,3 +38,29 @@ class PendingTests(unittest.TestCase):
             q.reconcile_restricted('OLD')
             self.assertEqual(q.claim_lane('free-api')[0],'NEW')
             with self.assertRaises(ValueError): q.reconcile_restricted('OLD')
+
+    def test_batch(self):
+        with tempfile.TemporaryDirectory() as d:
+            q=ParallelBacklog(Path(d)/'q.db')
+            tasks=[dict(plan()['task'],task_id=f'BATCH-{i:03}',nonce=f'BATCH-{i:03}-V1') for i in range(35)]
+            store=Store(json.dumps(tasks))
+            cycle(Path(d),q,lambda *_:True,store)
+            cycle(Path(d),q,lambda *_:True,store)
+            for task in tasks:
+                id,row,token=q.claim_lane('free-api')
+                self.assertEqual(id,task['task_id'])
+                self.assertTrue(q.finish(id,token,{'status':'PASS'}))
+            cycle(Path(d),q,lambda *_:True,store)
+            self.assertIsNone(store.raw)
+            self.assertEqual(len(store.log),35)
+            self.assertIsNone(q.claim_lane('free-api'))
+
+    def test_batch_duplicate_rejected(self):
+        with tempfile.TemporaryDirectory() as d:
+            q=ParallelBacklog(Path(d)/'q.db')
+            task=plan()['task']
+            store=Store(json.dumps([task,task]))
+            with self.assertRaises(ValueError):
+                cycle(Path(d),q,lambda *_:True,store)
+            self.assertIsNotNone(store.raw)
+            self.assertIsNone(q.claim_lane('free-api'))
