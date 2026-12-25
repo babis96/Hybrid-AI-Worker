@@ -89,10 +89,15 @@ def main():
     require_admission(p)
     cfg=json.loads(private_read(p/'service-config.json'))
     if cfg.get('free_only') is not True or cfg.get('billing_disabled_confirmed') is not True: raise ValueError('explicit free tier approval required')
+    restricted=cfg.get('restricted_api_only') is True
+    if restricted:
+        from restricted_api import validate,admit as restricted_admit
+        validate(cfg)
     q=ParallelBacklog(p/'service-backlog.db')
     from local_reuse_lane import authorize_local,execute_local
     from local_audit_lane import approved as audit_approved, admit as audit_admit, run as audit_run
     def approved(id,row):
+        if restricted: restricted_admit(row)
         if row.get('lane')=='local-audit':
             if cfg.get('local_audit_enabled') is not True: raise ValueError('audit disabled')
             return audit_approved(p,id,row)
@@ -130,6 +135,7 @@ def main():
         persist(id,row,result)
         return result
     def api(id,row):
+        if restricted: restricted_admit(row)
         if 'reuse' in row: raise ValueError('reuse must not enter Gemini dispatch')
         if 'cp' in row:
             from cp_service import run
@@ -286,7 +292,8 @@ def main():
             recover_startup_attempts()
             startup[0]=False
         else: recover_ledger()
-    Orchestrator(q,{'free-api':api,'scheduled':scheduled,'local-reuse':local_reuse,'local-audit':local_audit},p/'service.lock',recover_result=recover,recover_ledger=recover_locked).serve(stop,admit=admit)
+    handlers={'free-api':api} if restricted else {'free-api':api,'scheduled':scheduled,'local-reuse':local_reuse,'local-audit':local_audit}
+    Orchestrator(q,handlers,p/'service.lock',recover_result=recover,recover_ledger=recover_locked).serve(stop,admit=admit)
 if __name__=='__main__':main()
 
 def run_service_cycle(cfg_dir, cfg=None, tasks=None, executor=None, service_state="active", quota_used=0, daily_limit=48, seq=None):
