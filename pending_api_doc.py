@@ -21,12 +21,28 @@ def row_from_text(raw):
     row=dict(lane='free-api',repository=task['repository'],files=task['files'],task=task,approval=approval,priority=100,dependencies=[])
     authorize(task,approval); admit(row)
     return row
+def publish_states(q,store):
+    from contextlib import closing
+    with closing(q.connect()) as c:
+        rows=c.execute("SELECT id,payload,state,result FROM backlog ORDER BY id").fetchall()
+    for id,payload,state,result in rows:
+        row=json.loads(payload)
+        if row.get('lane')!='free-api': continue
+        nonce=row['task']['nonce']
+        event={'id':id,'nonce':nonce,'state':state,'owner':'API Worker'}
+        if result is not None:
+            event['result_sha256']=hashlib.sha256(result.encode()).hexdigest()
+        marker='HW_QUEUE_STATE:'+id+'::'+nonce+'::'+state
+        store.ensure_line('log',marker,marker+' '+json.dumps(event,sort_keys=True))
+
 def cycle(p,q,approved,store):
     from contextlib import closing
     from backlog_feeder import feed_approved
     if store.ids['pending']!=PENDING: raise ValueError('document identity')
     raw=store.pending()
-    if not raw: return
+    if not raw:
+        if hasattr(store,'read'): publish_states(q,store)
+        return
     if raw.lstrip().startswith('['):
         tasks=json.loads(raw,object_pairs_hook=_unique)
         rows=[row_from_text(json.dumps(task)) for task in tasks]
