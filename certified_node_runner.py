@@ -18,8 +18,8 @@ def run(root, args, timeout=15):
         for p in ('/lib','/lib64','/bin'):
             if Path(p).exists(): cmd += ['--ro-bind',p,p]
         cmd += ['--dev','/dev','--proc','/proc','--tmpfs','/tmp','--ro-bind',str(root),'/work','--ro-bind',str(launcher),'/trusted-launcher.py','--chdir','/work','--setenv','HOME','/tmp','/usr/bin/python3','-I','-B','/trusted-launcher.py',str(node),'--max-old-space-size=128',*args]
-        with tempfile.TemporaryFile() as out:
-            proc = subprocess.Popen(cmd,stdin=subprocess.DEVNULL,stdout=out,stderr=subprocess.STDOUT,env={'PATH':'/usr/bin:/bin'},start_new_session=True)
+        with tempfile.TemporaryFile() as out, tempfile.TemporaryFile() as err:
+            proc = subprocess.Popen(cmd,stdin=subprocess.DEVNULL,stdout=out,stderr=err,env={'PATH':'/usr/bin:/bin'},start_new_session=True)
             try: code = proc.wait(timeout=timeout)
             except subprocess.TimeoutExpired:
                 os.killpg(proc.pid,signal.SIGKILL)
@@ -27,5 +27,7 @@ def run(root, args, timeout=15):
                 raise ValueError('sandbox timeout')
             out.seek(0)
             data = out.read(131073)
-            if len(data)>131072: raise ValueError('output limit')
-            return subprocess.CompletedProcess(cmd,code,data.decode('utf-8','replace'),'')
+            err.seek(0)
+            diagnostics = err.read(131073)
+            if len(data)>131072 or len(diagnostics)>131072: raise ValueError('output limit')
+            return subprocess.CompletedProcess(cmd,code,data.decode('utf-8','replace'),diagnostics.decode('utf-8','replace'))
