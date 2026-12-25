@@ -17,7 +17,7 @@ def run(root, args, timeout=15):
         cmd = ['/usr/bin/prlimit','--cpu=10:11','--as=4294967296:4294967296','--fsize=131072:131072','--core=0:0','--nofile=64:64','--','/usr/bin/bwrap','--unshare-all','--die-with-parent','--new-session','--cap-drop','ALL','--clearenv','--ro-bind','/usr','/usr']
         for p in ('/lib','/lib64','/bin'):
             if Path(p).exists(): cmd += ['--ro-bind',p,p]
-        cmd += ['--dev','/dev','--proc','/proc','--tmpfs','/tmp','--ro-bind',str(root),'/work','--ro-bind',str(launcher),'/work/.trusted-launcher.py','--chdir','/work','--setenv','HOME','/tmp','/usr/bin/python3','-I','-B','/work/.trusted-launcher.py',str(node),'--max-old-space-size=128',*args]
+        cmd += ['--dev','/dev','--proc','/proc','--tmpfs','/tmp','--ro-bind',str(root),'/work','--ro-bind',str(launcher),'/trusted-launcher.py','--chdir','/work','--setenv','HOME','/tmp','/usr/bin/python3','-I','-B','/trusted-launcher.py',str(node),'--max-old-space-size=128',*args]
         with tempfile.TemporaryFile() as out:
             proc = subprocess.Popen(cmd,stdin=subprocess.DEVNULL,stdout=out,stderr=subprocess.STDOUT,env={'PATH':'/usr/bin:/bin'},start_new_session=True)
             try: code = proc.wait(timeout=timeout)
