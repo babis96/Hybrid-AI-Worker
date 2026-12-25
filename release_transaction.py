@@ -33,6 +33,7 @@ def isolated_check(root,probe,*,allow_startup_additions=False):
             allowed=startup_additions() if allow_startup_additions and name=='ledger.db' else set()
             if not additive_schema(before[name],after[name],allowed):
                 raise ValueError('incompatible schema: '+name)
+            if not allow_startup_additions: continue
             with closing(sqlite3.connect((root/name).resolve().as_uri()+'?mode=ro',uri=True)) as src, closing(sqlite3.connect(copy/name)) as dst:
                 for kind,table,_,_ in before[name][1]:
                     if kind!='table': continue
