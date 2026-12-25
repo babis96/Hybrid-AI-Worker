@@ -61,10 +61,10 @@ def execute(task,approval,root,db,provider,runner,free_confirmed=False,daily_lim
         identity=digest([task,attempt])
         if not journal.start(identity): raise ValueError('attempt already consumed')
         edits=propose(task,approval,root,db,lambda payload:provider(payload,history[:]),attempt,free_confirmed,daily_limit)
-        if edits in seen:
+        if digest(edits) in seen:
             journal.finish(identity,{'status':'FAIL','reason':'repeated patch'})
-            return {'status':'FAIL','reason':'repeated patch','attempts':history}
-        seen.append(edits)
+            return {'status':'FAIL','reason':'repeated patch','attempts':history+[{'attempt':attempt,'status':'FAIL','reason':'repeated patch'}]}
+        seen.append(digest(edits))
         envelope={k:task[k] for k in ('task_id','nonce','revision','suite')}
         envelope['edits']=edits
         result=dispatch(envelope,inv,{task['suite']:set(task['files'])},{task['suite']:runner})
@@ -80,6 +80,15 @@ def execute(task,approval,root,db,provider,runner,free_confirmed=False,daily_lim
                 else:
                     result=dict(result,regression=report)
         history.append({'status':result['status'],'attempt':attempt,'exit_code':result['result'].get('exit_code')})
+        if task['suite']=='python-failure-class':
+            from restricted_python_runner import cases
+            checks=result['result'].get('checks',{})
+            history[-1]['failed_cases']=[
+                {'case':i,'input':value,'expected':expected}
+                for i,(value,expected) in enumerate(cases(),1)
+                if checks.get(str(i),{}).get('status')=='FAIL']
+            history[-1]['previous_edits']=edits
+            history[-1]['instruction']='Correct the failed cases with a different patch against the original pinned source.'
         if task['suite']=='node-budget':
             history[-1]['failed_cases']=[name for name in SAFE_CASES if name in result['result'].get('failed_assertions',[])]
         journal.finish(identity,{'status':result['status'],'candidate_sha256':digest(edits),'evaluation':result['result']})
