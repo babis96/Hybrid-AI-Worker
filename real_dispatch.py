@@ -14,6 +14,8 @@ def failure_class(result):
     if result.get('status') != 'FAIL':
         return 'unknown'
     checks = result.get('checks')
+    if 'checks' in result and not isinstance(checks, dict):
+        return 'infrastructure_or_unknown'
     if isinstance(checks, dict):
         if not checks:
             return 'infrastructure_or_unknown'
