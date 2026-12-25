@@ -64,3 +64,18 @@ class PendingTests(unittest.TestCase):
                 cycle(Path(d),q,lambda *_:True,store)
             self.assertIsNotNone(store.raw)
             self.assertIsNone(q.claim_lane('free-api'))
+
+    def test_publish_queue_state(self):
+        from pending_api_doc import publish_states
+        with tempfile.TemporaryDirectory() as d:
+            q=ParallelBacklog(Path(d)/'q.db')
+            task=dict(plan()['task'],task_id='STATE-001',nonce='STATE-001-V1')
+            q.add_task('STATE-001',row_from_text(json.dumps(task)))
+            store=Store(None)
+            publish_states(q,store)
+            self.assertIn('::PENDING',store.log[0][1])
+            id,row,token=q.claim_lane('free-api')
+            q.finish(id,token,{'status':'PASS'})
+            publish_states(q,store)
+            self.assertIn('::PASS',store.log[-1][1])
+            self.assertIn('result_sha256',store.log[-1][2])
