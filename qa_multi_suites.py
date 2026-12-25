@@ -15,13 +15,8 @@ def _materialize_staged(staged, td):
     return base
 
 def _exec_node(root, script):
-    proc = subprocess.run(
-        ["node", "--input-type=module", "-e", script],
-        cwd=str(root),
-        capture_output=True,
-        text=True,
-        timeout=30,
-    )
+    from certified_node_runner import run
+    proc = run(root, ['--input-type=module', '-e', script])
     out = (proc.stdout + proc.stderr).strip()
     failed = []
     if proc.returncode != 0:
