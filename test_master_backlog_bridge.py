@@ -1,3 +1,11 @@
+
+from live_attempt_gate import digest as attempt_digest
+
+def fixture_regression(task,approval,inv,edits):
+    from targeted_patch import expand
+    candidate=expand(inv['a.py'].decode(),edits[0]['old'],edits[0]['new'])
+    ok=candidate=='x=2'
+    return {'status':'PASS' if ok else 'FAIL','candidate_sha256':attempt_digest(edits),'checks':{'fixture':{'status':'PASS' if ok else 'FAIL','exit_code':0 if ok else 1,'executed':True}}}
 import unittest,json,hashlib
 from test_pinned_provider import PinnedTests
 from master_backlog_bridge import rows
@@ -32,7 +40,7 @@ class MasterBridgeTests(unittest.TestCase):
                 ok=staged['a.py']==b'x=2'
                 return dict(status='PASS' if ok else 'FAIL',exit_code=0 if ok else 1)
             def run(id,r):
-                return execute(r['task'],r['approval'],f.root,f.root/'budget.db',provider,gate,True)
+                return execute(r['task'],r['approval'],f.root,f.root/'budget.db',provider,gate,True,regression=fixture_regression,expected_checks=['fixture'])
             o=Orchestrator(q,{'free-api':run},f.root/'lock')
             self.assertTrue(o.tick('free-api'))
             self.assertEqual(q.completed()[0][1]['status'],'PASS')
