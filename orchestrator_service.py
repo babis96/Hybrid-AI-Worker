@@ -48,6 +48,33 @@ def emit_service_heartbeat(cfg_dir, service_state="active", quota_used=0, daily_
     return record_worker_heartbeat(cfg_dir, next_seq, service_state, int(quota_used), int(daily_limit))
 
 
+def execute_api_task(p,cfg,id,row,task,approval,root,gate,persist):
+    from host_regression import expected_checks, PATH
+    authorize(task,approval)
+    suite=task['suite']
+    files=task['files']
+    if not expected_checks(suite) or len(files)!=1 or not files[0].endswith('.mjs'):
+        raise ValueError('independent oracle scope unavailable')
+    paths={'node-permission':PATH,'node-privacy':'dashboard/privacy-guard.mjs','node-pricing':'lib/onboarding/pricing-rules.mjs'}
+    if suite in paths and files!=[paths[suite]]:
+        raise ValueError('independent oracle path mismatch')
+    inventory(root,task['commit'],files,approval['files'])
+    write_checkpoint(p,id,'api_request','STARTED',{'suite':task['suite']})
+    key=private_read(p/'gemini.key').strip()
+    raw_limit=cfg.get('daily_limit',2)
+    daily_limit=raw_limit if type(raw_limit) is int and 1<=raw_limit<=450 else 2
+    from host_regression import regression, expected_checks
+    try:
+        result=execute(task,approval,root,p/'ledger.db',lambda payload,history:generate(payload,key,free_confirmed=True,feedback=history,anchored=True),gate,True,daily_limit=daily_limit,regression=regression,expected_checks=expected_checks(task['suite']))
+        write_checkpoint(p,id,'result_persistence',result.get('status','UNKNOWN'),{'exit_code':result.get('exit_code')})
+    except Exception as exc:
+        write_checkpoint(p,id,'api_request','FAIL',{'reason':str(exc)})
+        print(f'ORCH_ERR {id}: {exc}',file=sys.stderr,flush=True)
+        traceback.print_exc(file=sys.stderr)
+        raise
+    persist(id,row,result)
+    return result
+
 def main():
     p=private_dir()
     from production_admission import require_admission
@@ -104,21 +131,7 @@ def main():
             from cp_service import run
             result=run(p,row); persist(id,row,result); return result
         task,approval,root=approved(id,row)
-        write_checkpoint(p,id,'api_request','STARTED',{'suite':task['suite']})
-        key=private_read(p/'gemini.key').strip()
-        raw_limit=cfg.get('daily_limit',2)
-        daily_limit=raw_limit if type(raw_limit) is int and 1<=raw_limit<=450 else 2
-        from host_regression import regression, expected_checks
-        try:
-            result=execute(task,approval,root,p/'ledger.db',lambda payload,history:generate(payload,key,free_confirmed=True,feedback=history,anchored=True),gate,True,daily_limit=daily_limit,regression=regression,expected_checks=expected_checks(task['suite']))
-            write_checkpoint(p,id,'result_persistence',result.get('status','UNKNOWN'),{'exit_code':result.get('exit_code')})
-        except Exception as exc:
-            write_checkpoint(p,id,'api_request','FAIL',{'reason':str(exc)})
-            print(f'ORCH_ERR {id}: {exc}',file=sys.stderr,flush=True)
-            traceback.print_exc(file=sys.stderr)
-            raise
-        persist(id,row,result)
-        return result
+        return execute_api_task(p,cfg,id,row,task,approval,root,gate,persist)
     def scheduled(id,row):
         if 'cp' in row:
             if cfg.get('scheduled_docs_enabled') is True:
