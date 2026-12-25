@@ -35,10 +35,10 @@ git archive "$sha" | tar -x -C "$release"
 drop="$HOME/.config/systemd/user/$unit.d"
 mkdir -p "$drop"
 override="$drop/95-restricted.conf"
-test ! -e "$override"
 test ! -L "$override"
 backup=$(mktemp -d "$base/backup-XXXXXXXX")
 cp -p "$root/service-config.json" "$backup/config.json"
+if [[ -f "$override" ]]; then cp -p "$override" "$backup/override.conf"; fi
 test ! -e "$root/maintenance.lock"
 test ! -L "$root/maintenance.lock"
 test ! -e "$root/approved-inbox/HW-PROD-001.json"
@@ -47,8 +47,8 @@ rollback() {
     trap - EXIT INT TERM
     if (( rc != 0 )); then
         systemctl --user stop "$unit" || { echo 'ROLLBACK STOP FAILED'; exit 3; }
-        if [[ -e /proc/$/fd/8 ]]; then flock -u 8 || true; fi
-        rm -f "$override"
+        flock -u 8 2>/dev/null || true
+        if [[ -f "$backup/override.conf" ]]; then cp -p "$backup/override.conf" "$override"; else rm -f "$override"; fi
         cp -p "$backup/config.json" "$root/service-config.json.rollback"
         mv -T "$root/service-config.json.rollback" "$root/service-config.json"
         systemctl --user daemon-reload
