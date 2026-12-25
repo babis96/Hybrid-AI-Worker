@@ -5,6 +5,8 @@ cd "$(dirname "$0")"
 test "$(git branch --show-current)" = recovery/hw-5ecc585
 test -z "$(git status --porcelain --untracked-files=no)"
 test "${1:-}" = --apply
+# Refuse production activation until all mandatory certification gates pass.
+"$HOME/.config/hybrid-worker/venv/bin/python" final_complete_gate.py
 root="$HOME/.config/hybrid-worker"
 unit=hybrid-worker.service
 test "$(systemctl --user show "$unit" -p LoadState --value)" = loaded
@@ -34,6 +36,8 @@ rollback() {
     rc=$?
     trap - EXIT
     if test "$rc" -ne 0; then
+        systemctl --user stop "$unit" || exit 1
+        flock -u 8 || true
         rm -f "$override"
         systemctl --user daemon-reload
         systemctl --user restart "$unit" || true
@@ -44,6 +48,8 @@ rollback() {
 trap rollback EXIT
 systemctl --user stop "$unit"
 test "$(systemctl --user show "$unit" -p MainPID --value)" = 0
+exec 8>>"$root/service.lock"
+flock -n 8
 python3 - "$root" "$base" <<'PY'
 import sqlite3,sys,time
 from pathlib import Path
@@ -60,6 +66,7 @@ PY
 before=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["latest"]["seq"])' "$root/WORKER_STATUS.json")
 printf '[Service]\nExecStart=\nExecStart="%s" -u "%s/orchestrator_service.py"\nWorkingDirectory=%s\nRestart=always\nRestartSec=5\nNoNewPrivileges=yes\n' "$venv" "$release" "$release" > "$override"
 systemctl --user daemon-reload
+flock -u 8
 systemctl --user start "$unit"
 for i in $(seq 1 30); do
     if systemctl --user is-active --quiet "$unit" && python3 final002_health.py > "$base/health.json" && python3 -c 'import json,sys; assert json.load(open(sys.argv[1]))["seq"]>int(sys.argv[2])' "$base/health.json" "$before"; then
