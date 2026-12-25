@@ -1,5 +1,6 @@
 import unittest,tempfile,sqlite3,json
 from pathlib import Path
+from contextlib import closing
 from unittest.mock import patch
 from real_dispatch import execute
 class AttemptExceptions(unittest.TestCase):
@@ -12,7 +13,7 @@ class AttemptExceptions(unittest.TestCase):
                     result=execute(task,{'files':task['files']},Path(d),db,None,None)
                 self.assertEqual(result['reason'],reason)
                 self.assertEqual(propose.call_count,1)
-                with sqlite3.connect(db) as c:
+                with closing(sqlite3.connect(db)) as c:
                     rows=c.execute('SELECT state,evidence FROM live_attempts').fetchall()
                 self.assertEqual(len(rows),1)
                 self.assertEqual(rows[0][0],'FINISHED')
