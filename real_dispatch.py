@@ -54,10 +54,16 @@ def execute(task,approval,root,db,provider,runner,free_confirmed=False,daily_lim
     elif task['suite'] in ('node-privacy','node-permission','node-pricing'):
         def runner(staged):
             return evaluate_suite(staged,task['suite'])
+    from live_attempt_gate import Attempts, digest
+    journal=Attempts(db)
     history=[]; seen=[]
     for attempt in (1,2):
+        identity=digest([task,attempt])
+        if not journal.start(identity): raise ValueError('attempt already consumed')
         edits=propose(task,approval,root,db,lambda payload:provider(payload,history[:]),attempt,free_confirmed,daily_limit)
-        if edits in seen: return {'status':'FAIL','reason':'repeated patch','attempts':history}
+        if edits in seen:
+            journal.finish(identity,{'status':'FAIL','reason':'repeated patch'})
+            return {'status':'FAIL','reason':'repeated patch','attempts':history}
         seen.append(edits)
         envelope={k:task[k] for k in ('task_id','nonce','revision','suite')}
         envelope['edits']=edits
@@ -65,6 +71,7 @@ def execute(task,approval,root,db,provider,runner,free_confirmed=False,daily_lim
         history.append({'status':result['status'],'attempt':attempt,'exit_code':result['result'].get('exit_code')})
         if task['suite']=='node-budget':
             history[-1]['failed_cases']=[name for name in SAFE_CASES if name in result['result'].get('failed_assertions',[])]
+        journal.finish(identity,{'status':result['status'],'candidate_sha256':digest(edits),'evaluation':result['result']})
         if result['status']=='PASS': return dict(result,edits=edits,attempts=history)
         category=failure_class(result['result'])
         if category!='assertion_failure': return dict(result,edits=edits,attempts=history,failure_class=category)
