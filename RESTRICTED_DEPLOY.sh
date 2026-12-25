@@ -99,8 +99,8 @@ from release_transaction import isolated_check
 def probe(copy):
     ParallelBacklog(copy/'service-backlog.db')
     Attempts(copy/'ledger.db')
-    Ledger(copy/'ledger.db')
-isolated_check(root,probe)
+    Ledger(copy/'ledger.db').recover_abandoned()
+isolated_check(root,probe,allow_startup_additions=True)
 private_write(root/'service-config.json',json.dumps(cfg))
 PY
 before=$("$py" -c 'from systemd_upgrade import sequence; from oauth_transport import private_dir; print(sequence(private_dir()))')
