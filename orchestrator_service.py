@@ -61,19 +61,31 @@ def execute_api_task(p,cfg,id,row,task,approval,root,gate,persist):
     authorize(task,approval)
     suite=task['suite']
     files=task['files']
-    if not expected_checks(suite) or len(files)!=1 or not files[0].endswith('.mjs'):
+    python_scope=suite=='python-failure-class' and files==['real_dispatch.py']
+    if not python_scope and (not expected_checks(suite) or len(files)!=1 or not files[0].endswith('.mjs')):
         raise ValueError('independent oracle scope unavailable')
     paths={'node-permission':PATH,'node-privacy':'dashboard/privacy-guard.mjs','node-pricing':'lib/onboarding/pricing-rules.mjs'}
     if suite in paths and files!=[paths[suite]]:
         raise ValueError('independent oracle path mismatch')
-    inventory(root,task['commit'],files,approval['files'])
+    baseline=inventory(root,task['commit'],files,approval['files'])
     write_checkpoint(p,id,'api_request','STARTED',{'suite':task['suite']})
     key=private_read(p/'gemini.key').strip()
     raw_limit=cfg.get('daily_limit',2)
     daily_limit=raw_limit if type(raw_limit) is int and 1<=raw_limit<=450 else 2
     from host_regression import regression, expected_checks
+    checks=expected_checks(suite)
+    if python_scope:
+        from restricted_python_runner import evaluate as python_evaluate,cases
+        from live_attempt_gate import digest
+        gate=lambda staged:python_evaluate(staged,baseline)
+        checks=tuple(str(i) for i in range(1,len(cases())+1))
+        def regression(task,approval,inv,edits):
+            envelope={k:task[k] for k in ('task_id','nonce','revision','suite')}
+            envelope['edits']=edits
+            result=dispatch(envelope,inv,{suite:set(files)},{suite:gate})
+            return dict(result['result'],candidate_sha256=digest(edits))
     try:
-        result=execute(task,approval,root,p/'ledger.db',lambda payload,history:generate(payload,key,free_confirmed=True,feedback=history,anchored=True),gate,True,daily_limit=daily_limit,regression=regression,expected_checks=expected_checks(task['suite']))
+        result=execute(task,approval,root,p/'ledger.db',lambda payload,history:generate(payload,key,free_confirmed=True,feedback=history,anchored=True),gate,True,daily_limit=daily_limit,regression=regression,expected_checks=checks)
         write_checkpoint(p,id,'result_persistence',result.get('status','UNKNOWN'),{'exit_code':result.get('exit_code')})
     except Exception as exc:
         write_checkpoint(p,id,'api_request','FAIL',{'reason':str(exc)})
@@ -108,7 +120,7 @@ def main():
         task=row['task']; approval=row['approval']
         authorize(task,approval)
         if task['task_id']!=id or task['repository']!=row['repository'] or task['files']!=row['files'] or approval.get('disclosure') is not True: raise ValueError('scope')
-        if task['suite'] not in ('node-budget','node-privacy','node-permission','node-pricing'): raise ValueError('unsupported suite')
+        if task['suite'] not in ('node-budget','node-privacy','node-permission','node-pricing','python-failure-class'): raise ValueError('unsupported suite')
         root=Path(cfg['repositories'][task['repository']]).resolve()
         return task,approval,root
     def gate(staged):
