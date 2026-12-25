@@ -50,6 +50,8 @@ def emit_service_heartbeat(cfg_dir, service_state="active", quota_used=0, daily_
 
 def main():
     p=private_dir()
+    from production_admission import require_admission
+    require_admission(p)
     cfg=json.loads(private_read(p/'service-config.json'))
     if cfg.get('free_only') is not True or cfg.get('billing_disabled_confirmed') is not True: raise ValueError('explicit free tier approval required')
     q=ParallelBacklog(p/'service-backlog.db')
