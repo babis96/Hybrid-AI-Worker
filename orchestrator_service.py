@@ -206,6 +206,18 @@ def main():
             except (ValueError,KeyError,TypeError,OSError):
                 continue
         candidates.extend(cfg.get('tasks',[]))
+        if cfg.get('local_master_enabled') is True:
+            try:
+                from master_provisioning import load
+                from qa_live_review import PIN,REPO
+                raw=sync_cache.read(REPO,PIN,'PRODUCT_MASTER_BACKLOG.md',p/'github-read.key')
+                if raw is not None:
+                    obj=load(p,raw)
+                    from scheduled_master_selection import select
+                    candidates.extend(select(raw,obj['items'],obj['approvals'],q))
+                    candidates.extend(r for r in master_rows(json.dumps({'schema':1,'tasks':obj['items']}),obj['approvals'],REPO) if r['lane']=='free-api')
+            except (ValueError,OSError,KeyError,TypeError) as exc:
+                print(f'LOCAL_MASTER_ERR: {type(exc).__name__}',file=sys.stderr,flush=True)
         for repo,root in cfg.get('repositories',{}).items():
             if repo not in cfg.get('master_backlog_repositories',[]): continue
             try:
