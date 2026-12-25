@@ -7,9 +7,14 @@ PENDING='1ym66IeMsgikDvExAK6smGlDmnb6uiAhbQ3ZM--rTq1g'
 def row_from_text(raw):
     if not raw or not raw.strip(): return None
     if len(raw.encode())>16000: raise ValueError('document size')
-    task=json.loads(raw)
+    def unique(pairs):
+        result={}
+        for k,v in pairs:
+            if k in result: raise ValueError('duplicate key')
+            result[k]=v
+        return result
+    task=json.loads(raw,object_pairs_hook=unique)
     if type(task) is not dict or task.get('branch')!='recovery/hw-5ecc585': raise ValueError('branch scope')
-    if task.get('suite')!='python-failure-class' or task.get('files')!=['real_dispatch.py']: raise ValueError('oracle scope')
     approval={k:task[k] for k in ('repository','branch','commit','suite','files')}
     approval.update(task_sha256=hashlib.sha256(json.dumps(task,sort_keys=True,separators=(',',':')).encode()).hexdigest(),disclosure=True,delivery=False)
     row=dict(lane='free-api',repository=task['repository'],files=task['files'],task=task,approval=approval,priority=100,dependencies=[])
