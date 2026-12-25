@@ -7,6 +7,12 @@ from qa_live_review import REPO
 from oauth_transport import private_read
 
 def approved(root,id,row):
+    if id=='QBE-001-B':
+        from qa_audit_progress import comparison_plan
+        plan=comparison_plan()
+        if json.loads(private_read(root/'audit-approvals'/'comparison-approval.json'))!=plan: raise ValueError('comparison approval')
+        if row!={'lane':'local-audit','repository':REPO,'files':['PRODUCT_MASTER_BACKLOG.md'],'approval_sha256':digest(plan)}: raise ValueError('comparison scope')
+        return plan
     if id!='QBE-001-A': raise ValueError('unsupported audit')
     proposal=json.loads(private_read(root/'audit-approvals'/'approval.json'))
     if proposal.get('repository')!=REPO or proposal.get('pin')!=PIN or proposal.get('scope')!='QBE-001-A-inventory-subset' or proposal.get('disclosure') is not False or proposal.get('delivery') is not False: raise ValueError('scope')
@@ -21,10 +27,22 @@ def admit(root,q):
     proposal=json.loads(private_read(d/'approval.json'))
     row={'lane':'local-audit','repository':REPO,'files':list(PATHS),'approval_sha256':digest(proposal)}
     approved(root,'QBE-001-A',row)
+    from qa_audit_progress import import_inventory,comparison_plan
     with closing(q.connect()) as c:
-        if c.execute("SELECT 1 FROM backlog WHERE id='QBE-001-A'").fetchone(): return
-    q.add_task('QBE-001-A',row)
+        state=c.execute("SELECT state FROM backlog WHERE id='QBE-001-A'").fetchone()
+    if state is None:
+        if (d/'certificate.json').exists(): import_inventory(root,q,row)
+        else: q.add_task('QBE-001-A',row)
+    with closing(q.connect()) as c:
+        passed=c.execute("SELECT state FROM backlog WHERE id='QBE-001-A'").fetchone()==('PASS',)
+    if passed and (d/'comparison-approval.json').exists():
+        b={'lane':'local-audit','repository':REPO,'files':['PRODUCT_MASTER_BACKLOG.md'],'approval_sha256':digest(comparison_plan())}
+        approved(root,'QBE-001-B',b)
+        q.add_task('QBE-001-B',b,deps=['QBE-001-A'])
 
 def run(root,id,row):
     proposal=approved(root,id,row)
+    if id=='QBE-001-B':
+        from qa_audit_progress import run_comparison
+        return run_comparison(root/'audit-approvals')
     return execute(root/'audit-approvals',proposal)
