@@ -1,7 +1,7 @@
 import unittest,tempfile,json,hashlib,subprocess,io
 from pathlib import Path
 from unittest.mock import patch
-from orchestrator_service import execute_api_task,current_quota_used
+from orchestrator_service import execute_api_task,current_quota_used,persist_service_result
 from host_regression import PATH
 from parallel_backlog import ParallelBacklog
 from orchestrator import Orchestrator
@@ -32,7 +32,7 @@ class ServiceHTTPIntegration(unittest.TestCase):
                 edits=[dict(path=PATH,before_sha256=hashlib.sha256(old.encode()).hexdigest(),old=old,new=new)]
                 return io.BytesIO(json.dumps({'candidates':[{'finishReason':'STOP','content':{'parts':[{'text':json.dumps(edits)}]}}]}).encode())
             def persist(id,row,result):
-                (p/(id+'.receipt.json')).write_text(json.dumps(result))
+                persist_service_result(p,q,id,row,result)
             def handler(id,row):
                 return execute_api_task(p,cfg,id,row,row['task'],row['approval'],root,lambda _:self.fail('unexpected fallback'),persist)
             orch=Orchestrator(q,{'free-api':handler},p/'lock')
@@ -44,7 +44,11 @@ class ServiceHTTPIntegration(unittest.TestCase):
             self.assertEqual(len(calls),3)
             self.assertEqual(current_quota_used(p/'ledger.db'),3)
             for id in ('T1','T2'):
-                receipt=json.loads((p/(id+'.receipt.json')).read_text())
+                envelope=json.loads((p/(id+'.service-result.json')).read_text())
+                self.assertTrue(envelope['token'])
+                self.assertEqual(len(envelope['task_digest']),64)
+                self.assertEqual((p/(id+'.service-result.json')).stat().st_mode & 0o777,0o600)
+                receipt=envelope['result']
                 self.assertEqual(receipt['status'],'PASS',receipt)
                 self.assertEqual(receipt['regression']['status'],'PASS')
             self.assertEqual(len(q.completed()),2)
