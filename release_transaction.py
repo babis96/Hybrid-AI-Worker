@@ -7,7 +7,19 @@ def schema(path):
         if c.execute('PRAGMA quick_check').fetchall()!=[('ok',)]: raise ValueError('integrity')
         return (c.execute('PRAGMA user_version').fetchone(),c.execute("SELECT type,name,tbl_name,sql FROM sqlite_master ORDER BY type,name").fetchall())
 
-def isolated_check(root,probe):
+def additive_schema(before,after,allowed):
+    if before[0]!=after[0]: return False
+    old=set(before[1]); new=set(after[1])
+    return old<=new and new-old<=allowed
+
+def startup_additions():
+    with closing(sqlite3.connect(':memory:')) as c:
+        c.execute("CREATE TABLE live_attempts(identity TEXT PRIMARY KEY, state TEXT NOT NULL, evidence TEXT)")
+        c.execute("CREATE TABLE task_owners (id TEXT, nonce TEXT, boot TEXT, ns INTEGER, pid INTEGER, started TEXT, PRIMARY KEY(id,nonce))")
+        c.execute("CREATE TABLE task_installations (id TEXT, nonce TEXT, host TEXT NOT NULL, PRIMARY KEY(id,nonce))")
+        return set(c.execute("SELECT type,name,tbl_name,sql FROM sqlite_master"))
+
+def isolated_check(root,probe,*,allow_startup_additions=False):
     with tempfile.TemporaryDirectory() as d:
         copy=Path(d)
         for name in ('ledger.db','service-backlog.db'):
@@ -15,7 +27,23 @@ def isolated_check(root,probe):
                 src.backup(dst)
         before={p.name:schema(p) for p in copy.glob('*.db')}
         probe(copy)
-        if before!={p.name:schema(p) for p in copy.glob('*.db')}: raise ValueError('incompatible schema')
+        after={p.name:schema(p) for p in copy.glob('*.db')}
+        if before.keys()!=after.keys(): raise ValueError('incompatible databases')
+        for name in before:
+            allowed=startup_additions() if allow_startup_additions and name=='ledger.db' else set()
+            if not additive_schema(before[name],after[name],allowed):
+                raise ValueError('incompatible schema: '+name)
+            with closing(sqlite3.connect((root/name).resolve().as_uri()+'?mode=ro',uri=True)) as src, closing(sqlite3.connect(copy/name)) as dst:
+                for kind,table,_,_ in before[name][1]:
+                    if kind!='table': continue
+                    ident='"'+table.replace('"','""')+'"'
+                    from collections import Counter
+                    if Counter(src.execute('SELECT * FROM '+ident))!=Counter(dst.execute('SELECT * FROM '+ident)):
+                        raise ValueError('migration changed existing data: '+table)
+                for kind,table,_,_ in set(after[name][1])-set(before[name][1]):
+                    if kind=='table' and dst.execute('SELECT COUNT(*) FROM "'+table+'"').fetchone()[0]:
+                        raise ValueError('new table not empty')
+
 
 def switch(pointer,target):
     if not target.is_dir(): raise ValueError('release directory')
