@@ -220,8 +220,19 @@ def main():
                 result.append((id,adapted))
             except (ValueError,OSError,KeyError,TypeError): continue
         return sorted(result,key=lambda pair:(-pair[1]['priority'],pair[0]))
+    doc_poll=[0.0]
     def admit():
         deliver_completed()
+        if restricted and cfg.get('pending_api_doc_enabled') is True:
+            import time
+            if time.monotonic()>=doc_poll[0]:
+                doc_poll[0]=time.monotonic()+60
+                try:
+                    from scheduled_doc import connect
+                    from pending_api_doc import cycle
+                    cycle(p,q,approved,connect(p))
+                except Exception:
+                    print('PENDING_API_DOC_ERR',file=sys.stderr,flush=True)
         if cfg.get('local_audit_enabled') is True:
             try: audit_admit(p,q)
             except (ValueError,OSError,KeyError,TypeError) as exc: print(f'AUDIT_ADMIT_ERR: {type(exc).__name__}',file=sys.stderr,flush=True)
