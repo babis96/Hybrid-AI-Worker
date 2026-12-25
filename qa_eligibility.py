@@ -16,7 +16,8 @@ def eligibility(candidate,completed,reviewed_scope):
     if not set(candidate['dependencies'])<=set(completed): return 'prerequisite'
     if reviewed_scope is None: return 'missing reviewed acceptance scope'
     if reviewed_scope.get('full_acceptance_verified') is not True: return 'partial acceptance'
-    if reviewed_scope.get('files')!=SCOPES.get(reviewed_scope.get('suite')): return 'unsupported scope'
+    if reviewed_scope.get('suite') not in SCOPES: return 'unsupported scope'
+    if reviewed_scope.get('files')!=SCOPES[reviewed_scope['suite']]: return 'unsupported scope'
     return 'eligible'
 
 def provision(raw,item,completed,reviewed_scope,confirmation):
