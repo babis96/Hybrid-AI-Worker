@@ -153,6 +153,10 @@ def main():
             from cp_service import run
             result=run(p,row); persist(id,row,result); return result
         task,approval,root=approved(id,row)
+        if restricted:
+            from pinned_workspace import workspace
+            with workspace(root,task,approval) as pinned:
+                return execute_api_task(p,cfg,id,row,task,approval,pinned,gate,persist)
         return execute_api_task(p,cfg,id,row,task,approval,root,gate,persist)
     def scheduled(id,row):
         if 'cp' in row:
