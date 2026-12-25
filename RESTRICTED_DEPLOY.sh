@@ -41,7 +41,7 @@ cp -p "$root/service-config.json" "$backup/config.json"
 if [[ -f "$override" ]]; then cp -p "$override" "$backup/override.conf"; fi
 test ! -e "$root/maintenance.lock"
 test ! -L "$root/maintenance.lock"
-test ! -e "$root/approved-inbox/HW-PROD-001.json"
+test ! -e "$root/approved-inbox/HW-PROD-002.json"
 rollback() {
     rc=$?
     trap - EXIT INT TERM
@@ -121,4 +121,19 @@ digest=$("$py" -c 'from restricted_first_task import plan; print(plan()["approva
 echo "To approve the first task type: APPROVE $digest"
 read -r confirmation
 "$py" restricted_first_task.py "$PWD" "$confirmation"
-echo 'FIRST_TASK_APPROVED'
+echo 'SECOND_TASK_APPROVED'
+"$py" -u - <<'PY'
+import sqlite3,time
+from oauth_transport import private_dir
+p=private_dir()
+with sqlite3.connect((p/'service-backlog.db').as_uri()+'?mode=ro',uri=True) as c:
+    for _ in range(120):
+        row=c.execute("SELECT state FROM backlog WHERE id=?",('HW-PROD-002',)).fetchone()
+        print(time.strftime('%H:%M:%S'),row,flush=True)
+        if row and row[0] in ('PASS','FAIL','INTERRUPTED'):
+            f=p/'HW-PROD-002.service-result.json'
+            print(f.read_text() if f.exists() else 'NO_RECEIPT')
+            raise SystemExit(0 if row[0]=='PASS' and f.exists() else 1)
+        time.sleep(5)
+raise SystemExit('RESULT_PENDING: observation timeout; service remains active')
+PY
