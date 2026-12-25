@@ -7,6 +7,11 @@ from qa_live_review import REPO
 from oauth_transport import private_read
 
 def approved(root,id,row):
+    if id=='QBE-001-C':
+        plan=json.loads(private_read(root/'audit-approvals'/'overlap-approval.json'))
+        if set(plan)!={'id','report_sha256'} or plan['id']!=id: raise ValueError('overlap approval')
+        if row!={'lane':'local-audit','repository':REPO,'files':['PRODUCT_MASTER_BACKLOG.md'],'approval_sha256':digest(plan)}: raise ValueError('overlap scope')
+        return plan
     if id=='QBE-001-B':
         from qa_audit_progress import comparison_plan
         plan=comparison_plan()
@@ -39,9 +44,19 @@ def admit(root,q):
         b={'lane':'local-audit','repository':REPO,'files':['PRODUCT_MASTER_BACKLOG.md'],'approval_sha256':digest(comparison_plan())}
         approved(root,'QBE-001-B',b)
         q.add_task('QBE-001-B',b,deps=['QBE-001-A'])
+    with closing(q.connect()) as c:
+        passed_b=c.execute("SELECT state FROM backlog WHERE id='QBE-001-B'").fetchone()==('PASS',)
+    if passed_b and (d/'overlap-approval.json').exists():
+        plan=json.loads(private_read(d/'overlap-approval.json'))
+        c_row={'lane':'local-audit','repository':REPO,'files':['PRODUCT_MASTER_BACKLOG.md'],'approval_sha256':digest(plan)}
+        approved(root,'QBE-001-C',c_row)
+        q.add_task('QBE-001-C',c_row,deps=['QBE-001-B'])
 
 def run(root,id,row):
     proposal=approved(root,id,row)
+    if id=='QBE-001-C':
+        from qa_overlap_review import execute as overlap
+        return overlap(root/'audit-approvals','APPROVE '+proposal['report_sha256'])
     if id=='QBE-001-B':
         from qa_audit_progress import run_comparison
         return run_comparison(root/'audit-approvals')
