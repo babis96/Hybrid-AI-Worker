@@ -15,7 +15,8 @@ def provision(root,repo,confirmation):
     row=plan(); task=row['task']; approval=row['approval']
     if confirmation!='APPROVE '+approval['task_sha256']: raise ValueError('explicit approval required')
     admit(row); authorize(task,approval)
-    inventory(repo,PIN,task['files'],approval['files'])
+    from pinned_workspace import workspace
+    with workspace(repo,task,approval): pass
     inbox=root/'approved-inbox'; inbox.mkdir(mode=0o700,exist_ok=True)
     if inbox.is_symlink() or inbox.stat().st_uid!=os.getuid() or inbox.stat().st_mode&0o077: raise ValueError('unsafe inbox')
     fd=os.open(inbox/(task['task_id']+'.json'),os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW,0o600)
