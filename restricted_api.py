@@ -12,4 +12,5 @@ def admit(row):
     if row.get('lane')!='free-api' or 'cp' in row or 'reuse' in row: raise ValueError('restricted lane')
     if row.get('repository')!=REPO or row['task']['repository']!=REPO: raise ValueError('repository')
     if row['approval'].get('delivery') is not False: raise ValueError('delivery denied')
-    if row['task']['suite']!='node-permission': raise ValueError('only live-tested suite')
+    if row['task']['suite'] not in ('node-permission','python-failure-class'): raise ValueError('unsupported restricted suite')
+    if row['task']['suite']=='python-failure-class' and row['task']['files']!=['real_dispatch.py']: raise ValueError('Python scope')
