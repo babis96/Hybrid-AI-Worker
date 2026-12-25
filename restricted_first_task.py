@@ -6,7 +6,7 @@ from restricted_api import admit
 from pinned_inventory import inventory
 PIN='6f2c908afb9801bf97a327b93d3eb25e462fe884'
 def plan():
-    task=dict(task_id='HW-PROD-001',nonce='HW-PROD-001-V1',revision=1,repository='babis96/Hybrid-AI-Worker',branch='recovery/hw-5ecc585',commit=PIN,files=['real_dispatch.py'],suite='python-failure-class',objective='Modify only failure_class: reject present checks with non-dict type as infrastructure_or_unknown, preserve all existing behavior and pass all 17 acceptance cases.')
+    task=dict(task_id='HW-PROD-002',nonce='HW-PROD-002-V1',revision=1,repository='babis96/Hybrid-AI-Worker',branch='recovery/hw-5ecc585',commit=PIN,files=['real_dispatch.py'],suite='python-failure-class',objective='Modify only failure_class: reject present checks with non-dict type as infrastructure_or_unknown, preserve all existing behavior and pass all 17 acceptance cases.')
     digest=hashlib.sha256(json.dumps(task,sort_keys=True,separators=(',',':')).encode()).hexdigest()
     approval={k:task[k] for k in ('repository','branch','commit','suite','files')}
     approval.update(task_sha256=digest,disclosure=True,delivery=False)
