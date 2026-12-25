@@ -5,7 +5,7 @@ PATH='real_dispatch.py'
 SUITE='python-failure-class'
 def cases():
     tree=ast.parse(Path(__file__).with_name('test_live001_acceptance.py').read_text())
-    return next(ast.literal_eval(n.value) for n in tree.body if isinstance(n,ast.Assign) and any(isinstance(t,ast.Name) and t.id=='CASES' for t in n.targets))
+    return [case for name in ('CASES','CANDIDATE_CASES') for case in next(ast.literal_eval(n.value) for n in tree.body if isinstance(n,ast.Assign) and any(isinstance(t,ast.Name) and t.id==name for t in n.targets))]
 def extract(raw):
     tree=ast.parse(raw)
     nodes=[n for n in tree.body if isinstance(n,ast.FunctionDef) and n.name=='failure_class']
