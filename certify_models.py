@@ -9,6 +9,7 @@ import time
 from multi_models import PROVIDERS, invoke, load, valid_patch
 from oauth_transport import private_dir, private_read
 from unified_budget import open_budget
+from quota_reconciliation import reconcile
 
 
 def certify(p, cfg, models, limit, transport=invoke):
@@ -18,6 +19,7 @@ def certify(p, cfg, models, limit, transport=invoke):
     if any(m not in allowed for m in models):
         raise ValueError("model not authorized")
     budget = open_budget(p)
+    reconcile(p, allowed)
     source = "VALUE = 1\n"
     payload = json.dumps(dict(objective="Change VALUE to 2.", files=[
         dict(path="sample.py", before_sha256=hashlib.sha256(source.encode()).hexdigest(), source=source)]))

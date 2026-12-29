@@ -162,7 +162,9 @@ def smoke(p, providers):
     cfg = json.loads(private_read(p / "service-config.json"))
     models = load(p, cfg)
     from unified_budget import open_budget
+    from quota_reconciliation import reconcile
     b = open_budget(p)
+    reconcile(p, models)
     source = "VALUE = 1\n"
     sha = hashlib.sha256(source.encode()).hexdigest()
     payload = json.dumps(dict(objective="Change VALUE to 2.", files=[

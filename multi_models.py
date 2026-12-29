@@ -188,7 +188,7 @@ class Budget:
                        "model TEXT NOT NULL, status TEXT NOT NULL, elapsed_ms INTEGER NOT NULL, ts REAL NOT NULL)")
             db.commit()
 
-    def reserve(self, model, identity, tokens, now=None, *, shared=False):
+    def reserve(self, model, identity, tokens, now=None, *, shared=False, daily_limit=450):
         now = time.time() if now is None else now
         if not isinstance(identity, str) or not identity or len(identity) > 256 or type(tokens) is not int or tokens < 1:
             return False
@@ -217,7 +217,7 @@ class Budget:
                     or minute[1] + tokens > limits["tokens_minute"] or day[1] + tokens > limits["tokens_day"]
                     or day[2] + model["units_per_call"] > limits["units_day"]):
                 return False
-            if shared and not reserve_in_transaction(db, identity, token_bound=tokens):
+            if shared and not reserve_in_transaction(db, identity, token_bound=tokens, daily_limit=daily_limit):
                 db.rollback()
                 return False
             db.execute("INSERT INTO reservations VALUES (?,?,?,?,?,?,?)",
@@ -368,6 +368,8 @@ def generate(p, cfg, identity, payload):
     if not models:
         raise RuntimeError("no verified free provider")
     budget = open_budget(p)
+    from quota_reconciliation import reconcile
+    reconcile(p, models)
     attempt = cfg.get("_self_attempt", 0)
     scores = budget.scores()
     def rank(m):
@@ -474,4 +476,5 @@ if __name__ == "__main__":
         with closing(sqlite3.connect(dbpath.resolve().as_uri() + "?mode=ro", uri=True)) as db:
             for row in db.execute("SELECT provider,model,ok,failed FROM model_health ORDER BY provider,model"):
                 print("provider/model:", row[0], row[1], "ok:", row[2], "failed:", row[3])
+
 

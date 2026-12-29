@@ -1,5 +1,6 @@
 import sqlite3,time
 from contextlib import closing
+from pathlib import Path
 
 MAX_DAILY_CALLS = 450
 
@@ -32,9 +33,16 @@ def reserve_in_transaction(c,identity,*,daily_limit=MAX_DAILY_CALLS,token_bound=
 
 
 def reserve(db,identity,*,daily_limit=MAX_DAILY_CALLS,token_bound=0):
+    path = Path(db)
+    if path.name == "ledger.db" and (path.parent / "multi-models.json").exists():
+        # Legacy callers use the fixed Gemini endpoint. Account for that model
+        # in the same transaction as the shared budget when the registry exists.
+        from quota_reconciliation import reserve_gemini
+        return reserve_gemini(path.parent, identity, token_bound, daily_limit)
     with closing(sqlite3.connect(db,timeout=10)) as c:
         c.execute('BEGIN IMMEDIATE')
         if not reserve_in_transaction(c,identity,daily_limit=daily_limit,token_bound=token_bound):
             c.rollback(); return False
         c.commit(); return True
+
 
