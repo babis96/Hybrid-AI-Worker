@@ -155,7 +155,7 @@ class MultiTests(unittest.TestCase):
         with patch.object(mm, "invoke", side_effect=urllib.error.HTTPError("url", 401, "", {}, None)):
             with self.assertRaisesRegex(RuntimeError, "capacity exhausted"):
                 mm.generate(self.p, self.cfg, "task", payload)
-        with sqlite3.connect(self.p / "multi-model-quota.db") as c:
+        with sqlite3.connect(self.p / "ledger.db") as c:
             self.assertGreater(c.execute("SELECT until FROM cooldowns").fetchone()[0], time.time() + 80000)
 
     def test_patch_scope_and_duplicates(self):
@@ -193,3 +193,4 @@ class MultiTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+

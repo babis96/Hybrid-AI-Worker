@@ -9,10 +9,9 @@ import time
 import warnings
 
 from configure_multi_models import discover
-from multi_models import (Budget, LIMITS, MODES, invoke, local_digest, read_registry,
+from multi_models import (MODES, invoke, local_digest, read_registry, review_cloudflare,
                           valid_patch, validate)
 from oauth_transport import private_dir, private_read, private_write
-from shared_budget import reserve
 
 ORDER = ("groq", "openrouter", "nvidia", "cloudflare", "ollama", "cohere")
 LINKS = {
@@ -72,7 +71,7 @@ def select(candidates, answer):
 def save(p, provider, chosen, limits, out, maxinput, units, key, account=None, digests=None):
     path = p / "multi-models.json"
     registry = json.loads(read_registry(path)) if path.exists() else dict(version=1, models=[])
-    validate(registry)
+    validate(review_cloudflare(registry)[0])
     now = int(time.time())
     rows = []
     for model in chosen:
@@ -85,7 +84,8 @@ def save(p, provider, chosen, limits, out, maxinput, units, key, account=None, d
             row["digest"] = digests[model]
         rows.append(row)
     result = dict(version=1, models=[m for m in registry["models"] if m["provider"] != provider] + rows)
-    validate(result, now)
+    validate(dict(version=1, models=rows), now)
+    validate(review_cloudflare(result)[0], now)
     keypath = p / (provider + ".key")
     if provider != "ollama" and not keypath.exists():
         private_write(keypath, key)
@@ -131,7 +131,7 @@ def enroll(p, provider, ask=input, catalog=discover, digest=local_digest, getkey
         return False
     chosen = select(candidates, selection)
     if provider == "cloudflare":
-        print("Include units=<worst-case neurons per call> verified for the chosen models and input/output bounds.")
+        print("Include units=<maximum neurons per call> for the chosen models and bounds.")
     print("Enter account limits as rpm=N rpd=N tpm=N; optional tpd=N input=N output=N.")
     print("Caps are local safety limits. Use the smallest applicable limits across selected models.")
     default = DEFAULTS.get(provider)
@@ -139,6 +139,11 @@ def enroll(p, provider, ask=input, catalog=discover, digest=local_digest, getkey
     if not raw:
         return False
     limits, out, maxinput, units = profile(provider, raw)
+    if provider == "cloudflare":
+        from cloudflare_policy import required_units
+        minimum = max(required_units(m, maxinput, out) for m in chosen)
+        if units < minimum:
+            raise ValueError("Cloudflare units must be at least " + str(minimum) + " for these bounds")
     print("Local caps:", json.dumps(limits, sort_keys=True),
           "max input bytes:", maxinput, "max output tokens:", out, "units/call:", units)
     print("Check free eligibility, account billing/overage disabled, and these bounds before saving.")
@@ -156,7 +161,8 @@ def smoke(p, providers):
     from multi_models import load
     cfg = json.loads(private_read(p / "service-config.json"))
     models = load(p, cfg)
-    b = Budget(p / "multi-model-quota.db")
+    from unified_budget import open_budget
+    b = open_budget(p)
     source = "VALUE = 1\n"
     sha = hashlib.sha256(source.encode()).hexdigest()
     payload = json.dumps(dict(objective="Change VALUE to 2.", files=[
@@ -169,7 +175,7 @@ def smoke(p, providers):
         m = choices[0]
         ticket = "enroll-smoke:" + provider + ":" + str(time.time_ns())
         bound = 2 * len(payload.encode()) + m["max_output_tokens"] + 2048
-        if bound > 250000 or not b.reserve(m, ticket, bound) or not reserve(p / "ledger.db", ticket, token_bound=bound):
+        if bound > 250000 or not b.reserve(m, ticket, bound, shared=True):
             print(provider, "SKIP quota")
             continue
         try:
@@ -180,10 +186,11 @@ def smoke(p, providers):
                 replacement = json.loads(raw)[0]["replacement"]
                 ok = ast.dump(ast.parse(replacement)) == ast.dump(ast.parse("VALUE = 2"))
             print(provider, "SMOKE PASS" if ok else "SMOKE FAIL", m["model"])
-            if not ok:
-                b.outcome(m, False, 60)
+            b.outcome(m, ok, 0 if ok else 60)
+            b.record(m, ticket, "pass" if ok else "invalid", 0)
         except Exception as e:
             b.outcome(m, False, 60)
+            b.record(m, ticket, "network", 0)
             print(provider, "SMOKE FAIL", type(e).__name__)
 
 
@@ -218,3 +225,4 @@ if __name__ == "__main__":
     except (EOFError, KeyboardInterrupt):
         print("\nStopped. Previously saved providers remain configured.")
         sys.exit(1)
+

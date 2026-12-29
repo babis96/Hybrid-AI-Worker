@@ -72,8 +72,8 @@ class BulkEnrollmentTests(unittest.TestCase):
             catalog=lambda *_: ["qwen:latest"], digest=lambda _: "a" * 64))
         self.assertTrue(bulk.enroll(self.p, "cloudflare",
             ask=(lambda prompts: lambda _: next(prompts))(iter(
-                ["b" * 32, "all", "rpm=5 rpd=20 tpm=250000 units=100", "FREE"])),
-            catalog=lambda *_: ["@cf/meta/example"], getkey=lambda _: "test-key"))
+                ["b" * 32, "all", "rpm=5 rpd=20 tpm=8000 input=2400 output=1024 units=300", "FREE"])),
+            catalog=lambda *_: ["@cf/openai/gpt-oss-20b"], getkey=lambda _: "test-key"))
         rows = json.loads((self.p / "multi-models.json").read_text())["models"]
         self.assertEqual(rows[0]["digest"], "a" * 64)
         self.assertEqual(rows[1]["account_id"], "b" * 32)
@@ -88,9 +88,9 @@ class BulkEnrollmentTests(unittest.TestCase):
         with patch.object(bulk, "invoke", side_effect=fake) as call:
             bulk.smoke(self.p, ["openrouter"])
             self.assertEqual(call.call_count, 1)
-        self.assertTrue((self.p / "multi-model-quota.db").exists())
         self.assertTrue((self.p / "ledger.db").exists())
 
 
 if __name__ == "__main__":
     unittest.main()
+

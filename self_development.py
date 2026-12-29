@@ -23,7 +23,7 @@ BRANCH = "refs/heads/implementation/hw-self-development"
 CATALOG = Path(__file__).with_name("self_development.json")
 CATALOG_REF = "refs/remotes/hw-self/catalog"
 CATALOG_REMOTE = "https://github.com/babis96/Hybrid-AI-Worker.git"
-CATALOG_BRANCH = "refs/heads/implementation/hw-self-development-catalog"
+CATALOG_BRANCH = "refs/heads/implementation/hw-self-development-catalog-expansion-20261229"
 ALLOWED_TARGETS = frozenset(("shared_budget.py", "backlog.py", "parallel_backlog.py",
                              "free_ai_registry.py", "task_policy.py",
                              "generic_generator.py", "quality_gate.py"))
@@ -203,23 +203,37 @@ def admit(queue, p, cfg):
     with closing(queue.connect()) as c:
         rows = c.execute("SELECT id,state,result FROM backlog WHERE id LIKE 'HW-SD-%'").fetchall()
     states = {id: (state, json.loads(result) if result else {}) for id, state, result in rows}
-    if any(s in ("PENDING", "RUNNING", "INTERRUPTED", "FAIL") for s, _ in states.values()):
+    from self_promotion import parallelism
+    limit = parallelism(cfg.get("self_parallelism", 1))
+    if any(s in ("INTERRUPTED", "FAIL") for s, _ in states.values()):
+        return
+    active = {i for i, (s, _) in states.items() if s in ("PENDING", "RUNNING")}
+    if len(active) >= limit:
         return
     parent = ref_head(root, base)
     commits = [r.get("commit") for state, r in states.values() if state == "PASS"]
     if (not commits and parent != base) or (commits and parent not in commits):
+        # A concurrent promotion may have finished before its queue receipt.
+        if active:
+            return
         raise ValueError("unreconciled self-development branch")
     catalog_commit = sync_catalog(root, base, cfg.get("self_catalog_remote_enabled") is True)
     specs = catalog(root, catalog_commit)
+    occupied = {path for t in specs if t["id"] in active for path in (t["file"], t["test"])}
     for t in specs:
         if t["id"] in states:
+            continue
+        if occupied.intersection((t["file"], t["test"])):
             continue
         if not all(d in states and states[d][0] == "PASS" for d in t["depends"]):
             continue
         row = {"lane": "free-api", "repository": REPOSITORY, "files": [t["file"]],
                "self_task": t["id"], "parent": parent, "catalog_commit": catalog_commit}
         queue.add_task(t["id"], row, priority=80, deps=t["depends"])
-        return
+        active.add(t["id"])
+        occupied.update((t["file"], t["test"]))
+        if len(active) >= limit:
+            return
 
 
 def run_task(p, cfg, task_id, row, provider=provider_generate, runner=run_suite):
@@ -235,8 +249,11 @@ def run_task(p, cfg, task_id, row, provider=provider_generate, runner=run_suite)
     parent = oid(row["parent"])
     expected = {"lane": "free-api", "repository": REPOSITORY, "files": [t["file"]],
                 "self_task": task_id, "parent": parent, "catalog_commit": catalog_commit}
-    if row != expected or ref_head(root, base) != parent:
+    if row != expected:
         raise ValueError("stale or unauthorized task")
+    from self_promotion import resolve_parent, promote
+    scope = [t["file"], t["test"]]
+    parent = resolve_parent(root, base, parent, scope)
     inv = read_files(root, parent, [t["file"]])
     test = read_files(root, catalog_commit, [t["test"]])
     inv.update(test)
@@ -247,8 +264,13 @@ def run_task(p, cfg, task_id, row, provider=provider_generate, runner=run_suite)
     suite = {"modules": [Path(t["test"]).stem], "expected": t["expected"]}
     baseline = runner(inv, suite)
     if baseline["status"] == "PASS":
-        commit = commit_change(root, parent, {}, task_id, additions) if additions else parent
-        return {"status": "PASS", "commit": commit, "baseline": baseline, "reason": "already satisfied"}
+        from self_verifier import verify_candidate
+        verification = verify_candidate(inv, suite, {}, [t["file"]], runner)
+        if verification["status"] != "PASS":
+            return {"status": "FAIL", "baseline": baseline, "verification": verification}
+        commit, parent = promote(root, base, parent, {}, task_id, additions, scope)
+        return {"status": "PASS", "commit": commit, "baseline": baseline,
+                "verification": verification, "reason": "already satisfied"}
     fails = baseline.get("failed_tests", [])
     if (baseline.get("exit_code") != 1 or baseline.get("executed") != t["expected"]
             or baseline.get("error_tests") or len(fails) != 1
@@ -284,9 +306,15 @@ def run_task(p, cfg, task_id, row, provider=provider_generate, runner=run_suite)
                     "extra": extra, "reason": "WAL regression failed"}
         if not git(root, "ls-tree", parent, "--", extra_name).stdout:
             additions[extra_name] = extra_source
-    commit = commit_change(root, parent, changes, task_id, additions)
+    from self_verifier import verify_candidate
+    verification = verify_candidate(inv, suite, changes, [t["file"]], runner)
+    if verification["status"] != "PASS":
+        return {"status": "FAIL", "baseline": baseline, "candidate": candidate,
+                "verification": verification}
+    commit, parent = promote(root, base, parent, changes, task_id, additions, scope)
     result = {"status": "PASS", "commit": commit, "parent": parent,
-              "baseline": baseline, "candidate": candidate, "delivery": "local-feature-ref"}
+              "baseline": baseline, "candidate": candidate, "verification": verification,
+              "delivery": "local-feature-ref"}
     if extra is not None:
         result["extra"] = extra
     return result
@@ -324,3 +352,4 @@ def publish_results(queue, p, cfg, published):
                 summary[stage] = {k: evidence[k] for k in fields if k in evidence}
         store.ensure_line("log", marker, marker + " " + json.dumps(summary, sort_keys=True))
         published.add(task_id)
+

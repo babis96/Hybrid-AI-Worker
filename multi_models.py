@@ -18,7 +18,8 @@ from pathlib import Path
 
 from github_read import NoRedirect
 from oauth_transport import private_read
-from shared_budget import reserve
+from shared_budget import reserve_in_transaction
+from cloudflare_policy import RATES as CF_RATES, required_units
 
 PROVIDERS = frozenset(("gemini", "groq", "openrouter", "nvidia", "cohere", "cloudflare", "ollama"))
 MODES = {"gemini": "free_tier", "groq": "free_tier", "openrouter": "zero_price",
@@ -30,7 +31,8 @@ URLS = {"groq": "https://api.groq.com/openai/v1/chat/completions",
 CF_PAID = frozenset(("@cf/moonshotai/kimi-k2.6", "@cf/moonshotai/kimi-k2.7-code",
                      "@cf/zai-org/glm-5.2", "@cf/zai-org/glm-5.3",
                      "@cf/zai-org/glm-5.3-flash", "@cf/deepseek-ai/deepseek-v4-flash-0731",
-                     "@cf/deepseek-ai/deepseek-v4.1-flash-1017", "@cf/deepseek-ai/deepseek-v4-pro-0813",
+                     "@cf/deepseek-ai/deepseek-v4.1-flash-1017", "@cf/deepseek-ai/deepseek-v4.1-flash-1214",
+                     "@cf/deepseek-ai/deepseek-v4-pro-0813",
                      "@cf/thinkingmachines/inkling-2-small"))
 LIMITS = ("requests_minute", "requests_day", "tokens_minute", "tokens_day", "units_day")
 MAX_AGE = 30 * 86400
@@ -44,7 +46,7 @@ def valid_model(provider, model):
     if provider == "openrouter":
         return model == "openrouter/free" or model.endswith(":free")
     if provider == "cloudflare":
-        return model.startswith("@cf/") and model not in CF_PAID
+        return model in CF_RATES and model not in CF_PAID
     if provider == "gemini":
         return bool(re.fullmatch(r"gemini-[A-Za-z0-9.-]+", model))
     if provider == "ollama":
@@ -101,6 +103,9 @@ def validate(raw, now=None):
             raise ValueError("request unit")
         if provider == "cloudflare" and limits["units_day"] > 10000:
             raise ValueError("Cloudflare free allocation")
+        if provider == "cloudflare" and m["units_per_call"] < required_units(
+                model, m["max_input_bytes"], m["max_output_tokens"]):
+            raise ValueError("Cloudflare unit reservation too small")
         group_key = (provider, m["group"])
         if group_key in groups and groups[group_key] != limits:
             raise ValueError("inconsistent group limits")
@@ -122,13 +127,35 @@ def read_registry(path):
         return data
 
 
+def review_cloudflare(raw):
+    """Keep legacy entries on disk, but never dispatch unreviewed or underfunded ones."""
+    if type(raw) is not dict or set(raw) != {"version", "models"} or type(raw["models"]) is not list:
+        raise ValueError("model registry shape")
+    accepted, quarantined = [], []
+    for m in raw["models"]:
+        reason = None
+        if type(m) is dict and m.get("provider") == "cloudflare":
+            if not valid_model("cloudflare", m.get("model")):
+                reason = "unreviewed model"
+            else:
+                minimum = required_units(m.get("model"), m.get("max_input_bytes"), m.get("max_output_tokens"))
+                if type(m.get("units_per_call")) is int and m["units_per_call"] < minimum:
+                    reason = "unit reservation too small"
+        if reason:
+            quarantined.append((m.get("model"), reason))
+        else:
+            accepted.append(m)
+    return dict(raw, models=accepted), quarantined
+
+
 def load(p, cfg, now=None):
     if cfg.get("free_only") is not True or cfg.get("billing_disabled_confirmed") is not True:
         return []
     path = p / "multi-models.json"
     if not path.exists():
         return []
-    models = validate(json.loads(read_registry(path)), now)
+    registry, _ = review_cloudflare(json.loads(read_registry(path)))
+    models = validate(registry, now)
     result = []
     for m in models:
         if m["provider"] == "ollama":
@@ -157,9 +184,11 @@ class Budget:
             db.execute("CREATE TABLE IF NOT EXISTS model_health (provider TEXT NOT NULL, model TEXT NOT NULL, "
                        "ok INTEGER NOT NULL, failed INTEGER NOT NULL, until REAL NOT NULL, "
                        "PRIMARY KEY(provider,model))")
+            db.execute("CREATE TABLE IF NOT EXISTS model_events (ticket TEXT PRIMARY KEY, provider TEXT NOT NULL, "
+                       "model TEXT NOT NULL, status TEXT NOT NULL, elapsed_ms INTEGER NOT NULL, ts REAL NOT NULL)")
             db.commit()
 
-    def reserve(self, model, identity, tokens, now=None):
+    def reserve(self, model, identity, tokens, now=None, *, shared=False):
         now = time.time() if now is None else now
         if not isinstance(identity, str) or not identity or len(identity) > 256 or type(tokens) is not int or tokens < 1:
             return False
@@ -188,6 +217,9 @@ class Budget:
                     or minute[1] + tokens > limits["tokens_minute"] or day[1] + tokens > limits["tokens_day"]
                     or day[2] + model["units_per_call"] > limits["units_day"]):
                 return False
+            if shared and not reserve_in_transaction(db, identity, token_bound=tokens):
+                db.rollback()
+                return False
             db.execute("INSERT INTO reservations VALUES (?,?,?,?,?,?,?)",
                        (identity, provider, group, model["model"], now, tokens, model["units_per_call"]))
             db.commit()
@@ -205,6 +237,20 @@ class Budget:
                        "ok=ok+excluded.ok,failed=failed+excluded.failed,until=MAX(until,excluded.until)",
                        (model["provider"], model["model"], int(ok), int(not ok), time.time() + delay))
             db.commit()
+
+    def record(self, model, identity, status, elapsed_ms):
+        if status not in ("pass", "invalid", "http_auth", "http_rate", "http_error", "network", "error"):
+            raise ValueError("event status")
+        ticket = hashlib.sha256(identity.encode()).hexdigest()
+        with closing(sqlite3.connect(self.path, timeout=10)) as db:
+            db.execute("INSERT OR IGNORE INTO model_events VALUES (?,?,?,?,?,?)",
+                       (ticket, model["provider"], model["model"], status, max(0, int(elapsed_ms)), time.time()))
+            db.commit()
+
+    def scores(self):
+        with closing(sqlite3.connect(self.path, timeout=10)) as db:
+            return {(p, m): (ok, failed) for p, m, ok, failed in
+                    db.execute("SELECT provider,model,ok,failed FROM model_health")}
 
 
 def request_json(url, key, body=None, opener=None):
@@ -317,14 +363,19 @@ def valid_patch(raw, payload):
 
 
 def generate(p, cfg, identity, payload):
+    from unified_budget import open_budget
     models = load(p, cfg)
     if not models:
         raise RuntimeError("no verified free provider")
-    budget = Budget(p / "multi-model-quota.db")
+    budget = open_budget(p)
     attempt = cfg.get("_self_attempt", 0)
-    # Stable rotation spreads independent tasks across available models.
-    models.sort(key=lambda m: hashlib.sha256((identity + "::" + str(attempt) + "::" +
-                m["provider"] + "::" + m["model"]).encode()).digest())
+    scores = budget.scores()
+    def rank(m):
+        ok, failed = scores.get((m["provider"], m["model"]), (0, 0))
+        tie = hashlib.sha256((identity + "::" + str(attempt) + "::" +
+                             m["provider"] + "::" + m["model"]).encode()).digest()
+        return (failed / (ok + failed + 2), tie)
+    models.sort(key=rank)
     # Try different upstreams before spending a second request on one provider.
     first, rest, seen = [], [], set()
     for m in models:
@@ -346,23 +397,35 @@ def generate(p, cfg, identity, payload):
             raise ValueError("token reservation bound")
         ticket = identity + "::" + str(attempt) + "::" + hashlib.sha256(
             (m["provider"] + "::" + m["model"]).encode()).hexdigest()[:20]
-        if not budget.reserve(m, ticket, token_bound):
+        if not budget.reserve(m, ticket, token_bound, shared=True):
             continue
-        if not reserve(p / "ledger.db", ticket, token_bound=token_bound):
-            break
         attempts += 1
+        started = time.monotonic()
+        status = "error"
         try:
             raw = invoke(m, key, payload)
             if not isinstance(raw, str) or not valid_patch(raw, payload):
+                status = "invalid"
                 budget.outcome(m, False, 60)
                 continue
+            status = "pass"
             budget.outcome(m, True)
             return raw
         except urllib.error.HTTPError as e:
             budget.outcome(m, False)
-            budget.cool(m["provider"], 86400 if e.code in (400, 401, 402, 403, 404) else 60)
+            status = "http_auth" if e.code in (401, 402, 403) else "http_rate" if e.code == 429 else "http_error"
+            delay = 86400 if e.code in (400, 401, 402, 403, 404) else 60
+            if e.code == 429 and e.headers:
+                try:
+                    delay = max(60, min(86400, int(e.headers.get("Retry-After", "60"))))
+                except (TypeError, ValueError):
+                    pass
+            budget.cool(m["provider"], delay)
         except (urllib.error.URLError, TimeoutError, ValueError, KeyError, TypeError):
+            status = "network"
             budget.outcome(m, False, 60)
+        finally:
+            budget.record(m, ticket, status, (time.monotonic() - started) * 1000)
     raise RuntimeError("free provider capacity exhausted")
 
 
@@ -376,7 +439,8 @@ def publish_health(p, cfg, published):
     models = load(p, cfg)
     summary = {name: {"eligible": sum(m["provider"] == name for m in models), "ok": 0, "failed": 0}
                for name in sorted(PROVIDERS)}
-    dbpath = p / "multi-model-quota.db"
+    from unified_budget import health_path
+    dbpath = health_path(p)
     if dbpath.exists():
         with closing(sqlite3.connect(dbpath.resolve().as_uri() + "?mode=ro", uri=True)) as db:
             for name, ok, failed in db.execute(
@@ -397,10 +461,17 @@ if __name__ == "__main__":
     cfg = json.loads(private_read(p / "service-config.json"))
     models = load(p, cfg)
     print("Eligible models:", len(models))
+    registry = p / "multi-models.json"
+    if registry.exists():
+        _, quarantined = review_cloudflare(json.loads(read_registry(registry)))
+        for model, reason in quarantined:
+            print("Quarantined cloudflare:", model, reason)
     for provider in sorted(PROVIDERS):
         print(provider, sum(m["provider"] == provider for m in models))
-    dbpath = p / "multi-model-quota.db"
+    from unified_budget import health_path
+    dbpath = health_path(p)
     if dbpath.exists():
         with closing(sqlite3.connect(dbpath.resolve().as_uri() + "?mode=ro", uri=True)) as db:
             for row in db.execute("SELECT provider,model,ok,failed FROM model_health ORDER BY provider,model"):
                 print("provider/model:", row[0], row[1], "ok:", row[2], "failed:", row[3])
+

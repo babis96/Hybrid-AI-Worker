@@ -9,8 +9,8 @@ import urllib.parse
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
-from multi_models import (PROVIDERS, MODES, LIMITS, CF_PAID, valid_model, validate,
-                          request_json, read_registry, local_json, local_digest)
+from multi_models import (PROVIDERS, MODES, LIMITS, valid_model, validate,
+                          request_json, read_registry, review_cloudflare, local_json, local_digest)
 from oauth_transport import private_dir, private_read, private_write
 
 ORDER = ("gemini", "groq", "openrouter", "nvidia", "cohere", "cloudflare", "ollama")
@@ -151,7 +151,7 @@ def enroll(p, provider):
     units = number("maximum units per request", limits["units_day"]) if provider == "cloudflare" else 1
     registry_path = p / "multi-models.json"
     registry = json.loads(read_registry(registry_path)) if registry_path.exists() else {"version": 1, "models": []}
-    validate(registry)
+    validate(review_cloudflare(registry)[0])
     now = int(time.time())
     rows = []
     for i in indexes:
@@ -166,7 +166,8 @@ def enroll(p, provider):
         rows.append(row)
     combined = [m for m in registry["models"] if m["provider"] != provider] + rows
     result = {"version": 1, "models": combined}
-    validate(result, now)
+    validate({"version": 1, "models": rows}, now)
+    validate(review_cloudflare(result)[0], now)
     # Write credential before registry so a crash cannot enable a missing key.
     if provider != "ollama" and not key_path.exists():
         private_write(key_path, key)
@@ -206,3 +207,4 @@ if __name__ == "__main__":
     except (EOFError, KeyboardInterrupt):
         print("\nConfiguration cancelled.")
         sys.exit(1)
+

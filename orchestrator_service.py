@@ -20,8 +20,11 @@ def main():
     if cfg.get('free_only') is not True or cfg.get('billing_disabled_confirmed') is not True: raise ValueError('explicit free tier approval required')
     if cfg.get('self_development_enabled') is True:
         from self_queue import SelfQueue
-        q=SelfQueue(p/'service-backlog.db')
+        from self_promotion import parallelism
+        self_slots=parallelism(cfg.get('self_parallelism',1))
+        q=SelfQueue(p/'service-backlog.db', self_parallelism=self_slots)
     else:
+        self_slots=1
         q=ParallelBacklog(p/'service-backlog.db')
     def approved(id,row):
         task=row['task']; approval=row['approval']
@@ -180,5 +183,6 @@ def main():
     admit()
     stop=threading.Event()
     for sig in (signal.SIGTERM,signal.SIGINT): signal.signal(sig,lambda *_:stop.set())
-    Orchestrator(q,{'free-api':api,'scheduled':scheduled},p/'service.lock',recover_result=recover).serve(stop,admit=admit)
+    Orchestrator(q,{'free-api':api,'scheduled':scheduled},p/'service.lock',
+                 recover_result=recover,lane_limits={'free-api':self_slots}).serve(stop,admit=admit)
 if __name__=='__main__':main()

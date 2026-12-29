@@ -4,10 +4,12 @@ import secrets
 import time
 from contextlib import closing
 from parallel_backlog import ParallelBacklog, LANES
+from self_promotion import parallelism
 
 
 class SelfQueue(ParallelBacklog):
-    def __init__(self, path):
+    def __init__(self, path, self_parallelism=1):
+        self.self_parallelism = parallelism(self_parallelism)
         super().__init__(path)
         with closing(self.connect()) as c:
             c.execute("CREATE TABLE IF NOT EXISTS self_backoff "
@@ -56,9 +58,15 @@ class SelfQueue(ParallelBacklog):
             raise ValueError("lane")
         with closing(self.connect()) as c:
             c.execute("BEGIN IMMEDIATE")
-            active = [json.loads(r[0]) for r in c.execute(
-                "SELECT payload FROM backlog WHERE state IN ('RUNNING','INTERRUPTED')")]
-            if any(a.get("lane") == lane for a in active):
+            entries = c.execute(
+                "SELECT state,payload FROM backlog WHERE state IN ('RUNNING','INTERRUPTED')").fetchall()
+            active = [json.loads(r[1]) for r in entries]
+            if any(state == "INTERRUPTED" and json.loads(raw).get("lane") == lane
+                   for state, raw in entries):
+                return None
+            in_lane = [a for a in active if a.get("lane") == lane]
+            limit = self.self_parallelism if lane == "free-api" else 1
+            if len(in_lane) >= limit:
                 return None
             rows = c.execute("SELECT b.id,b.payload,b.deps FROM backlog b "
                              "LEFT JOIN self_backoff s ON b.id=s.id "
@@ -68,8 +76,13 @@ class SelfQueue(ParallelBacklog):
                 payload = json.loads(raw)
                 if payload.get("lane") != lane:
                     continue
+                # Extra slots are exclusively for independent self-development tasks.
+                if in_lane and (not payload.get("self_task") or
+                                any(not a.get("self_task") for a in in_lane)):
+                    continue
                 if any(a.get("repository") == payload["repository"] and
-                       set(a.get("files", [])) & set(payload["files"]) for a in active):
+                       {f.casefold() for f in a.get("files", [])} &
+                       {f.casefold() for f in payload["files"]} for a in active):
                     continue
                 if not all(c.execute("SELECT state FROM backlog WHERE id=?", (d,)).fetchone()
                            == ("PASS",) for d in json.loads(deps)):
@@ -80,3 +93,4 @@ class SelfQueue(ParallelBacklog):
                 return task_id, payload, token
             c.commit()
             return None
+

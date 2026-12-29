@@ -9,12 +9,18 @@ from concurrent.futures import ThreadPoolExecutor
 from parallel_backlog import ParallelBacklog,LANES
 
 class Orchestrator:
-    def __init__(self,queue,handlers,lock_path,recover_result=None):
-        if not set(handlers)<=set(LANES): raise ValueError('unknown lane')
+    def __init__(self,queue,handlers,lock_path,recover_result=None,lane_limits=None):
+        if not handlers or not set(handlers)<=set(LANES): raise ValueError('unknown lane')
+        limits = dict(lane_limits or {})
+        if not set(limits)<=set(handlers): raise ValueError('unknown lane limit')
+        for lane, value in limits.items():
+            if type(value) is not int or value not in ((1,2) if lane=='free-api' else (1,)):
+                raise ValueError('invalid lane limit')
         self.queue=queue
         self.handlers=handlers
         self.lock_path=lock_path
         self.recover_result=recover_result
+        self.lane_limits={lane:limits.get(lane,1) for lane in handlers}
     def recover(self):
         # Unknown external side effects must never be replayed automatically.
         for id in self.queue.interrupted():
@@ -52,8 +58,9 @@ class Orchestrator:
                 while not stop.is_set():
                     self.tick(lane)
                     stop.wait(interval)
-            with ThreadPoolExecutor(max_workers=2) as pool:
-                futures=[pool.submit(loop,lane) for lane in self.handlers]
+            with ThreadPoolExecutor(max_workers=sum(self.lane_limits.values())) as pool:
+                futures=[pool.submit(loop,lane) for lane in self.handlers
+                         for _ in range(self.lane_limits[lane])]
                 try:
                     while not stop.wait(1):
                         if admit is not None: admit()
