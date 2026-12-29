@@ -19,9 +19,13 @@ def main():
     config = Path.home() / ".config/hybrid-worker"
     out = {"service": {}, "configuration": {}, "tasks": [], "sandbox": "unknown"}
     p = run(["systemctl", "--user", "show", "hybrid-worker.service",
-             "--property=ActiveState,SubState,MainPID"])
+             "--property=ActiveState,SubState,MainPID,ExecStart,DropInPaths"])
+    unit_command = ""
     if p and p.returncode == 0:
-        out["service"] = dict(line.split("=", 1) for line in p.stdout.splitlines() if "=" in line)
+        props = dict(line.split("=", 1) for line in p.stdout.splitlines() if "=" in line)
+        out["service"] = {k: props[k] for k in ("ActiveState", "SubState", "MainPID") if k in props}
+        unit_command = props.get("ExecStart", "")
+        out["service"]["has_dropin"] = bool(props.get("DropInPaths"))
     try:
         cfg = json.loads((config / "service-config.json").read_text())
         out["configuration"] = {k: cfg.get(k) is True for k in
@@ -31,6 +35,21 @@ def main():
         out["configuration"]["pinned_build"] = base if re.fullmatch(r"[a-f0-9]{40}", str(base)) else "missing"
         root = cfg.get("self_development_root")
         if root:
+            expected = Path(root).resolve() / "orchestrator_service.py"
+            out["service"]["unit_points_to_pinned_worker"] = str(expected) in unit_command
+            pid = out["service"].get("MainPID", "")
+            if pid.isdigit() and int(pid) > 0:
+                try:
+                    proc = Path("/proc") / pid
+                    argv = (proc / "cmdline").read_bytes().split(b"\0")
+                    cwd = (proc / "cwd").resolve(strict=True)
+                    args = [v.decode("utf-8", "replace") for v in argv if v]
+                    out["service"]["process_uses_pinned_worker"] = any(
+                        (Path(a) if Path(a).is_absolute() else cwd / a).resolve() == expected
+                        for a in args if a.endswith("orchestrator_service.py"))
+                    out["service"]["working_directory_matches"] = cwd == expected.parent
+                except OSError:
+                    out["service"]["process_identity_unavailable"] = True
             p = run(["git", "-C", root, "rev-parse", "--verify", "refs/heads/implementation/hw-self-development"])
             head = p.stdout.strip() if p and p.returncode == 0 else ""
             out["local_feature_commit"] = head if re.fullmatch(r"[a-f0-9]{40}", head) else "not_created"
@@ -39,6 +58,9 @@ def main():
     try:
         db = sqlite3.connect((config / "service-backlog.db").resolve().as_uri() + "?mode=ro", uri=True, timeout=5)
         try:
+            out["queue_tables"] = {name: bool(db.execute(
+                "SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (name,)).fetchone())
+                for name in ("backlog", "self_backoff")}
             for task_id, state, raw in db.execute(
                     "SELECT id,state,result FROM backlog WHERE id LIKE 'HW-SD-%' ORDER BY id LIMIT 100"):
                 if not re.fullmatch(r"HW-SD-[0-9]{3,6}", task_id):
@@ -80,6 +102,8 @@ def main():
              "--no-pager", "-o", "cat", "-n", "200"])
     if p:
         out["recent_worker_errors"] = re.findall(r"Self-development paused: ([A-Za-z_]+)", p.stdout)[-8:]
+        out["recent_exception_types"] = re.findall(
+            r"^([A-Za-z_][A-Za-z_0-9]*(?:Error|Exception)):", p.stdout, re.M)[-8:]
         out["catalog_refresh_unavailable"] = "Self-development catalog refresh unavailable" in p.stdout
     print(json.dumps(out, indent=2, sort_keys=True))
 
