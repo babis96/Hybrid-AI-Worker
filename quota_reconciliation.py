@@ -28,7 +28,7 @@ def reconcile(p, models, now=None):
     if legacy.exists():
         with closing(readonly(legacy)) as src:
             if src.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='free_reservations'").fetchone():
-                free = src.execute("SELECT provider,identity,units,created FROM free_reservations WHERE created>?",
+                free = src.execute("SELECT provider,identity,units,created FROM free_reservations WHERE created>? OR created IS NULL",
                                    (now - 86400,)).fetchall()
     with closing(sqlite3.connect(p / "ledger.db", timeout=30, isolation_level=None)) as db:
         db.execute("BEGIN IMMEDIATE")
@@ -42,51 +42,80 @@ def reconcile(p, models, now=None):
                        "provider TEXT NOT NULL, account_group TEXT NOT NULL, model TEXT NOT NULL, "
                        "created REAL NOT NULL, tokens INTEGER NOT NULL, units INTEGER NOT NULL)")
 
-            def shared(identity, ts, tokens):
+            def timestamp(ts):
+                if type(ts) not in (int, float) or not 0 < ts <= now + 60:
+                    raise ValueError("Invalid historical timestamp")
+                if ts > now and day(ts) != day(now):
+                    raise ValueError("Historical timestamp crosses the current UTC day")
+                return ts
+
+            def identity_check(identity):
                 if not isinstance(identity, str) or not 1 <= len(identity) <= 256:
                     raise ValueError("Invalid historical identity")
-                if not isinstance(ts, (int, float)) or not 0 < ts <= now + 60:
-                    raise ValueError("Invalid historical timestamp")
-                tokens = tokens if type(tokens) is int and 0 < tokens <= 250000 else 250000
-                db.execute("INSERT OR IGNORE INTO ai22 VALUES (?,?)", (identity, day(ts)))
+
+            def token_bound(tokens):
+                return tokens if type(tokens) is int and 0 < tokens <= 250000 else 250000
+
+            def shared(identity, ts, tokens):
+                identity_check(identity)
+                ts = timestamp(ts)
+                tokens = token_bound(tokens)
+                stamp_day = day(ts)
+                prior_day = db.execute("SELECT day FROM ai22 WHERE identity=?", (identity,)).fetchone()
+                if prior_day and prior_day != (stamp_day,):
+                    raise ValueError("Historical day conflicts with timestamp")
+                prior_rate = db.execute("SELECT ts,tokens FROM api_rate WHERE identity=?", (identity,)).fetchone()
+                if prior_rate:
+                    old_ts = timestamp(prior_rate[0])
+                    if day(old_ts) != stamp_day:
+                        raise ValueError("Historical rate timestamp conflicts")
+                    ts = max(ts, old_ts)
+                    tokens = max(tokens, token_bound(prior_rate[1]))
+                db.execute("INSERT OR IGNORE INTO ai22 VALUES (?,?)", (identity, stamp_day))
                 db.execute("INSERT INTO api_rate VALUES (?,?,?) ON CONFLICT(identity) DO UPDATE SET "
-                           "ts=MAX(ts,excluded.ts),tokens=MAX(tokens,excluded.tokens)",
-                           (identity, ts, tokens))
+                           "ts=excluded.ts,tokens=excluded.tokens", (identity, ts, tokens))
 
             def attributed(provider, identity, ts, tokens, units, shared_count=True):
+                identity_check(identity)
+                ts = timestamp(ts)
+                if type(units) is not int or units < 1:
+                    raise ValueError("Invalid historical units")
                 choices = groups.get(provider, [])
                 names = {m["group"] for m in choices}
                 if len(names) != 1:
                     raise ValueError("Legacy provider account cannot be attributed safely")
-                tokens = tokens if type(tokens) is int and 0 < tokens <= 250000 else 250000
+                tokens = token_bound(tokens)
                 group = next(iter(names))
+                units = max([units] + [m["units_per_call"] for m in choices])
                 db.execute("INSERT OR IGNORE INTO account_groups VALUES (?,?)", (provider, group))
                 if db.execute("SELECT account_group FROM account_groups WHERE provider=?", (provider,)).fetchone() != (group,):
                     raise ValueError("Historical account group changed")
-                prior = db.execute("SELECT provider,account_group,created,tokens,units FROM reservations WHERE identity=?",
+                prior = db.execute("SELECT provider,account_group,created FROM reservations WHERE identity=?",
                                    (identity,)).fetchone()
                 if prior:
-                    if prior[:2] != (provider, group):
+                    if prior[:2] != (provider, group) or prior[2] != ts:
                         raise ValueError("Historical reservation conflict")
-                    if not isinstance(ts, (int, float)) or not 0 < ts <= now + 60:
-                        raise ValueError("Invalid historical timestamp")
-                    db.execute("UPDATE reservations SET created=MAX(created,?),tokens=MAX(tokens,?),units=MAX(units,?) "
-                               "WHERE identity=?", (ts, tokens,
-                                                   units if type(units) is int and units > 0 else 1, identity))
-                    if shared_count:
-                        shared(identity, ts, tokens)
-                    return
-                units = max([units if type(units) is int and units > 0 else 1] +
-                            [m["units_per_call"] for m in choices])
-                db.execute("INSERT INTO reservations VALUES (?,?,?,?,?,?,?)",
-                           (identity, provider, group, "legacy-unattributed-model", ts, tokens, units))
+                    db.execute("UPDATE reservations SET tokens=MAX(tokens,?),units=MAX(units,?) "
+                               "WHERE identity=?", (tokens, units, identity))
+                else:
+                    db.execute("INSERT INTO reservations VALUES (?,?,?,?,?,?,?)",
+                               (identity, provider, group, "legacy-unattributed-model", ts, tokens, units))
                 if shared_count:
                     shared(identity, ts, tokens)
 
             # Older multi-model runtimes reserved the provider and shared limits separately.
-            rows = db.execute("SELECT identity,created,tokens,provider,account_group,model FROM reservations WHERE created>?",
-                              (now - 86400,)).fetchall()
-            for identity, ts, tokens, provider, group, model in rows:
+            # A reused identity may point to an older provider reservation.
+            # Inspect it if either shared ledger still considers it recent.
+            rows = db.execute(
+                "SELECT identity,created,tokens,provider,account_group,model,units FROM reservations "
+                "WHERE created>? OR identity IN (SELECT identity FROM ai22 WHERE day>=date(?, 'unixepoch','-1 day')) "
+                "OR identity IN (SELECT identity FROM api_rate WHERE ts>?)",
+                (now - 86400, now, now - 86400)).fetchall()
+            for identity, ts, tokens, provider, group, model, units in rows:
+                identity_check(identity)
+                timestamp(ts)
+                if type(tokens) is not int or not 0 < tokens <= 250000 or type(units) is not int or units < 1:
+                    raise ValueError("Invalid historical reservation counters")
                 configured = {m["group"] for m in groups.get(provider, [])}
                 if configured and configured != {group}:
                     raise ValueError("Historical account group changed")
@@ -104,15 +133,21 @@ def reconcile(p, models, now=None):
                     rate = db.execute("SELECT tokens FROM api_rate WHERE identity=?", (identity,)).fetchone()
                     attributed(provider, identity, ts, rate[0] if rate else 250000, units)
                 pending = db.execute(
-                    "SELECT a.identity,r.ts,r.tokens FROM ai22 a "
+                    "SELECT a.identity,a.day,r.ts,r.tokens FROM ai22 a "
                     "LEFT JOIN reservations p ON p.identity=a.identity "
                     "LEFT JOIN api_rate r ON r.identity=a.identity "
                     "WHERE p.identity IS NULL AND a.day>=date(?, 'unixepoch','-1 day')",
                     (now,)).fetchall()
-                for identity, ts, tokens in pending:
+                for identity, recorded_day, ts, tokens in pending:
+                    identity_check(identity)
                     match = LEGACY_TICKET.fullmatch(identity)
-                    # A missing timestamp is conservatively retained for another 24 hours.
-                    ts = ts if ts is not None else now
+                    # With no timestamp, count the request on the current day and
+                    # for another 24 hours. Never move an invalid day silently.
+                    if ts is None:
+                        if recorded_day not in (day(now - 86400), day(now)):
+                            raise ValueError("Invalid historical day")
+                        ts = now
+                        db.execute("UPDATE ai22 SET day=? WHERE identity=?", (day(now), identity))
                     if match:
                         attributed(match.group(1), identity, ts, tokens, 1)
                     else:
