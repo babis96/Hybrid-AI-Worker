@@ -51,5 +51,27 @@
     "depends": [
       "HW-SD-004"
     ]
+  },
+  {
+    "id": "HW-SD-006",
+    "objective": "In reserve_rate reject non-string, empty and over-256-character identities with ValueError before modifying the database. Preserve valid identities, quota checks and duplicate refusal.",
+    "file": "shared_budget.py",
+    "test": "test_self_rate_identity.py",
+    "expected": 3,
+    "failure": "test_invalid_identity_rejected",
+    "depends": [
+      "HW-SD-005"
+    ]
+  },
+  {
+    "id": "HW-SD-007",
+    "objective": "In task_policy.validate_patch reject malformed operations and non-string paths with ValueError before looking up sources. Preserve valid operations, scope, hash and replacement checks.",
+    "file": "task_policy.py",
+    "test": "test_self_patch_shape.py",
+    "expected": 3,
+    "failure": "test_invalid_operation_rejected",
+    "depends": [
+      "HW-SD-005"
+    ]
   }
 ]
