@@ -32,10 +32,11 @@ class WalRegressionTests(unittest.TestCase):
     def test_concurrent_writers_and_integrity(self):
         def add(i):
             self.queue.add("task-" + str(i), {"i": i})
-        with ThreadPoolExecutor(max_workers=8) as pool:
-            list(pool.map(add, range(40)))
+        # Keep SQLite WAL growth below the sandbox's 256 KiB file limit.
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            list(pool.map(add, range(16)))
         with closing(self.queue.connect()) as c:
-            self.assertEqual(c.execute("SELECT COUNT(*) FROM backlog").fetchone()[0], 40)
+            self.assertEqual(c.execute("SELECT COUNT(*) FROM backlog").fetchone()[0], 16)
             self.assertEqual(c.execute("PRAGMA integrity_check").fetchone()[0], "ok")
 
     def test_reopen_preserves_task_state(self):

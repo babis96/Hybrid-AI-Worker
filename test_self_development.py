@@ -4,6 +4,8 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import sys
+from types import SimpleNamespace
 from contextlib import closing
 from pathlib import Path
 from unittest.mock import patch
@@ -107,12 +109,29 @@ class SelfDevelopmentTests(unittest.TestCase):
             task, row, _ = self.queue.claim_lane("free-api")
         def no_model(*args):
             self.fail("deterministic repair must not call a model")
-        result = sd.run_task(self.root, dict(self.cfg, _self_repair=1), task, row,
+        result = sd.run_task(self.root, dict(self.cfg, _self_repair=2), task, row,
                              no_model, self.fixture_runner)
         self.assertEqual(result["status"], "PASS")
         self.assertEqual(result["extra"]["executed"], 4)
         self.assertIn(b"PRAGMA journal_mode=WAL", sd.read_files(
             self.root, result["commit"], ["backlog.py"])["backlog.py"])
+
+    def test_log_keeps_old_markers_compatible_and_separates_repair(self):
+        first = {"status": "PASS", "commit": "a" * 40,
+                 "candidate": {"status": "PASS", "executed": 2, "failed_tests": [], "error_tests": []}}
+        repaired = {"status": "PASS", "commit": "b" * 40, "repair_attempt": 2,
+                    "extra": {"status": "PASS", "executed": 4, "failed_tests": [], "error_tests": []}}
+        lines = {"HW_SELF_RESULT:HW-SD-001": "HW_SELF_RESULT:HW-SD-001 " + json.dumps(
+            {"status": "PASS", "commit": "a" * 40, "candidate": {"status": "PASS", "executed": 2}},
+            sort_keys=True)}
+        def ensure(channel, marker, line):
+            self.assertEqual(lines.setdefault(marker, line), line)
+        store = SimpleNamespace(ensure_line=ensure)
+        queue = SimpleNamespace(completed=lambda: [("HW-SD-001", first), ("HW-SD-002", repaired)],
+                                self_waiting=lambda: [])
+        with patch.dict(sys.modules, {"scheduled_doc": SimpleNamespace(connect=lambda p: store)}):
+            sd.publish_results(queue, self.root, {"self_log_enabled": True}, set())
+        self.assertIn("HW_SELF_RESULT:HW-SD-002:REPAIR2", lines)
 
     def test_skipped_or_expected_failure_never_passes(self):
         for suffix in (b"OK (skipped=1)\n", b"OK (expected failures=1)\n"):

@@ -254,7 +254,7 @@ def run_task(p, cfg, task_id, row, provider=provider_generate, runner=run_suite)
             or baseline.get("error_tests") or len(fails) != 1
             or fails[0] != t["failure"]):
         raise ValueError("expected baseline failure not demonstrated")
-    if cfg.get("_self_repair") == 1 and task_id == "HW-SD-002" and t["file"] == "backlog.py":
+    if cfg.get("_self_repair") in (1, 2) and task_id == "HW-SD-002" and t["file"] == "backlog.py":
         source = inv["backlog.py"].decode()
         anchor = '        with closing(self.connect()) as c:\n            c.execute("CREATE TABLE IF NOT EXISTS backlog'
         if source.count(anchor) != 1 or "PRAGMA journal_mode=WAL" in source:
@@ -274,7 +274,7 @@ def run_task(p, cfg, task_id, row, provider=provider_generate, runner=run_suite)
     if candidate["status"] != "PASS":
         return {"status": "FAIL", "baseline": baseline, "candidate": candidate}
     extra = None
-    if cfg.get("_self_repair") == 1 and task_id == "HW-SD-002":
+    if cfg.get("_self_repair") in (1, 2) and task_id == "HW-SD-002":
         extra_name = "test_self_wal_extra.py"
         extra_source = Path(__file__).with_name("wal_regression_contract.py").read_bytes()
         extra_inv = dict(inv, **{extra_name: extra_source})
@@ -318,8 +318,9 @@ def publish_results(queue, p, cfg, published):
         for stage in ("baseline", "candidate", "extra"):
             evidence = r.get(stage)
             if isinstance(evidence, dict):
-                summary[stage] = {k: evidence[k] for k in
-                                  ("status", "executed", "exit_code", "output_sha256", "evidence_trust")
-                                  if k in evidence}
+                fields = ("status", "executed", "exit_code", "output_sha256", "evidence_trust")
+                if r.get("repair_attempt") == 2:
+                    fields += ("failed_tests", "error_tests")
+                summary[stage] = {k: evidence[k] for k in fields if k in evidence}
         store.ensure_line("log", marker, marker + " " + json.dumps(summary, sort_keys=True))
         published.add(task_id)
