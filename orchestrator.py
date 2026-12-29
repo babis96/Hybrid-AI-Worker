@@ -10,7 +10,7 @@ from parallel_backlog import ParallelBacklog,LANES
 
 class Orchestrator:
     def __init__(self,queue,handlers,lock_path,recover_result=None,lane_limits=None):
-        if not handlers or not set(handlers)<=set(LANES): raise ValueError('unknown lane')
+        if not set(handlers)<=set(LANES): raise ValueError('unknown lane')
         limits = dict(lane_limits or {})
         if not set(limits)<=set(handlers): raise ValueError('unknown lane limit')
         for lane, value in limits.items():
@@ -47,6 +47,7 @@ class Orchestrator:
             return False
         return True
     def serve(self,stop,interval=10,admit=None):
+        if not self.handlers: raise ValueError('no handlers')
         if interval<1: raise ValueError('interval')
         with open(self.lock_path,'a') as lock:
             if fcntl is not None:

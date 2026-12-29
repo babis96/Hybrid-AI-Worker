@@ -13,11 +13,12 @@ from multi_models import (PROVIDERS, MODES, LIMITS, valid_model, validate,
                           request_json, read_registry, review_cloudflare, local_json, local_digest)
 from oauth_transport import private_dir, private_read, private_write
 
-ORDER = ("gemini", "groq", "openrouter", "nvidia", "cohere", "cloudflare", "ollama")
+ORDER = ("gemini", "groq", "openrouter", "nvidia", "cohere", "cloudflare", "ollama", "kilo")
 CATALOG = {
     "gemini": "https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000",
     "groq": "https://api.groq.com/openai/v1/models",
     "openrouter": "https://openrouter.ai/api/v1/models",
+    "kilo": "https://ai-gateway.kilo.ai/api/v1/models",
     "nvidia": "https://integrate.api.nvidia.com/v1/models",
     "cohere": "https://api.cohere.com/v1/models",
 }
@@ -95,6 +96,11 @@ def discover(provider, key, account=None, fetch=request_json):
                     if not (zero_price(price.get("prompt")) and zero_price(price.get("completion"))
                             and zero_price(price.get("request", 0)) and "text" in modality):
                         continue
+                if provider == "kilo":
+                    price = row.get("pricing") or {}
+                    if not (zero_price(price.get("prompt")) and zero_price(price.get("completion"))
+                            and zero_price(price.get("request", 0))):
+                        continue
                 if provider == "groq" and row.get("active") is False:
                     continue
                 found.add(model)
@@ -140,6 +146,11 @@ def enroll(p, provider):
     print("Verify selected models and account in the provider dashboard. No paid plan, billing or overage may be enabled.")
     print("Cohere trial is not eligible for continuous production. Verify free production rights.")
     print("NVIDIA credits may expire. Cloudflare units require a verified upper bound.")
+    if provider == "kilo":
+        print("Confirm no BYOK keys, paid balance or organization guardrails can incur charges.")
+        if input("Type NO-BYOK to confirm these account conditions: ").strip() != "NO-BYOK":
+            print("Nothing changed.")
+            return
     if input("Type FREE to confirm all selected models are zero-cost on this account: ").strip() != "FREE":
         print("Nothing changed.")
         return
@@ -159,6 +170,8 @@ def enroll(p, provider):
                    mode=MODES[provider], verified_at=now, expires_at=now + 30 * 86400,
                    zero_cost_confirmed=True, enabled=True, limits=limits,
                    max_output_tokens=maxout, max_input_bytes=maxinput, units_per_call=units)
+        if provider == "kilo":
+            row["kilo_no_paid_routes_confirmed"] = True
         if account:
             row["account_id"] = account
         if provider == "ollama":

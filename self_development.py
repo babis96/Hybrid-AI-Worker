@@ -316,6 +316,8 @@ def run_task(p, cfg, task_id, row, provider=provider_generate, runner=run_suite)
             or baseline.get("error_tests") or len(fails) != 1
             or fails[0] != t["failure"]):
         raise ValueError("expected baseline failure not demonstrated")
+    candidate_attempts = []
+    routing = None
     if cfg.get("_self_repair") in (1, 2) and task_id == "HW-SD-002" and t["file"] == "backlog.py":
         source = inv["backlog.py"].decode()
         anchor = '        with closing(self.connect()) as c:\n            c.execute("CREATE TABLE IF NOT EXISTS backlog'
@@ -324,17 +326,49 @@ def run_task(p, cfg, task_id, row, provider=provider_generate, runner=run_suite)
         replacement = anchor.replace('            c.execute("CREATE TABLE', 
                                      '            c.execute("PRAGMA journal_mode=WAL")\n            c.execute("CREATE TABLE')
         changes = {"backlog.py": source.replace(anchor, replacement, 1).encode()}
+        candidate = runner(inv, suite, changes)
     else:
-        task = {"task_id": task_id, "nonce": "v1", "revision": 1, "objective": t["objective"],
-                "files": [t["file"]], "suite": "contract"}
-        policy = {"files": {t["file"]}, "suites": {"contract": suite}}
-        patch = generate(task, inv, policy, lambda payload: provider(p, cfg, task_id, payload),
-                         lambda _: True, approved_disclosure=True)
+        from model_routing import DispatchBudget, MAX_CANDIDATES, retryable_candidate, receipt_summary
         from task_policy import plan, validate_patch
-        changes = validate_patch(plan(task, inv, policy), patch, inv)
-    candidate = runner(inv, suite, changes)
+        routing = DispatchBudget()
+        local_cfg = dict(cfg, _dispatch_budget=routing)
+        for candidate_number in range(MAX_CANDIDATES):
+            before = routing.count
+            task = {"task_id": task_id, "nonce": "v1", "revision": 1, "objective": t["objective"],
+                    "files": [t["file"]], "suite": "contract"}
+            policy = {"files": {t["file"]}, "suites": {"contract": suite}}
+
+            def propose(payload):
+                if candidate_number:
+                    data = json.loads(payload)
+                    data["feedback"] = ("The previous candidate failed the approved contract. "
+                                        "Independently reconsider the implementation.")
+                    payload = json.dumps(data)
+                return provider(p, local_cfg, task_id, payload)
+
+            try:
+                patch = generate(task, inv, policy, propose, lambda _: True, approved_disclosure=True)
+            except RuntimeError as exc:
+                if candidate_attempts and str(exc) in ("free provider capacity exhausted", "no verified free provider"):
+                    break
+                raise
+            changes = validate_patch(plan(task, inv, policy), patch, inv)
+            candidate = runner(inv, suite, changes)
+            candidate_attempts.append(receipt_summary(candidate))
+            if candidate.get("status") == "PASS":
+                break
+            if not retryable_candidate(candidate, suite["expected"]):
+                break
+            if routing.pending is not None:
+                from multi_models import record_candidate_outcome
+                record_candidate_outcome(p, routing, False)
+            if routing.count == before:
+                break
     if candidate["status"] != "PASS":
-        return {"status": "FAIL", "baseline": baseline, "candidate": candidate}
+        result = {"status": "FAIL", "baseline": baseline, "candidate": candidate}
+        if len(candidate_attempts) > 1:
+            result["candidate_attempts"] = candidate_attempts
+        return result
     extra = None
     if cfg.get("_self_repair") in (1, 2) and task_id == "HW-SD-002":
         extra_name = "test_self_wal_extra.py"
@@ -349,14 +383,22 @@ def run_task(p, cfg, task_id, row, provider=provider_generate, runner=run_suite)
     from self_verifier import verify_candidate
     verification = verify_candidate(inv, suite, changes, [t["file"]], runner)
     if verification["status"] != "PASS":
-        return {"status": "FAIL", "baseline": baseline, "candidate": candidate,
-                "verification": verification}
+        result = {"status": "FAIL", "baseline": baseline, "candidate": candidate,
+                  "verification": verification}
+        if len(candidate_attempts) > 1:
+            result["candidate_attempts"] = candidate_attempts
+        return result
+    if routing is not None and routing.pending is not None:
+        from multi_models import record_candidate_outcome
+        record_candidate_outcome(p, routing, True)
     commit, parent = promote(root, base, parent, changes, task_id, additions, scope)
     result = {"status": "PASS", "commit": commit, "parent": parent,
               "baseline": baseline, "candidate": candidate, "verification": verification,
               "delivery": "local-feature-ref"}
     if extra is not None:
         result["extra"] = extra
+    if len(candidate_attempts) > 1:
+        result["candidate_attempts"] = candidate_attempts
     return result
 
 
@@ -390,6 +432,10 @@ def publish_results(queue, p, cfg, published):
                 if r.get("repair_attempt") == 2:
                     fields += ("failed_tests", "error_tests")
                 summary[stage] = {k: evidence[k] for k in fields if k in evidence}
+        attempts = r.get("candidate_attempts")
+        if isinstance(attempts, list) and len(attempts) > 1:
+            from model_routing import MAX_CANDIDATES, receipt_summary
+            summary["candidate_attempts"] = [receipt_summary(e) for e in attempts[:MAX_CANDIDATES]]
         store.ensure_line("log", marker, marker + " " + json.dumps(summary, sort_keys=True))
         published.add(task_id)
 
