@@ -273,15 +273,28 @@ def publish_results(queue, p, cfg, published):
     if cfg.get("self_log_enabled") is not True:
         return
     pending = [(i, r) for i, r in queue.completed() if i.startswith("HW-SD-") and i not in published]
-    if not pending:
+    day = time.strftime("%Y-%m-%d", time.gmtime())
+    waiting = [("HW_SELF_WAIT:" + i + ":" + day + ":" + reason, reason)
+               for i, reason in queue.self_waiting()]
+    waiting = [(marker, reason) for marker, reason in waiting if marker not in published]
+    if not pending and not waiting:
         return
     from scheduled_doc import connect
     store = connect(p)
+    for marker, reason in waiting:
+        store.ensure_line("log", marker, marker + " DEFERRED " + reason)
+        published.add(marker)
     for task_id, r in pending:
         if not task_id.startswith("HW-SD-"):
             continue
         marker = "HW_SELF_RESULT:" + task_id
         # Do not publish source, credentials, local paths or host metadata.
         summary = {k: r[k] for k in ("status", "commit", "parent", "reason", "delivery") if k in r}
+        for stage in ("baseline", "candidate"):
+            evidence = r.get(stage)
+            if isinstance(evidence, dict):
+                summary[stage] = {k: evidence[k] for k in
+                                  ("status", "executed", "exit_code", "output_sha256", "evidence_trust")
+                                  if k in evidence}
         store.ensure_line("log", marker, marker + " " + json.dumps(summary, sort_keys=True))
         published.add(task_id)

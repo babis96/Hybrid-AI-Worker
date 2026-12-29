@@ -29,6 +29,10 @@ provider. The host, network, credentials and provider quotas must be available.
    contracts to the catalog branch. The worker fetches and validates the
    catalog at most every six hours. Old tasks and non-test files cannot change.
 
+Capacity failures are deferred in the durable queue with exponential backoff
+from 15 minutes to six hours. Each new inference attempt uses a new reservation
+identity. Uncertain execution and failed contracts remain blocked for diagnosis.
+
 The Log is the shared record. Pending remains the existing Gemini scheduling
 queue. No second Google document or new external service is required. The
 catalog is a machine-readable assignment manifest, not a second status log.

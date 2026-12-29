@@ -1,0 +1,74 @@
+"""Durable quota backoff for self-development without replaying reservations."""
+import json
+import secrets
+import time
+from contextlib import closing
+from parallel_backlog import ParallelBacklog, LANES
+
+
+class SelfQueue(ParallelBacklog):
+    def __init__(self, path):
+        super().__init__(path)
+        with closing(self.connect()) as c:
+            c.execute("CREATE TABLE IF NOT EXISTS self_backoff "
+                      "(id TEXT PRIMARY KEY, attempts INTEGER NOT NULL, not_before REAL NOT NULL, reason TEXT NOT NULL)")
+
+    def self_attempt(self, task_id):
+        with closing(self.connect()) as c:
+            row = c.execute("SELECT attempts FROM self_backoff WHERE id=?", (task_id,)).fetchone()
+            return row[0] if row else 0
+
+    def self_waiting(self):
+        with closing(self.connect()) as c:
+            return c.execute("SELECT s.id,s.reason FROM self_backoff s JOIN backlog b ON b.id=s.id "
+                             "WHERE b.state='PENDING' ORDER BY s.id").fetchall()
+
+    def finish(self, task_id, token, result):
+        if result.get("status") != "DEFERRED":
+            return super().finish(task_id, token, result)
+        if not task_id.startswith("HW-SD-") or result.get("reason") not in ("capacity", "provider"):
+            raise ValueError("invalid deferral")
+        with closing(self.connect()) as c:
+            c.execute("BEGIN IMMEDIATE")
+            row = c.execute("SELECT attempts FROM self_backoff WHERE id=?", (task_id,)).fetchone()
+            attempt = (row[0] if row else 0) + 1
+            delay = min(21600, 900 * (2 ** min(attempt - 1, 5)))
+            changed = c.execute("UPDATE backlog SET state='PENDING',token=NULL,result=NULL "
+                                "WHERE id=? AND token=? AND state='RUNNING'", (task_id, token)).rowcount
+            if not changed:
+                c.rollback()
+                return False
+            c.execute("INSERT OR REPLACE INTO self_backoff VALUES (?,?,?,?)",
+                      (task_id, attempt, time.time() + delay, result["reason"]))
+            c.commit()
+            return True
+
+    def claim_lane(self, lane):
+        if lane not in LANES:
+            raise ValueError("lane")
+        with closing(self.connect()) as c:
+            c.execute("BEGIN IMMEDIATE")
+            active = [json.loads(r[0]) for r in c.execute(
+                "SELECT payload FROM backlog WHERE state IN ('RUNNING','INTERRUPTED')")]
+            if any(a.get("lane") == lane for a in active):
+                return None
+            rows = c.execute("SELECT b.id,b.payload,b.deps FROM backlog b "
+                             "LEFT JOIN self_backoff s ON b.id=s.id "
+                             "WHERE b.state='PENDING' AND (s.not_before IS NULL OR s.not_before<=?) "
+                             "ORDER BY b.priority DESC,b.id", (time.time(),)).fetchall()
+            for task_id, raw, deps in rows:
+                payload = json.loads(raw)
+                if payload.get("lane") != lane:
+                    continue
+                if any(a.get("repository") == payload["repository"] and
+                       set(a.get("files", [])) & set(payload["files"]) for a in active):
+                    continue
+                if not all(c.execute("SELECT state FROM backlog WHERE id=?", (d,)).fetchone()
+                           == ("PASS",) for d in json.loads(deps)):
+                    continue
+                token = secrets.token_hex(16)
+                c.execute("UPDATE backlog SET state='RUNNING',token=? WHERE id=?", (token, task_id))
+                c.commit()
+                return task_id, payload, token
+            c.commit()
+            return None

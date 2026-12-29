@@ -18,7 +18,11 @@ def main():
     p=private_dir()
     cfg=json.loads(private_read(p/'service-config.json'))
     if cfg.get('free_only') is not True or cfg.get('billing_disabled_confirmed') is not True: raise ValueError('explicit free tier approval required')
-    q=ParallelBacklog(p/'service-backlog.db')
+    if cfg.get('self_development_enabled') is True:
+        from self_queue import SelfQueue
+        q=SelfQueue(p/'service-backlog.db')
+    else:
+        q=ParallelBacklog(p/'service-backlog.db')
     def approved(id,row):
         task=row['task']; approval=row['approval']
         authorize(task,approval)
@@ -45,8 +49,11 @@ def main():
         if 'self_task' in row:
             from self_development import run_task
             try:
-                result=run_task(p,cfg,id,row)
+                local_cfg=dict(cfg, _self_attempt=q.self_attempt(id))
+                result=run_task(p,local_cfg,id,row)
             except Exception as e:
+                if str(e) in ('free provider capacity exhausted','no verified free provider'):
+                    return {'status':'DEFERRED','reason':'capacity' if 'capacity' in str(e) else 'provider'}
                 # Keep private exception text out of the shared log.
                 known=('free provider capacity exhausted','no verified free provider',
                        'sandbox unavailable','expected baseline failure not demonstrated')

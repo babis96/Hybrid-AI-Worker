@@ -114,7 +114,8 @@ def main(sha):
             ["git", "status", "--porcelain"], cwd=root).strip():
         raise ValueError("Deployment checkout is not clean and pinned")
     print(command([python, "-B", "-m", "unittest", "-v", "test_self_development",
-                   "test_provider_dispatch", "test_generic_pipeline"], cwd=root, timeout=180))
+                   "test_provider_dispatch", "test_generic_pipeline",
+                   "test_install_self_development", "test_self_queue"], cwd=root, timeout=180))
     # Python's unittest writes its summary to stderr, so success is also printed explicitly.
     print("Offline regression tests passed.")
     cfg.update(self_development_enabled=True, self_development_root=str(root),

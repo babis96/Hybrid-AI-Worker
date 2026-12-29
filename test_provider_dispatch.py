@@ -6,6 +6,23 @@ from unittest.mock import patch
 import provider_dispatch as pd
 
 class ProviderDispatchTests(unittest.TestCase):
+    def test_rotation_is_deterministic_and_keeps_all_providers(self):
+        names = ["gemini", "groq", "openrouter"]
+        first = pd.ordered(names, "HW-SD-001", 0)
+        self.assertEqual(first, pd.ordered(names, "HW-SD-001", 0))
+        self.assertEqual(set(first), set(names))
+        self.assertGreater(len({pd.ordered(names, "HW-SD-" + str(i), 0)[0] for i in range(50)}), 1)
+
+    def test_group_extension_cannot_reassign_existing_provider(self):
+        with tempfile.TemporaryDirectory() as d:
+            db = Path(d) / "quota.db"
+            pd.extend_groups(db, {"groq": "account"})
+            pd.extend_groups(db, {"groq": "account", "openrouter": "other"})
+            with self.assertRaises(ValueError):
+                pd.extend_groups(db, {"groq": "new", "openrouter": "other"})
+            with self.assertRaises(ValueError):
+                pd.extend_groups(db, {"groq": "account"})
+
     def test_paid_openrouter_is_rejected(self):
         with self.assertRaises(ValueError):
             pd.compatible("openrouter", "vendor/paid", "fixture", "prompt")

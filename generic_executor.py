@@ -63,6 +63,8 @@ def run_suite(inventory, suite, changes=None):
             data = output.read(262145)
     if len(data) > 262144:
         raise ValueError("output limit")
+    if r.returncode != 0 and data.startswith(b"bwrap:"):
+        raise RuntimeError("sandbox unavailable")
     return summarize(data, r.returncode, suite["expected"])
 
 
