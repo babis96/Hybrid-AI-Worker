@@ -113,8 +113,17 @@ def main():
     import time
     self_check=[0.0]
     self_published=set()
+    health_check=[0.0]
+    health_published=set()
     def admit():
         deliver_completed()
+        if time.monotonic()-health_check[0]>=900:
+            health_check[0]=time.monotonic()
+            try:
+                from multi_models import publish_health
+                publish_health(p,cfg,health_published)
+            except Exception as e:
+                print('Multi-model health publication deferred:',type(e).__name__,flush=True)
         if cfg.get('self_development_enabled') is True and time.monotonic()-self_check[0]>=30:
             self_check[0]=time.monotonic()
             try:

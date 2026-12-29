@@ -57,6 +57,9 @@ def attestations(p):
 
 
 def eligible(p, cfg, now=None):
+    if (p / "multi-models.json").exists():
+        from multi_models import load
+        return [m["provider"] + ":" + m["model"] for m in load(p, cfg, now)]
     now = time.time() if now is None else now
     result = []
     if cfg.get("free_only") is True and cfg.get("billing_disabled_confirmed") is True:
@@ -122,6 +125,9 @@ def compatible(name, model, key, prompt, opener=None):
 
 
 def generate(p, cfg, identity, payload):
+    if (p / "multi-models.json").exists():
+        from multi_models import generate as multi_generate
+        return multi_generate(p, cfg, identity, payload)
     """At most one attempt per eligible provider. Reservations are never refunded."""
     from generic_gemini import generate as gemini
     available = eligible(p, cfg)
