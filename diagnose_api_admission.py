@@ -4,12 +4,39 @@ import argparse
 import hashlib
 import json
 import math
+import re
 import sqlite3
 import sys
 import time
 from contextlib import closing
 from datetime import datetime, timezone
 from pathlib import Path
+
+EVENT_STATUSES = frozenset(("pass", "invalid", "http_auth", "http_rate", "http_error",
+                            "network", "error"))
+
+
+def recent_events(db):
+    """Return bounded, non-secret event metadata, never reservation identities."""
+    events = []
+    for provider in ("openrouter", "cloudflare"):
+        for model, status, elapsed, ts in db.execute(
+                "SELECT model,status,elapsed_ms,ts FROM model_events WHERE provider=? "
+                "ORDER BY ts DESC LIMIT 5", (provider,)):
+            model = model if isinstance(model, str) and re.fullmatch(r"[A-Za-z0-9_@./:-]{1,180}", model) else "unknown"
+            status = status if status in EVENT_STATUSES else "unknown"
+            events.append((provider, model, status, elapsed, ts))
+    return events
+
+
+def print_events(events):
+    print("Recent OpenRouter / Cloudflare events (up to 5 per provider):")
+    if not events:
+        print("No recorded events.")
+    for provider, model, status, elapsed, ts in events:
+        stamp = datetime.fromtimestamp(ts, timezone.utc).isoformat()
+        print(provider, model, status, stamp, str(elapsed) + "ms")
+    print("Event categories may be coarse. http_auth includes 401/402/403.")
 
 
 def smoke_payload_size():
@@ -39,7 +66,7 @@ def snapshot(db, now):
         rows = list(db.execute("SELECT provider,account_group,created,tokens,units "
                                "FROM reservations WHERE created>?", (now - 86400,)))
         return dict(used=used, count=count, rate=rate, groups=groups, cool=cool,
-                    health=health, rows=rows)
+                    health=health, rows=rows, events=recent_events(db))
     finally:
         db.rollback()
 
@@ -81,16 +108,20 @@ def reasons(m, s, now, payload_size):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--runtime", type=Path, required=True)
+    parser.add_argument("--runtime", type=Path)
+    parser.add_argument("--events-only", action="store_true", help="show recorded events without loading credentials")
     args = parser.parse_args()
+    if not args.events_only and args.runtime is None:
+        parser.error("--runtime is required unless --events-only is set")
     p = Path.home() / ".config/hybrid-worker"
     try:
-        sys.path.insert(0, str(args.runtime.resolve(strict=True)))
-        from multi_models import load
-        from oauth_transport import private_read
-        cfg = json.loads(private_read(p / "service-config.json"))
-        models = load(p, cfg)
-        print("Eligible models:", len(models))
+        if not args.events_only:
+            sys.path.insert(0, str(args.runtime.resolve(strict=True)))
+            from multi_models import load
+            from oauth_transport import private_read
+            cfg = json.loads(private_read(p / "service-config.json"))
+            models = load(p, cfg)
+            print("Eligible models:", len(models))
         ledger = p / "ledger.db"
         if not ledger.is_file():
             print("Ledger unavailable; no admission verdict.")
@@ -98,11 +129,16 @@ def main():
         now = time.time()
         with closing(sqlite3.connect(ledger.resolve().as_uri() + "?mode=ro", uri=True, timeout=20)) as db:
             s = snapshot(db, now)
+        if args.events_only:
+            print_events(s["events"])
+            print("Snapshot only. No inference sent.")
+            return 0
         print("Shared daily reservations:", s["used"] + s["count"], "/ 450")
         print("Shared last minute:", s["rate"][0], "requests,", s["rate"][1], "tokens")
         for m in models:
             why = reasons(m, s, now, smoke_payload_size())
             print(m["provider"], m["model"], "BLOCKED " + ",".join(why) if why else "LOCAL_READY")
+        print_events(s["events"])
         print("Snapshot only. No inference sent. Admission can change after reconciliation or concurrent work.")
         return 0
     except (OSError, ValueError, TypeError, KeyError, ImportError, sqlite3.Error) as exc:

@@ -10,7 +10,7 @@ import unittest
 from contextlib import closing
 from pathlib import Path
 
-from diagnose_api_admission import reasons, snapshot, smoke_payload_size
+from diagnose_api_admission import reasons, recent_events, snapshot, smoke_payload_size
 from quota_reconciliation import reconcile
 from unified_budget import open_budget
 
@@ -85,6 +85,34 @@ class AdmissionDiagnosticTests(unittest.TestCase):
             db.commit()
         with self.assertRaisesRegex(ValueError, "migration"):
             self.read()
+
+    def test_recent_events_are_bounded_and_do_not_return_tickets(self):
+        with closing(sqlite3.connect(self.p / "ledger.db")) as db:
+            for i in range(7):
+                db.execute("INSERT INTO model_events VALUES (?,?,?,?,?,?)",
+                           ("private-ticket-" + str(i), "openrouter", "model", "http_auth", 20, self.now + i))
+            db.execute("INSERT INTO model_events VALUES (?,?,?,?,?,?)",
+                       ("other-private-ticket", "cloudflare", "model", "invalid", 5, self.now))
+            db.commit()
+        with closing(sqlite3.connect((self.p / "ledger.db").resolve().as_uri() + "?mode=ro", uri=True)) as db:
+            events = recent_events(db)
+        self.assertEqual(len(events), 6)
+        self.assertEqual(events[0][0:3], ("openrouter", "model", "http_auth"))
+        self.assertNotIn("private-ticket", repr(events))
+        self.assertEqual(events[-1][0:3], ("cloudflare", "model", "invalid"))
+
+    def test_events_only_does_not_require_credentials_or_runtime(self):
+        home = self.p / "home"
+        config = home / ".config/hybrid-worker"
+        config.mkdir(parents=True)
+        open_budget(config)
+        reconcile(config, [])
+        run = subprocess.run([sys.executable, "-B", str(Path(__file__).with_name("diagnose_api_admission.py")),
+                              "--events-only"], env=dict(os.environ, HOME=str(home)),
+                             capture_output=True, text=True, timeout=20)
+        self.assertEqual(run.returncode, 0, run.stderr + run.stdout)
+        self.assertIn("No recorded events", run.stdout)
+        self.assertIn("No inference sent", run.stdout)
 
     def test_cli_uses_local_snapshot_without_exposing_credentials(self):
         import multi_models
