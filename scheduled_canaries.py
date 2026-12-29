@@ -210,6 +210,19 @@ def manifest(p, runtime, script_hash, create=False):
     return data
 
 
+def expired(data, now=None):
+    now = int(time.time()) if now is None else now
+    return now < data["created"] - 300 or now >= data["expires"]
+
+
+def existing_config_dir():
+    p = Path.home().resolve() / ".config/hybrid-worker"
+    info = p.lstat()
+    if not stat.S_ISDIR(info.st_mode) or info.st_uid != os.getuid() or stat.S_IMODE(info.st_mode) != 0o700:
+        raise ValueError("unsafe config directory")
+    return p
+
+
 def safe_path(path):
     if not re.fullmatch(r"/[A-Za-z0-9_./+-]+", str(path)):
         raise ValueError("unsupported path")
@@ -256,8 +269,7 @@ def install(p, runtime, source):
         if path.exists() and read_private(path) != data:
             raise ValueError("existing installation differs")
     data = manifest(p, runtime, source_hash, create=True)
-    now = int(time.time())
-    if now < data["created"] - 300 or now >= data["expires"]:
+    if expired(data):
         raise ValueError("campaign expired or clock invalid")
     if (p / "ledger.db").exists() and all(receipts(p).values()):
         raise ValueError("campaign already complete")
@@ -280,7 +292,18 @@ def main(argv=None):
     parser.add_argument("--runtime", required=True, type=Path)
     args = parser.parse_args(argv)
     try:
-        runtime = args.runtime.resolve(strict=True)
+        runtime = args.runtime.resolve()
+        source = Path(__file__).read_bytes()
+        script_hash = hashlib.sha256(source).hexdigest()
+        # Expiration must work even if the pinned runtime was removed or changed.
+        if args.tick:
+            p = existing_config_dir()
+            data = manifest(p, runtime, script_hash)
+            if expired(data):
+                print("Campaign expired or clock invalid.", flush=True)
+                disable_timer()
+                return 0
+        runtime = runtime.resolve(strict=True)
         git_check(runtime)
         sys.path.insert(0, str(runtime))
         import certify_models
@@ -289,8 +312,6 @@ def main(argv=None):
         from unified_budget import open_budget
         from quota_reconciliation import reconcile
         p = private_dir()
-        source = Path(__file__).read_bytes()
-        script_hash = hashlib.sha256(source).hexdigest()
         if args.install:
             cfg = json.loads(private_read(p / "service-config.json"))
             models = multi_models.load(p, cfg)
@@ -305,8 +326,7 @@ def main(argv=None):
             print("Expires UTC epoch:", data["expires"])
             return 0
         with campaign_lock(p):
-            now = int(time.time())
-            if now < data["created"] - 300 or now >= data["expires"]:
+            if expired(data):
                 print("Campaign expired or clock invalid.", flush=True)
                 disable_timer()
                 return 0

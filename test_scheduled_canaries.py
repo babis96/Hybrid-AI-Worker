@@ -144,6 +144,21 @@ class CampaignTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             campaign.manifest(self.p, runtime, "a" * 64)
 
+    def test_expiry_disables_timer_even_if_runtime_is_missing(self):
+        home = self.p / "home"
+        config = home / ".config/hybrid-worker"
+        config.mkdir(parents=True, mode=0o700)
+        runtime = home / "missing-runtime"
+        source_hash = hashlib.sha256(Path(campaign.__file__).read_bytes()).hexdigest()
+        with patch.object(campaign.time, "time", return_value=1000):
+            campaign.manifest(config, runtime, source_hash, create=True)
+        with patch.object(campaign.Path, "home", return_value=home), \
+                patch.object(campaign.time, "time", return_value=1000 + campaign.LIFETIME), \
+                patch.object(campaign, "git_check", side_effect=AssertionError("runtime checked")), \
+                patch.object(campaign, "disable_timer") as disable, redirect_stdout(io.StringIO()):
+            self.assertEqual(campaign.main(["--tick", "--runtime", str(runtime)]), 0)
+            disable.assert_called_once()
+
     def test_existing_files_are_never_overwritten(self):
         path = self.p / "unit"
         self.assertTrue(campaign.write_once(path, b"one"))
