@@ -5,11 +5,29 @@ import ast
 import hashlib
 import json
 import time
+import urllib.error
 
-from multi_models import PROVIDERS, invoke, load, valid_patch
+from multi_models import PROVIDERS, handle_http_failure, invoke, load, valid_patch
 from oauth_transport import private_dir, private_read
 from unified_budget import open_budget
 from quota_reconciliation import reconcile
+
+
+def classify_smoke(raw, payload):
+    """Classify a synthetic response without storing or printing its contents."""
+    if not isinstance(raw, str) or len(raw.encode()) > 262144:
+        return "invalid_schema"
+    try:
+        json.loads(raw)
+    except (ValueError, TypeError):
+        return "invalid_json"
+    if not valid_patch(raw, payload):
+        return "invalid_schema"
+    try:
+        actual = ast.dump(ast.parse(json.loads(raw)[0]["replacement"]))
+    except (SyntaxError, ValueError, TypeError, RecursionError):
+        return "invalid_python"
+    return "pass" if actual == ast.dump(ast.parse("VALUE = 2")) else "invalid_value"
 
 
 def certify(p, cfg, models, limit, transport=invoke):
@@ -36,15 +54,20 @@ def certify(p, cfg, models, limit, transport=invoke):
             continue
         started = time.monotonic()
         status = "network"
+        handled = False
         try:
             key = "" if m["provider"] == "ollama" else private_read(p / (m["provider"] + ".key")).strip()
             raw = transport(m, key, payload)
-            ok = valid_patch(raw, payload) and ast.dump(ast.parse(
-                json.loads(raw)[0]["replacement"])) == ast.dump(ast.parse("VALUE = 2"))
-            status = "pass" if ok else "invalid"
+            status = classify_smoke(raw, payload)
+            ok = status == "pass"
+        except urllib.error.HTTPError as error:
+            status = handle_http_failure(budget, m, error)
+            handled = True
+            ok = False
         except Exception:
             ok = False
-        budget.outcome(m, ok, 0 if ok else 60)
+        if not handled:
+            budget.outcome(m, ok, 0 if ok else 60)
         budget.record(m, ticket, status, (time.monotonic() - started) * 1000)
         results.append((m["provider"], m["model"], status.upper()))
     return results

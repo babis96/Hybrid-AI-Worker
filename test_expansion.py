@@ -187,8 +187,9 @@ class ExpansionTests(unittest.TestCase):
             dict(id="HW-SD-007", file="task_policy.py", test="test_self_patch_shape.py", depends=[task]),
             dict(id="HW-SD-008", file="shared_budget.py", test="test_self_other.py", depends=[task]),
         ]
+        # This fixture tests queue concurrency independently of design bindings.
         cfg = dict(self_development_enabled=True, self_development_root=str(self.p),
-                   self_development_base=base, self_parallelism=2)
+                   self_development_base=base, self_parallelism=2, self_design_enabled=False)
         with patch.object(sd, "eligible", return_value=["gemini"]), \
                 patch.object(sd, "ref_head", return_value=base), \
                 patch.object(sd, "sync_catalog", return_value="b" * 40), \

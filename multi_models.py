@@ -253,7 +253,9 @@ class Budget:
             db.commit()
 
     def record(self, model, identity, status, elapsed_ms):
-        if status not in ("pass", "invalid", "http_auth", "http_rate", "http_error", "network", "error"):
+        if (status not in ("pass", "invalid", "invalid_json", "invalid_schema", "invalid_python", "invalid_value",
+                           "http_auth", "http_rate", "http_error", "network", "error")
+                and not re.fullmatch(r"http_(?:model_)?[45][0-9]{2}", status)):
             raise ValueError("event status")
         ticket = hashlib.sha256(identity.encode()).hexdigest()
         with closing(sqlite3.connect(self.path, timeout=10)) as db:
@@ -384,6 +386,49 @@ def valid_patch(raw, payload):
         return False
 
 
+def model_unavailable(error, model):
+    """Recognize only explicit OpenRouter model-specific errors. Never log the body."""
+    try:
+        raw = error.read(8193)
+        if len(raw) > 8192:
+            return False
+        detail = json.loads(raw).get("error")
+        if not isinstance(detail, dict) or str(detail.get("code")) != str(error.code):
+            return False
+        message = detail.get("message")
+        if not isinstance(message, str):
+            return False
+        name = re.escape(model.casefold())
+        end = r"(?=$|[\s.,;:])"
+        patterns = (r"no endpoints found for (?:model )?" + name + end,
+                    r"model " + name + r" (?:was )?not found" + end,
+                    r"invalid model id: " + name + end)
+        return any(re.search(pattern, message.casefold()) for pattern in patterns)
+    except Exception:
+        # A missing or unreadable error body must fall back to the provider cooldown.
+        return False
+
+
+def handle_http_failure(budget, model, error):
+    """Keep account and rate failures provider-wide; isolate explicit missing models."""
+    code = error.code
+    if not isinstance(code, int) or not 400 <= code <= 599:
+        code = 500
+    if (model["provider"] == "openrouter" and code in (400, 404)
+            and model_unavailable(error, model["model"])):
+        budget.outcome(model, False, 86400)
+        return "http_model_" + str(code)
+    budget.outcome(model, False)
+    delay = 86400 if code in (400, 401, 402, 403, 404) else 60
+    if code == 429 and error.headers:
+        try:
+            delay = max(60, min(86400, int(error.headers.get("Retry-After", "60"))))
+        except (TypeError, ValueError):
+            pass
+    budget.cool(model["provider"], delay)
+    return "http_" + str(code)
+
+
 def generate(p, cfg, identity, payload):
     from unified_budget import open_budget
     models = load(p, cfg)
@@ -430,15 +475,7 @@ def generate(p, cfg, identity, payload):
                 budget.outcome(m, True)
             return raw
         except urllib.error.HTTPError as e:
-            budget.outcome(m, False)
-            status = "http_auth" if e.code in (401, 402, 403) else "http_rate" if e.code == 429 else "http_error"
-            delay = 86400 if e.code in (400, 401, 402, 403, 404) else 60
-            if e.code == 429 and e.headers:
-                try:
-                    delay = max(60, min(86400, int(e.headers.get("Retry-After", "60"))))
-                except (TypeError, ValueError):
-                    pass
-            budget.cool(m["provider"], delay)
+            status = handle_http_failure(budget, m, e)
         except (urllib.error.URLError, TimeoutError, ValueError, KeyError, TypeError):
             status = "network"
             budget.outcome(m, False, 60)
