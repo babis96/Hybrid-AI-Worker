@@ -18,5 +18,27 @@
     "depends": [
       "HW-SD-001"
     ]
+  },
+  {
+    "id": "HW-SD-003",
+    "objective": "In ProviderQuota.reserve, when upstream_groups is nonempty, deny any provider absent from the mapping before reserving. Preserve standalone mode when no groups are configured, mapped provider behavior, deduplication and shared limits.",
+    "file": "free_ai_registry.py",
+    "test": "test_self_group_membership.py",
+    "expected": 4,
+    "failure": "test_unmapped_provider_denied_when_groups_configured",
+    "depends": [
+      "HW-SD-002"
+    ]
+  },
+  {
+    "id": "HW-SD-004",
+    "objective": "In quality_gate.evaluate, downgrade a PASS to FAIL when supplied evidence contradicts it: nonzero or non-integer exit_code, nonpositive or non-integer executed, or nonempty failed_assertions, failed_tests or error_tests. Preserve legacy status-only results and genuine failures.",
+    "file": "quality_gate.py",
+    "test": "test_self_gate_evidence.py",
+    "expected": 3,
+    "failure": "test_rejects_contradictory_pass",
+    "depends": [
+      "HW-SD-003"
+    ]
   }
 ]
