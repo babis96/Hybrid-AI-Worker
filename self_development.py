@@ -218,7 +218,8 @@ def admit(queue, p, cfg):
             return
         raise ValueError("unreconciled self-development branch")
     catalog_commit = sync_catalog(root, base, cfg.get("self_catalog_remote_enabled") is True)
-    specs = catalog(root, catalog_commit)
+    from self_design import bound_specs
+    specs = bound_specs(catalog(root, catalog_commit), cfg)
     occupied = {path for t in specs if t["id"] in active for path in (t["file"], t["test"])}
     for t in specs:
         if t["id"] in states:
@@ -244,7 +245,10 @@ def run_task(p, cfg, task_id, row, provider=provider_generate, runner=run_suite)
     trusted_head = oid(trusted_ref.stdout.decode().strip()) if trusted_ref.returncode == 0 else base
     if git(root, "merge-base", "--is-ancestor", catalog_commit, trusted_head, check=False).returncode:
         raise ValueError("untrusted catalog")
-    specs = {t["id"]: t for t in catalog(root, catalog_commit)}
+    from self_design import bound_specs
+    specs = {t["id"]: t for t in bound_specs(catalog(root, catalog_commit), cfg)}
+    if task_id not in specs:
+        raise ValueError("unbound self-development task")
     t = specs[task_id]
     parent = oid(row["parent"])
     expected = {"lane": "free-api", "repository": REPOSITORY, "files": [t["file"]],
