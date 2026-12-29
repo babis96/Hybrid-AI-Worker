@@ -90,6 +90,7 @@ def install(sha):
         raise ValueError("Unsupported runtime path")
     db = p / "service-backlog.db"
     idle(db)
+    cmd(["curl", "--version"])
     cmd(["bwrap", "--unshare-all", "--die-with-parent", "--new-session", "--clearenv",
          "--ro-bind", "/usr", "/usr", "--ro-bind-try", "/lib", "/lib", "--ro-bind-try", "/lib64", "/lib64",
          "--dev", "/dev", "--proc", "/proc", "/usr/bin/true"])
