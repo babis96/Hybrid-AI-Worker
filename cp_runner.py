@@ -20,9 +20,24 @@ def check(source,tests,name,test_name,diagnostics=None):
             out.seek(0); raw=out.read(262145)
     if len(raw)>262144: raise ValueError('output size')
     if diagnostics is not None: diagnostics(raw.decode(errors='replace')[:24000])
+    counts=parse_tap(raw,r.returncode)
+    return {'status':'PASS' if counts['fail']==0 else 'FAIL','exit_code':r.returncode,
+            'output_sha256':hashlib.sha256(raw).hexdigest(),'executed':counts['tests'],
+            'evidence_trust':'process-reported'}
+
+def parse_tap(raw,returncode):
     if not re.search(rb'^TAP version ',raw,re.M): raise ValueError('Node startup failed')
-    n=re.findall(rb'^# tests (\d+)$',raw,re.M)
-    return {'status':'PASS' if r.returncode==0 and n==[b'3'] else 'FAIL','exit_code':r.returncode,'output_sha256':hashlib.sha256(raw).hexdigest(),'executed':int(n[0]) if len(n)==1 else 0,'evidence_trust':'process-reported'}
+    counts={}
+    for name in ('tests','pass','fail','cancelled','skipped','todo'):
+        matches=re.findall(rb'^# '+name.encode()+rb' (\d+)\r?$',raw,re.M)
+        if len(matches)!=1: raise ValueError('invalid test summary')
+        counts[name]=int(matches[0])
+    if (counts['tests']!=3 or counts['pass']+counts['fail']!=3 or
+            any(counts[k] for k in ('cancelled','skipped','todo'))):
+        raise ValueError('incomplete test execution')
+    if (returncode==0)!=(counts['fail']==0): raise ValueError('inconsistent test result')
+    return counts
+
 def evaluate(source,candidate,tests,name,test_name,diagnostics=None):
     baseline=check(source,tests,name,test_name)
     if baseline['status']!='FAIL' or baseline['executed']!=3: raise ValueError('baseline not demonstrated: '+str(baseline))

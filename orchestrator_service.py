@@ -102,6 +102,7 @@ def main():
             try:
                 if 'self_task' in row: continue  # Local feature ref only.
                 if 'cp' in row:
+                    if row.get('batch') and cfg.get('scheduled_batch_delivery_enabled') is not True: continue
                     if cfg.get('cp_delivery_enabled') is not True: continue
                     from cp_service import delivery_plan
                     receipt=deliver(delivery_plan(p,row,result),remote)
@@ -136,33 +137,8 @@ def main():
             except Exception as e:
                 print('Self-development paused:',type(e).__name__,flush=True)
         if cfg.get('cp_enabled') is True:
-            from cp_service import rows
-            for id,row in rows(p,cfg):
-                if row['lane']=='scheduled':
-                    if cfg.get('scheduled_doc_enabled') is True:
-                        from scheduled_doc import connect,publish,receive
-                        from contextlib import closing
-                        with closing(q.connect()) as c:
-                            existing=c.execute('SELECT state FROM backlog WHERE id=?',(id,)).fetchone()
-                        if existing:
-                            if existing[0] in ('PASS','FAIL'):
-                                from scheduled_doc import finalize
-                                result=dict(q.completed()).get(id)
-                                if result: finalize(connect(p),p,row,result)
-                            continue
-                        store=connect(p)
-                        publish(store,p,row)
-                        for f in Path(cfg['scheduled_downloads']).glob('cp003-proposal*.txt'):
-                            if f.is_symlink() or not f.is_file() or f.stat().st_size>65536: continue
-                            try:
-                                receive(p,row,f.read_text().strip())
-                                break
-                            except (ValueError,TypeError,KeyError,OSError): continue
-                    else:
-                        from cp_capture import collect
-                        collect(p,row)
-                    if not (p/(id+'.proposal.json')).exists(): continue
-                q.add_task(id,row)
+            from scheduled_batch import admit_cp
+            admit_cp(q,p,cfg)
         inbox=p/'approved-inbox'
         inbox.mkdir(mode=0o700,exist_ok=True)
         for f in sorted(inbox.glob('*.json')):

@@ -1,10 +1,25 @@
-document.getElementById("import").addEventListener("click",async()=>{
- const button=document.getElementById("import"),status=document.getElementById("status");
- button.disabled=true;
- try{const r=await chrome.runtime.sendMessage({target:"hw-import",text:await navigator.clipboard.readText()});if(!r?.imported)throw Error(r?.error||"Import failed");status.textContent="Import processed";}
- catch(e){status.textContent="Import failed: "+e.message;}
- finally{button.disabled=false;}
+"use strict";
+const status=document.getElementById("status");
+async function send(target,extra={}){
+ const r=await chrome.runtime.sendMessage({target,...extra});
+ if(!r||r.error)throw Error(r?.error||"Worker unavailable");
+ return r;
+}
+async function show(){
+ const r=await send("hw-status");
+ status.textContent=r.armed?"Armed · "+r.count+" conversations":"Stopped";
+ if(r.status)status.textContent+=" · Last scan "+r.status.scanned+" · waiting "+r.status.waiting+" · errors "+r.status.errors;
+}
+function bind(id,fn){
+ document.getElementById(id).addEventListener("click",async()=>{
+  try{await fn();}catch(e){status.textContent=e.message;}
+ });
+}
+bind("import",async()=>{
+ const r=await send("hw-import",{text:await navigator.clipboard.readText()});
+ status.textContent="Import processed · "+r.count+" proposals";
 });
-document.getElementById("native").addEventListener("click",async()=>{const status=document.getElementById("status");try{const r=await chrome.runtime.sendMessage({target:"hw-native-trial"});status.textContent=r.error||(r.armed?"Armed until Stop":"Not armed");}catch(e){status.textContent=e.message;}});
-document.getElementById("recover").addEventListener("click",async()=>{const status=document.getElementById("status");try{const r=await chrome.runtime.sendMessage({target:"hw-native-trial",recover:true});status.textContent=r.error||(r.armed?"Armed until Stop":"Not armed");}catch(e){status.textContent=e.message;}});
-document.getElementById("stop").addEventListener("click",async()=>{await chrome.runtime.sendMessage({target:"hw-stop"});document.getElementById("status").textContent="Stop requested";});
+for(const id of ["native","recover"])bind(id,async()=>{await send("hw-native-trial");await show();});
+bind("remove",async()=>{await send("hw-remove");await show();});
+bind("stop",async()=>{await send("hw-stop");await show();});
+show().catch(e=>{status.textContent=e.message;});

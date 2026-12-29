@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Hybrid Worker Selected Proposal",
-  "version": "0.4.1",
+  "version": "0.5.0",
   "permissions": [
     "contextMenus",
     "downloads",
@@ -21,5 +21,6 @@
   "host_permissions": [
     "https://gemini.google.com/*",
     "https://chatgpt.com/*"
-  ]
+  ],
+  "minimum_chrome_version": "120"
 }

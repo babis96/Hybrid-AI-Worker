@@ -69,6 +69,27 @@ def finalize(store,p,row,result):
         task=json.loads(raw)
         if task['task_id']!=a['id'] or task['nonce']!=a['nonce'] or task['before_sha256']!=a['digest']: raise ValueError('pending identity changed')
     marker='HW_RESULT:'+a['id']+'::'+a['nonce']
-    store.ensure_line('log',marker,marker+' '+result['status'])
+    status=result.get('status')
+    if status not in ('PASS','FAIL'): raise ValueError('invalid result status')
+    line=marker+' '+status
+    if row.get('batch'):
+        import re
+        baseline=result.get('baseline',{})
+        candidate=result.get('candidate',{})
+        sha=result.get('candidate_sha256')
+        hashes=[baseline.get('output_sha256'),candidate.get('output_sha256')]
+        if (baseline.get('status')!='FAIL' or baseline.get('executed')!=3
+                or baseline.get('evidence_trust')!='process-reported'
+                or candidate.get('evidence_trust')!='process-reported'
+                or any(not isinstance(h,str) or not re.fullmatch(r'[a-f0-9]{64}',h) for h in hashes)
+                or candidate.get('status')!=status or type(candidate.get('executed')) is not int
+                or not 0<=candidate['executed']<=3
+                or (status=='PASS' and (candidate['executed']!=3 or candidate.get('exit_code')!=0))
+                or not isinstance(sha,str) or not re.fullmatch(r'[a-f0-9]{64}',sha)
+                or result.get('attempts')!=1):
+            raise ValueError('incomplete batch evidence')
+        line+=(' baseline=FAIL/3 candidate='+status+'/'+str(candidate['executed'])
+               +' sha256='+sha+' attempts=1 trust=process-reported')
+    store.ensure_line('log',marker,line)
     if raw: store.clear_if_equal(raw)
     arm.unlink()

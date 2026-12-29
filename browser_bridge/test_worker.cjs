@@ -1,0 +1,51 @@
+"use strict";
+const test=require("node:test"),assert=require("node:assert/strict");
+const {fixture,proposal}=require("./worker_test_harness.cjs");
+test("actual worker rotates 100 explicit watches and restores after restart",async()=>{
+ const f=fixture(100);let w=f.boot();await w.idle();
+ f.data.hwArm={enabled:true,conversations:f.tabs.map(t=>({url:t.url,tabId:t.id})),cursor:0};
+ await w.run("restore()");
+ for(let i=0;i<13;i++)await w.run("poll()");
+ assert.equal(f.downloads.length,100);
+ assert.equal(new Set(f.reads).size,100);
+ assert.equal(Object.keys(f.data.hwReceiptsV2).length,100);
+ assert.ok(Object.values(f.data.hwReceiptsV2).every(r=>r.done&&!r.raw));
+ assert.ok(f.alarms.has("hw-cp-poll"));
+ w=f.boot();await w.idle();await w.run("poll()");
+ assert.equal(f.downloads.length,100);
+ const stopped=await f.message("hw-stop");
+ assert.equal(stopped.stopped,true);assert.equal(f.alarms.size,0);
+ assert.equal((await f.message("hw-status")).count,0);
+});
+test("popup arm, rebind, remove and navigated page protection",async()=>{
+ const f=fixture(2),w=f.boot();await w.idle();
+ assert.equal((await f.message("hw-native-trial")).count,1);
+ assert.equal(f.downloads.length,1);
+ f.tabs[0].actualUrl="https://gemini.google.com/app/other";
+ f.tabs[0].text=proposal(99);
+ await w.run("poll()");
+ assert.equal(f.downloads.length,1);assert.equal(f.data.hwWatchStatus.errors,1);
+ delete f.tabs[0].actualUrl;f.tabs[0].id=10;
+ await w.run("poll()");
+ assert.equal(f.data.hwArm.conversations[0].tabId,10);
+ assert.equal((await f.message("hw-remove")).count,0);
+});
+test("download intent recovers after interruption without duplication",async()=>{
+ const f=fixture(1),w=f.boot();await w.idle();
+ f.data.hwArm={enabled:true,tabId:1,url:f.tabs[0].url};
+ f.fail();await w.run("poll()");
+ assert.equal(f.downloads.length,1);
+ assert.equal(f.data.hwWatchStatus.errors,1);
+ const restarted=f.boot();await restarted.idle();await restarted.run("poll()");
+ assert.equal(f.downloads.length,1);
+ assert.ok(Object.values(f.data.hwReceiptsV2)[0].done);
+});
+test("conflicting nonce cannot overwrite an accepted receipt",async()=>{
+ const f=fixture(1),w=f.boot();await w.idle();
+ f.data.hwArm={enabled:true,tabId:1,url:f.tabs[0].url};
+ await w.run("poll()");
+ f.tabs[0].text=proposal(1).replace('"new"','"changed"');
+ await w.run("poll()");
+ assert.equal(f.downloads.length,1);
+ assert.equal(f.data.hwWatchStatus.errors,1);
+});
