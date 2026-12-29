@@ -1,6 +1,6 @@
 # Hybrid AI Worker — Technical Design Backlog (HW-TB)
 
-Version 1.0 · 2026-12-29 · 128 design tasks, 16 domains.
+Version 1.1 · 2026-12-29 · 128 design tasks, 16 domains.
 
 ## Purpose and operating contract
 
@@ -303,12 +303,10 @@ Gates refer to design coverage. Actual gate certification requires execution rec
 
 ## Legacy crosswalk
 
-Every source ID is listed exactly once below; many may share a design task. Mapping does not change task ownership, dependencies or status in its original catalog.
-
 | Original ID | Design task |
 |---|---|
 | HW24-001 | HW-TB-002 |
-| HW24-002 | HW-TB-030 |
+| HW24-002 | HW-TB-033 |
 | HW24-003 | HW-TB-026 |
 | HW24-004 | HW-TB-030 |
 | HW24-005 | HW-TB-028 |
@@ -363,3 +361,23 @@ Every source ID is listed exactly once below; many may share a design task. Mapp
 - Separate native scheduled actions, explicitly armed browser watches and local scheduled task manifest. Do not claim cloud tasks from local manifest length.
 - Cloud hosting requires independently verified free entitlement and isolation; no unapproved accounts, paid infrastructure or billing activation.
 - Deployment and live execution remain unverified until actual runtime identity and appropriate receipts are observed.
+
+## Design progress
+
+All 128 specifications have been authored and checked against the pinned source boundaries. Status DESIGN_APPROVED denotes author design review only. Independent review, implementation and runtime certification remain separate. The JSON tracks each artifact. The branch inventory records the observed GitHub comparisons.
+
+| Design tasks | Artifact |
+|---|---|
+| HW-TB-001–008 | [ARCHITECTURE](docs/design/ARCHITECTURE.md) |
+| HW-TB-009–016 | [RUNTIME](docs/design/RUNTIME.md) |
+| HW-TB-017–024 | [QUEUE](docs/design/QUEUE.md) |
+| HW-TB-025–032 | [BUDGET](docs/design/BUDGET.md) |
+| HW-TB-033–040 | [PROVIDERS](docs/design/PROVIDERS.md) |
+| HW-TB-041–056 | [EXECUTION](docs/design/EXECUTION.md) |
+| HW-TB-057–072 | [VERIFICATION](docs/design/VERIFICATION.md) |
+| HW-TB-073–088 | [DOCS_SELF](docs/design/DOCS_SELF.md) |
+| HW-TB-089–104 | [SECURITY_OPERATIONS](docs/design/SECURITY_OPERATIONS.md) |
+| HW-TB-105–128 | [ROLLOUT](docs/design/ROLLOUT.md) |
+| HW-TB-002 | [Branch inventory](docs/design/BRANCH_INVENTORY.md) |
+
+Next implementation review starts with trust separation in HW-TB-059 and quota reconciliation in HW-TB-029. Select a scoped implementation task after review of its prerequisites. No task has been added to the executable catalog by this design update.

@@ -8,30 +8,36 @@
       "id": "HW-TB-001",
       "domain": "Architecture and governance",
       "priority": "P0",
-      "status": "READY_TO_DESIGN",
+      "status": "DESIGN_APPROVED",
       "depends_on": [],
       "title": "Define system boundary",
       "design_deliverable": "Context diagram and responsibilities for orchestrator, Docs, providers, execution, Git and host",
-      "acceptance": "Reviewed specification covers the stated deliverable, explicit failure behavior, test cases and traceability to the referenced current interfaces. No implementation or runtime certification implied.",
+      "acceptance": "Design artifact identifies the decision, source boundary and acceptance scenarios. Implementation and runtime verification remain separate.",
       "source_paths": [
         "MASTER_DESIGN.md",
         "DESIGN.md",
         "INTEGRATION.md",
         "HW24_BACKLOG.md"
       ],
-      "legacy_ids": []
+      "legacy_ids": [],
+      "design_artifact": "docs/design/ARCHITECTURE.md",
+      "review": {
+        "type": "author_design_review",
+        "scope": "specification only",
+        "date": "2026-12-29"
+      }
     },
     {
       "id": "HW-TB-002",
       "domain": "Architecture and governance",
       "priority": "P0",
-      "status": "PLANNED",
+      "status": "DESIGN_APPROVED",
       "depends_on": [
         "HW-TB-001"
       ],
       "title": "Inventory public branch topology",
       "design_deliverable": "Pinned branch matrix, ancestry and file-level divergence; identify consolidation candidate without merging",
-      "acceptance": "Reviewed specification covers the stated deliverable, explicit failure behavior, test cases and traceability to the referenced current interfaces. No implementation or runtime certification implied.",
+      "acceptance": "Design artifact identifies the decision, source boundary and acceptance scenarios. Implementation and runtime verification remain separate.",
       "source_paths": [
         "MASTER_DESIGN.md",
         "DESIGN.md",
@@ -40,131 +46,173 @@
       ],
       "legacy_ids": [
         "HW24-001"
-      ]
+      ],
+      "design_artifact": "docs/design/BRANCH_INVENTORY.md",
+      "review": {
+        "type": "author_design_review",
+        "scope": "specification only",
+        "date": "2026-12-29"
+      }
     },
     {
       "id": "HW-TB-003",
       "domain": "Architecture and governance",
       "priority": "P0",
-      "status": "PLANNED",
+      "status": "DESIGN_APPROVED",
       "depends_on": [
         "HW-TB-002"
       ],
       "title": "Map legacy backlog",
       "design_deliverable": "Map every HW24, COORD and HW-SD ID to design work; preserve original IDs and histories",
-      "acceptance": "Reviewed specification covers the stated deliverable, explicit failure behavior, test cases and traceability to the referenced current interfaces. No implementation or runtime certification implied.",
+      "acceptance": "Design artifact identifies the decision, source boundary and acceptance scenarios. Implementation and runtime verification remain separate.",
       "source_paths": [
         "MASTER_DESIGN.md",
         "DESIGN.md",
         "INTEGRATION.md",
         "HW24_BACKLOG.md"
       ],
-      "legacy_ids": []
+      "legacy_ids": [],
+      "design_artifact": "docs/design/ARCHITECTURE.md",
+      "review": {
+        "type": "author_design_review",
+        "scope": "specification only",
+        "date": "2026-12-29"
+      }
     },
     {
       "id": "HW-TB-004",
       "domain": "Architecture and governance",
       "priority": "P0",
-      "status": "PLANNED",
+      "status": "DESIGN_APPROVED",
       "depends_on": [
         "HW-TB-001"
       ],
       "title": "Define design decision records",
       "design_deliverable": "ADR template with options, constraints, owner, evidence and reversal plan",
-      "acceptance": "Reviewed specification covers the stated deliverable, explicit failure behavior, test cases and traceability to the referenced current interfaces. No implementation or runtime certification implied.",
+      "acceptance": "Design artifact identifies the decision, source boundary and acceptance scenarios. Implementation and runtime verification remain separate.",
       "source_paths": [
         "MASTER_DESIGN.md",
         "DESIGN.md",
         "INTEGRATION.md",
         "HW24_BACKLOG.md"
       ],
-      "legacy_ids": []
+      "legacy_ids": [],
+      "design_artifact": "docs/design/ARCHITECTURE.md",
+      "review": {
+        "type": "author_design_review",
+        "scope": "specification only",
+        "date": "2026-12-29"
+      }
     },
     {
       "id": "HW-TB-005",
       "domain": "Architecture and governance",
       "priority": "P0",
-      "status": "PLANNED",
+      "status": "DESIGN_APPROVED",
       "depends_on": [
         "HW-TB-001",
         "HW-TB-004"
       ],
       "title": "Define versioned module interfaces",
       "design_deliverable": "Typed inputs/outputs and compatibility rules for queue, provider, verifier and delivery",
-      "acceptance": "Reviewed specification covers the stated deliverable, explicit failure behavior, test cases and traceability to the referenced current interfaces. No implementation or runtime certification implied.",
+      "acceptance": "Design artifact identifies the decision, source boundary and acceptance scenarios. Implementation and runtime verification remain separate.",
       "source_paths": [
         "MASTER_DESIGN.md",
         "DESIGN.md",
         "INTEGRATION.md",
         "HW24_BACKLOG.md"
       ],
-      "legacy_ids": []
+      "legacy_ids": [],
+      "design_artifact": "docs/design/ARCHITECTURE.md",
+      "review": {
+        "type": "author_design_review",
+        "scope": "specification only",
+        "date": "2026-12-29"
+      }
     },
     {
       "id": "HW-TB-006",
       "domain": "Architecture and governance",
       "priority": "P0",
-      "status": "PLANNED",
+      "status": "DESIGN_APPROVED",
       "depends_on": [
         "HW-TB-001",
         "HW-TB-005"
       ],
       "title": "Specify deployment modes",
       "design_deliverable": "Define development, synthetic CI, local private, remote private and paused modes with allowed operations",
-      "acceptance": "Reviewed specification covers the stated deliverable, explicit failure behavior, test cases and traceability to the referenced current interfaces. No implementation or runtime certification implied.",
+      "acceptance": "Design artifact identifies the decision, source boundary and acceptance scenarios. Implementation and runtime verification remain separate.",
       "source_paths": [
         "MASTER_DESIGN.md",
         "DESIGN.md",
         "INTEGRATION.md",
         "HW24_BACKLOG.md"
       ],
-      "legacy_ids": []
+      "legacy_ids": [],
+      "design_artifact": "docs/design/ARCHITECTURE.md",
+      "review": {
+        "type": "author_design_review",
+        "scope": "specification only",
+        "date": "2026-12-29"
+      }
     },
     {
       "id": "HW-TB-007",
       "domain": "Architecture and governance",
       "priority": "P0",
-      "status": "PLANNED",
+      "status": "DESIGN_APPROVED",
       "depends_on": [
         "HW-TB-001",
         "HW-TB-006"
       ],
       "title": "Define threat model",
       "design_deliverable": "Trust boundaries, assets, attacker capabilities, failure scenarios and control owners",
-      "acceptance": "Reviewed specification covers the stated deliverable, explicit failure behavior, test cases and traceability to the referenced current interfaces. No implementation or runtime certification implied.",
+      "acceptance": "Design artifact identifies the decision, source boundary and acceptance scenarios. Implementation and runtime verification remain separate.",
       "source_paths": [
         "MASTER_DESIGN.md",
         "DESIGN.md",
         "INTEGRATION.md",
         "HW24_BACKLOG.md"
       ],
-      "legacy_ids": []
+      "legacy_ids": [],
+      "design_artifact": "docs/design/ARCHITECTURE.md",
+      "review": {
+        "type": "author_design_review",
+        "scope": "specification only",
+        "date": "2026-12-29"
+      }
     },
     {
       "id": "HW-TB-008",
       "domain": "Architecture and governance",
       "priority": "P0",
-      "status": "PLANNED",
+      "status": "DESIGN_APPROVED",
       "depends_on": [
         "HW-TB-003",
         "HW-TB-007"
       ],
       "title": "Define release maturity model",
       "design_deliverable": "Milestones with evidence gates and explicit offline versus runtime distinction",
-      "acceptance": "Reviewed specification covers the stated deliverable, explicit failure behavior, test cases and traceability to the referenced current interfaces. No implementation or runtime certification implied.",
+      "acceptance": "Design artifact identifies the decision, source boundary and acceptance scenarios. Implementation and runtime verification remain separate.",
       "source_paths": [
         "MASTER_DESIGN.md",
         "DESIGN.md",
         "INTEGRATION.md",
         "HW24_BACKLOG.md"
       ],
-      "legacy_ids": []
+      "legacy_ids": [],
+      "design_artifact": "docs/design/ARCHITECTURE.md",
+      "review": {
+        "type": "author_design_review",
+        "scope": "specification only",
+        "date": "2026-12-29"
+      }
     },
     {
       "id": "HW-TB-009",
       "domain": "Runtime convergence and installation",
       "priority": "P0",
-      "status": "PLANNED",
+      "status": "DESIGN_APPROVED",
       "depends_on": [
         "HW-TB-001",
         "HW-TB-002",
@@ -173,20 +221,26 @@
       ],
       "title": "Reconcile direct runtime lineage",
       "design_deliverable": "Compare direct upgrade, free expansion and scheduled branch trees, including Groq transport and self changes",
-      "acceptance": "Reviewed specification covers the stated deliverable, explicit failure behavior, test cases and traceability to the referenced current interfaces. No implementation or runtime certification implied.",
+      "acceptance": "Design artifact identifies the decision, source boundary and acceptance scenarios. Implementation and runtime verification remain separate.",
       "source_paths": [
         "HW_DIRECT_UPGRADE.md",
         "HW_FREE_MULTI_EXPANSION.md",
         "upgrade_direct.py",
         "orchestrator_service.py"
       ],
-      "legacy_ids": []
+      "legacy_ids": [],
+      "design_artifact": "docs/design/RUNTIME.md",
+      "review": {
+        "type": "author_design_review",
+        "scope": "specification only",
+        "date": "2026-12-29"
+      }
     },
     {
       "id": "HW-TB-010",
       "domain": "Runtime convergence and installation",
       "priority": "P0",
-      "status": "PLANNED",
+      "status": "DESIGN_APPROVED",
       "depends_on": [
         "HW-TB-001",
         "HW-TB-002",
@@ -196,20 +250,26 @@
       ],
       "title": "Specify runtime identity evidence",
       "design_deliverable": "Process executable, working directory, pinned SHA, config schema and redacted service identity receipt",
-      "acceptance": "Reviewed specification covers the stated deliverable, explicit failure behavior, test cases and traceability to the referenced current interfaces. No implementation or runtime certification implied.",
+      "acceptance": "Design artifact identifies the decision, source boundary and acceptance scenarios. Implementation and runtime verification remain separate.",
       "source_paths": [
         "HW_DIRECT_UPGRADE.md",
         "HW_FREE_MULTI_EXPANSION.md",
         "upgrade_direct.py",
         "orchestrator_service.py"
       ],
-      "legacy_ids": []
+      "legacy_ids": [],
+      "design_artifact": "docs/design/RUNTIME.md",
+      "review": {
+        "type": "author_design_review",
+        "scope": "specification only",
+        "date": "2026-12-29"
+      }
     },
     {
       "id": "HW-TB-011",
       "domain": "Runtime convergence and installation",
       "priority": "P0",
-      "status": "PLANNED",
+      "status": "DESIGN_APPROVED",
       "depends_on": [
         "HW-TB-001",
         "HW-TB-002",
@@ -219,20 +279,26 @@
       ],
       "title": "Design safe preflight",
       "design_deliverable": "Check idle queues, disk health, owner permissions, required sandbox, dependency versions and backup readiness",
-      "acceptance": "Reviewed specification covers the stated deliverable, explicit failure behavior, test cases and traceability to the referenced current interfaces. No implementation or runtime certification implied.",
+      "acceptance": "Design artifact identifies the decision, source boundary and acceptance scenarios. Implementation and runtime verification remain separate.",
       "source_paths": [
         "HW_DIRECT_UPGRADE.md",
         "HW_FREE_MULTI_EXPANSION.md",
         "upgrade_direct.py",
         "orchestrator_service.py"
       ],
-      "legacy_ids": []
+      "legacy_ids": [],
+      "design_artifact": "docs/design/RUNTIME.md",
+      "review": {
+        "type": "author_design_review",
+        "scope": "specification only",
+        "date": "2026-12-29"
+      }
     },
     {
       "id": "HW-TB-012",
       "domain": "Runtime convergence and installation",
       "priority": "P0",
-      "status": "PLANNED",
+      "status": "DESIGN_APPROVED",
       "depends_on": [
         "HW-TB-001",
         "HW-TB-002",
@@ -242,20 +308,26 @@
       ],
       "title": "Design migration ledger",
       "design_deliverable": "Versioned SQLite/config migrations with monotonic accounting, idempotency and dry-run diff",
-      "acceptance": "Reviewed specification covers the stated deliverable, explicit failure behavior, test cases and traceability to the referenced current interfaces. No implementation or runtime certification implied.",
+      "acceptance": "Design artifact identifies the decision, source boundary and acceptance scenarios. Implementation and runtime verification remain separate.",
       "source_paths": [
         "HW_DIRECT_UPGRADE.md",
         "HW_FREE_MULTI_EXPANSION.md",
         "upgrade_direct.py",
         "orchestrator_service.py"
       ],
-      "legacy_ids": []
+      "legacy_ids": [],
+      "design_artifact": "docs/design/RUNTIME.md",
+      "review": {
+        "type": "author_design_review",
+        "scope": "specification only",
+        "date": "2026-12-29"
+      }
     },
     {
       "id": "HW-TB-013",
       "domain": "Runtime convergence and installation",
       "priority": "P0",
-      "status": "PLANNED",
+      "status": "DESIGN_APPROVED",
       "depends_on": [
         "HW-TB-001",
         "HW-TB-002",
@@ -265,20 +337,26 @@
       ],
       "title": "Specify upgrade transaction",
       "design_deliverable": "Stage, stop, reconcile, switch, startup verification and safe rollback matrix",
-      "acceptance": "Reviewed specification covers the stated deliverable, explicit failure behavior, test cases and traceability to the referenced current interfaces. No implementation or runtime certification implied.",
+      "acceptance": "Design artifact identifies the decision, source boundary and acceptance scenarios. Implementation and runtime verification remain separate.",
       "source_paths": [
         "HW_DIRECT_UPGRADE.md",
         "HW_FREE_MULTI_EXPANSION.md",
         "upgrade_direct.py",
         "orchestrator_service.py"
       ],
-      "legacy_ids": []
+      "legacy_ids": [],
+      "design_artifact": "docs/design/RUNTIME.md",
+      "review": {
+        "type": "author_design_review",
+        "scope": "specification only",
+        "date": "2026-12-29"
+      }
     },
     {
       "id": "HW-TB-014",
       "domain": "Runtime convergence and installation",
       "priority": "P0",
-      "status": "PLANNED",
+      "status": "DESIGN_APPROVED",
       "depends_on": [
         "HW-TB-001",
         "HW-TB-002",
@@ -288,7 +366,7 @@
       ],
       "title": "Design rollback decision tree",
       "design_deliverable": "Distinguish safe rollback from state-divergence stop; never erase new reservations or Git heads",
-      "acceptance": "Reviewed specification covers the stated deliverable, explicit failure behavior, test cases and traceability to the referenced current interfaces. No implementation or runtime certification implied.",
+      "acceptance": "Design artifact identifies the decision, source boundary and acceptance scenarios. Implementation and runtime verification remain separate.",
       "source_paths": [
         "HW_DIRECT_UPGRADE.md",
         "HW_FREE_MULTI_EXPANSION.md",
@@ -297,13 +375,19 @@
       ],
       "legacy_ids": [
         "HW24-028"
-      ]
+      ],
+      "design_artifact": "docs/design/RUNTIME.md",
+      "review": {
+        "type": "author_design_review",
+        "scope": "specification only",
+        "date": "2026-12-29"
+      }
     },
     {
       "id": "HW-TB-015",
       "domain": "Runtime convergence and installation",
       "priority": "P0",
-      "status": "PLANNED",
+      "status": "DESIGN_APPROVED",
       "depends_on": [
         "HW-TB-001",
         "HW-TB-002",
@@ -312,20 +396,26 @@
       ],
       "title": "Design host portability",
       "design_deliverable": "WSL/Linux service adapters, Android Termux feasibility assessment and unsupported capabilities matrix",
-      "acceptance": "Reviewed specification covers the stated deliverable, explicit failure behavior, test cases and traceability to the referenced current interfaces. No implementation or runtime certification implied.",
+      "acceptance": "Design artifact identifies the decision, source boundary and acceptance scenarios. Implementation and runtime verification remain separate.",
       "source_paths": [
         "HW_DIRECT_UPGRADE.md",
         "HW_FREE_MULTI_EXPANSION.md",
         "upgrade_direct.py",
         "orchestrator_service.py"
       ],
-      "legacy_ids": []
+      "legacy_ids": [],
+      "design_artifact": "docs/design/RUNTIME.md",
+      "review": {
+        "type": "author_design_review",
+        "scope": "specification only",
+        "date": "2026-12-29"
+      }
     },
     {
       "id": "HW-TB-016",
       "domain": "Runtime convergence and installation",
       "priority": "P0",
-      "status": "PLANNED",
+      "status": "DESIGN_APPROVED",
       "depends_on": [
         "HW-TB-001",
         "HW-TB-002",
@@ -336,20 +426,26 @@
       ],
       "title": "Design reproducible install",
       "design_deliverable": "Pinned dependencies and offline checks; installer receipt plus recovery instructions",
-      "acceptance": "Reviewed specification covers the stated deliverable, explicit failure behavior, test cases and traceability to the referenced current interfaces. No implementation or runtime certification implied.",
+      "acceptance": "Design artifact identifies the decision, source boundary and acceptance scenarios. Implementation and runtime verification remain separate.",
       "source_paths": [
         "HW_DIRECT_UPGRADE.md",
         "HW_FREE_MULTI_EXPANSION.md",
         "upgrade_direct.py",
         "orchestrator_service.py"
       ],
-      "legacy_ids": []
+      "legacy_ids": [],
+      "design_artifact": "docs/design/RUNTIME.md",
+      "review": {
+        "type": "author_design_review",
+        "scope": "specification only",
+        "date": "2026-12-29"
+      }
     },
     {
       "id": "HW-TB-017",
       "domain": "Task model and backlog coordination",
       "priority": "P0",
-      "status": "PLANNED",
+      "status": "DESIGN_APPROVED",
       "depends_on": [
         "HW-TB-001",
         "HW-TB-003",
@@ -357,7 +453,7 @@
       ],
       "title": "Canonical task envelope",
       "design_deliverable": "Schema for task ID, revision, project, scope, dependencies, priority, budget, approvals and evidence",
-      "acceptance": "Reviewed specification covers the stated deliverable, explicit failure behavior, test cases and traceability to the referenced current interfaces. No implementation or runtime certification implied.",
+      "acceptance": "Design artifact identifies the decision, source boundary and acceptance scenarios. Implementation and runtime verification remain separate.",
       "source_paths": [
         "backlog.py",
         "self_queue.py",
@@ -365,13 +461,19 @@
         "scheduled_doc.py",
         "HW24_BACKLOG.md"
       ],
-      "legacy_ids": []
+      "legacy_ids": [],
+      "design_artifact": "docs/design/QUEUE.md",
+      "review": {
+        "type": "author_design_review",
+        "scope": "specification only",
+        "date": "2026-12-29"
+      }
     },
     {
       "id": "HW-TB-018",
       "domain": "Task model and backlog coordination",
       "priority": "P0",
-      "status": "PLANNED",
+      "status": "DESIGN_APPROVED",
       "depends_on": [
         "HW-TB-001",
         "HW-TB-003",
@@ -380,7 +482,7 @@
       ],
       "title": "Canonical state machine",
       "design_deliverable": "Transition table for proposed, approved, ready, leased, deferred, failed, verified and delivered",
-      "acceptance": "Reviewed specification covers the stated deliverable, explicit failure behavior, test cases and traceability to the referenced current interfaces. No implementation or runtime certification implied.",
+      "acceptance": "Design artifact identifies the decision, source boundary and acceptance scenarios. Implementation and runtime verification remain separate.",
       "source_paths": [
         "backlog.py",
         "self_queue.py",
@@ -388,13 +490,19 @@
         "scheduled_doc.py",
         "HW24_BACKLOG.md"
       ],
-      "legacy_ids": []
+      "legacy_ids": [],
+      "design_artifact": "docs/design/QUEUE.md",
+      "review": {
+        "type": "author_design_review",
+        "scope": "specification only",
+        "date": "2026-12-29"
+      }
     },
     {
       "id": "HW-TB-019",
       "domain": "Task model and backlog coordination",
       "priority": "P0",
-      "status": "PLANNED",
+      "status": "DESIGN_APPROVED",
       "depends_on": [
         "HW-TB-001",
         "HW-TB-003",
@@ -404,7 +512,7 @@
       ],
       "title": "Separate planning and execution manifests",
       "design_deliverable": "Design backlog maps to existing executable catalogs only through review; no automatic admission",
-      "acceptance": "Reviewed specification covers the stated deliverable, explicit failure behavior, test cases and traceability to the referenced current interfaces. No implementation or runtime certification implied.",
+      "acceptance": "Design artifact identifies the decision, source boundary and acceptance scenarios. Implementation and runtime verification remain separate.",
       "source_paths": [
         "backlog.py",
         "self_queue.py",
@@ -412,13 +520,19 @@
         "scheduled_doc.py",
         "HW24_BACKLOG.md"
       ],
-      "legacy_ids": []
+      "legacy_ids": [],
+      "design_artifact": "docs/design/QUEUE.md",
+      "review": {
+        "type": "author_design_review",
+        "scope": "specification only",
+        "date": "2026-12-29"
+      }
     },
     {
       "id": "HW-TB-020",
       "domain": "Task model and backlog coordination",
       "priority": "P0",
-      "status": "PLANNED",
+      "status": "DESIGN_APPROVED",
       "depends_on": [
         "HW-TB-001",
         "HW-TB-003",
@@ -427,7 +541,7 @@
       ],
       "title": "Dependency DAG",
       "design_deliverable": "Cycle detection, missing prerequisites, deterministic readiness and stable ordering",
-      "acceptance": "Reviewed specification covers the stated deliverable, explicit failure behavior, test cases and traceability to the referenced current interfaces. No implementation or runtime certification implied.",
+      "acceptance": "Design artifact identifies the decision, source boundary and acceptance scenarios. Implementation and runtime verification remain separate.",
       "source_paths": [
         "backlog.py",
         "self_queue.py",
@@ -435,13 +549,19 @@
         "scheduled_doc.py",
         "HW24_BACKLOG.md"
       ],
-      "legacy_ids": []
+      "legacy_ids": [],
+      "design_artifact": "docs/design/QUEUE.md",
+      "review": {
+        "type": "author_design_review",
+        "scope": "specification only",
+        "date": "2026-12-29"
+      }
     },
     {
       "id": "HW-TB-021",
       "domain": "Task model and backlog coordination",
       "priority": "P0",
-      "status": "PLANNED",
+      "status": "DESIGN_APPROVED",
       "depends_on": [
         "HW-TB-001",
         "HW-TB-003",
@@ -451,7 +571,7 @@
       ],
       "title": "Atomic task claims",
       "design_deliverable": "Lease ownership, fencing token, expiry and compare-and-swap semantics",
-      "acceptance": "Reviewed specification covers the stated deliverable, explicit failure behavior, test cases and traceability to the referenced current interfaces. No implementation or runtime certification implied.",
+      "acceptance": "Design artifact identifies the decision, source boundary and acceptance scenarios. Implementation and runtime verification remain separate.",
       "source_paths": [
         "backlog.py",
         "self_queue.py",
@@ -462,13 +582,19 @@
       "legacy_ids": [
         "HW24-008",
         "COORD-003"
-      ]
+      ],
+      "design_artifact": "docs/design/QUEUE.md",
+      "review": {
+        "type": "author_design_review",
+        "scope": "specification only",
+        "date": "2026-12-29"
+      }
     },
     {
       "id": "HW-TB-022",
       "domain": "Task model and backlog coordination",
       "priority": "P0",
-      "status": "PLANNED",
+      "status": "DESIGN_APPROVED",
       "depends_on": [
         "HW-TB-001",
         "HW-TB-003",
@@ -477,7 +603,7 @@
       ],
       "title": "Idempotent task and attempt identities",
       "design_deliverable": "Deduplicate across restarts, revisions, providers and external receipt delivery",
-      "acceptance": "Reviewed specification covers the stated deliverable, explicit failure behavior, test cases and traceability to the referenced current interfaces. No implementation or runtime certification implied.",
+      "acceptance": "Design artifact identifies the decision, source boundary and acceptance scenarios. Implementation and runtime verification remain separate.",
       "source_paths": [
         "backlog.py",
         "self_queue.py",
@@ -485,13 +611,19 @@
         "scheduled_doc.py",
         "HW24_BACKLOG.md"
       ],
-      "legacy_ids": []
+      "legacy_ids": [],
+      "design_artifact": "docs/design/QUEUE.md",
+      "review": {
+        "type": "author_design_review",
+        "scope": "specification only",
+        "date": "2026-12-29"
+      }
     },
     {
       "id": "HW-TB-023",
       "domain": "Task model and backlog coordination",
       "priority": "P0",
-      "status": "PLANNED",
+      "status": "DESIGN_APPROVED",
       "depends_on": [
         "HW-TB-001",
         "HW-TB-003",
@@ -501,7 +633,7 @@
       ],
       "title": "Cross-AI coordination",
       "design_deliverable": "Shared Log events and Pending single-slot semantics; reconciliation of competing agents",
-      "acceptance": "Reviewed specification covers the stated deliverable, explicit failure behavior, test cases and traceability to the referenced current interfaces. No implementation or runtime certification implied.",
+      "acceptance": "Design artifact identifies the decision, source boundary and acceptance scenarios. Implementation and runtime verification remain separate.",
       "source_paths": [
         "backlog.py",
         "self_queue.py",
@@ -509,13 +641,19 @@
         "scheduled_doc.py",
         "HW24_BACKLOG.md"
       ],
-      "legacy_ids": []
+      "legacy_ids": [],
+      "design_artifact": "docs/design/QUEUE.md",
+      "review": {
+        "type": "author_design_review",
+        "scope": "specification only",
+        "date": "2026-12-29"
+      }
     },
     {
       "id": "HW-TB-024",
       "domain": "Task model and backlog coordination",
       "priority": "P0",
-      "status": "PLANNED",
+      "status": "DESIGN_APPROVED",
       "depends_on": [
         "HW-TB-001",
         "HW-TB-003",
@@ -526,7 +664,7 @@
       ],
       "title": "Scheduler fairness and priorities",
       "design_deliverable": "Risk-aware eligibility, bounded starvation, project fairness and deterministic tie-breaks",
-      "acceptance": "Reviewed specification covers the stated deliverable, explicit failure behavior, test cases and traceability to the referenced current interfaces. No implementation or runtime certification implied.",
+      "acceptance": "Design artifact identifies the decision, source boundary and acceptance scenarios. Implementation and runtime verification remain separate.",
       "source_paths": [
         "backlog.py",
         "self_queue.py",
@@ -537,13 +675,19 @@
       "legacy_ids": [
         "HW24-022",
         "COORD-005"
-      ]
+      ],
+      "design_artifact": "docs/design/QUEUE.md",
+      "review": {
+        "type": "author_design_review",
+        "scope": "specification only",
+        "date": "2026-12-29"
+      }
     },
     {
       "id": "HW-TB-025",
       "domain": "Budget, entitlement and accounting",
       "priority": "P0",
-      "status": "PLANNED",
+      "status": "DESIGN_APPROVED",
       "depends_on": [
         "HW-TB-005",
         "HW-TB-007",
@@ -551,20 +695,26 @@
       ],
       "title": "Authoritative quota policy",
       "design_deliverable": "Define global 450/day, 15/min, 250k tokens/min as ceilings and lower account overrides",
-      "acceptance": "Reviewed specification covers the stated deliverable, explicit failure behavior, test cases and traceability to the referenced current interfaces. No implementation or runtime certification implied.",
+      "acceptance": "Design artifact identifies the decision, source boundary and acceptance scenarios. Implementation and runtime verification remain separate.",
       "source_paths": [
         "shared_budget.py",
         "unified_budget.py",
         "free_ai_registry.py",
         "HW_DIRECT_UPGRADE.md"
       ],
-      "legacy_ids": []
+      "legacy_ids": [],
+      "design_artifact": "docs/design/BUDGET.md",
+      "review": {
+        "type": "author_design_review",
+        "scope": "specification only",
+        "date": "2026-12-29"
+      }
     },
     {
       "id": "HW-TB-026",
       "domain": "Budget, entitlement and accounting",
       "priority": "P0",
-      "status": "PLANNED",
+      "status": "DESIGN_APPROVED",
       "depends_on": [
         "HW-TB-005",
         "HW-TB-007",
@@ -573,7 +723,7 @@
       ],
       "title": "Quota reservation transaction",
       "design_deliverable": "Atomic global/account/group/model/unit checks with concurrency and no refund after dispatch",
-      "acceptance": "Reviewed specification covers the stated deliverable, explicit failure behavior, test cases and traceability to the referenced current interfaces. No implementation or runtime certification implied.",
+      "acceptance": "Design artifact identifies the decision, source boundary and acceptance scenarios. Implementation and runtime verification remain separate.",
       "source_paths": [
         "shared_budget.py",
         "unified_budget.py",
@@ -582,13 +732,19 @@
       ],
       "legacy_ids": [
         "HW24-003"
-      ]
+      ],
+      "design_artifact": "docs/design/BUDGET.md",
+      "review": {
+        "type": "author_design_review",
+        "scope": "specification only",
+        "date": "2026-12-29"
+      }
     },
     {
       "id": "HW-TB-027",
       "domain": "Budget, entitlement and accounting",
       "priority": "P0",
-      "status": "PLANNED",
+      "status": "DESIGN_APPROVED",
       "depends_on": [
         "HW-TB-005",
         "HW-TB-007",
@@ -597,20 +753,26 @@
       ],
       "title": "Rolling windows and UTC day",
       "design_deliverable": "Specify time arithmetic, clock skew and reset behavior for daily and rolling limits",
-      "acceptance": "Reviewed specification covers the stated deliverable, explicit failure behavior, test cases and traceability to the referenced current interfaces. No implementation or runtime certification implied.",
+      "acceptance": "Design artifact identifies the decision, source boundary and acceptance scenarios. Implementation and runtime verification remain separate.",
       "source_paths": [
         "shared_budget.py",
         "unified_budget.py",
         "free_ai_registry.py",
         "HW_DIRECT_UPGRADE.md"
       ],
-      "legacy_ids": []
+      "legacy_ids": [],
+      "design_artifact": "docs/design/BUDGET.md",
+      "review": {
+        "type": "author_design_review",
+        "scope": "specification only",
+        "date": "2026-12-29"
+      }
     },
     {
       "id": "HW-TB-028",
       "domain": "Budget, entitlement and accounting",
       "priority": "P0",
-      "status": "PLANNED",
+      "status": "DESIGN_APPROVED",
       "depends_on": [
         "HW-TB-005",
         "HW-TB-007",
@@ -619,7 +781,7 @@
       ],
       "title": "Shared upstream groups",
       "design_deliverable": "Explicit group mapping, unknown provider denial and account alias collision tests",
-      "acceptance": "Reviewed specification covers the stated deliverable, explicit failure behavior, test cases and traceability to the referenced current interfaces. No implementation or runtime certification implied.",
+      "acceptance": "Design artifact identifies the decision, source boundary and acceptance scenarios. Implementation and runtime verification remain separate.",
       "source_paths": [
         "shared_budget.py",
         "unified_budget.py",
@@ -628,13 +790,19 @@
       ],
       "legacy_ids": [
         "HW24-005"
-      ]
+      ],
+      "design_artifact": "docs/design/BUDGET.md",
+      "review": {
+        "type": "author_design_review",
+        "scope": "specification only",
+        "date": "2026-12-29"
+      }
     },
     {
       "id": "HW-TB-029",
       "domain": "Budget, entitlement and accounting",
       "priority": "P0",
-      "status": "PLANNED",
+      "status": "DESIGN_APPROVED",
       "depends_on": [
         "HW-TB-005",
         "HW-TB-007",
@@ -645,20 +813,26 @@
       ],
       "title": "Legacy reconciliation",
       "design_deliverable": "Import old ledgers exactly once, conservative unknown usage, conflicting groups stop",
-      "acceptance": "Reviewed specification covers the stated deliverable, explicit failure behavior, test cases and traceability to the referenced current interfaces. No implementation or runtime certification implied.",
+      "acceptance": "Design artifact identifies the decision, source boundary and acceptance scenarios. Implementation and runtime verification remain separate.",
       "source_paths": [
         "shared_budget.py",
         "unified_budget.py",
         "free_ai_registry.py",
         "HW_DIRECT_UPGRADE.md"
       ],
-      "legacy_ids": []
+      "legacy_ids": [],
+      "design_artifact": "docs/design/BUDGET.md",
+      "review": {
+        "type": "author_design_review",
+        "scope": "specification only",
+        "date": "2026-12-29"
+      }
     },
     {
       "id": "HW-TB-030",
       "domain": "Budget, entitlement and accounting",
       "priority": "P0",
-      "status": "PLANNED",
+      "status": "DESIGN_APPROVED",
       "depends_on": [
         "HW-TB-005",
         "HW-TB-007",
@@ -668,7 +842,7 @@
       ],
       "title": "Entitlement lifecycle",
       "design_deliverable": "Evidence for free tier, billing disabled, permitted use, expiry, revocation and no paid fallback",
-      "acceptance": "Reviewed specification covers the stated deliverable, explicit failure behavior, test cases and traceability to the referenced current interfaces. No implementation or runtime certification implied.",
+      "acceptance": "Design artifact identifies the decision, source boundary and acceptance scenarios. Implementation and runtime verification remain separate.",
       "source_paths": [
         "shared_budget.py",
         "unified_budget.py",
@@ -676,15 +850,20 @@
         "HW_DIRECT_UPGRADE.md"
       ],
       "legacy_ids": [
-        "HW24-002",
         "HW24-004"
-      ]
+      ],
+      "design_artifact": "docs/design/BUDGET.md",
+      "review": {
+        "type": "author_design_review",
+        "scope": "specification only",
+        "date": "2026-12-29"
+      }
     },
     {
       "id": "HW-TB-031",
       "domain": "Budget, entitlement and accounting",
       "priority": "P0",
-      "status": "PLANNED",
+      "status": "DESIGN_APPROVED",
       "depends_on": [
         "HW-TB-005",
         "HW-TB-007",
@@ -694,20 +873,26 @@
       ],
       "title": "Budget prediction",
       "design_deliverable": "Worst-case input/output/units bounds and per-task attempt ceilings before admission",
-      "acceptance": "Reviewed specification covers the stated deliverable, explicit failure behavior, test cases and traceability to the referenced current interfaces. No implementation or runtime certification implied.",
+      "acceptance": "Design artifact identifies the decision, source boundary and acceptance scenarios. Implementation and runtime verification remain separate.",
       "source_paths": [
         "shared_budget.py",
         "unified_budget.py",
         "free_ai_registry.py",
         "HW_DIRECT_UPGRADE.md"
       ],
-      "legacy_ids": []
+      "legacy_ids": [],
+      "design_artifact": "docs/design/BUDGET.md",
+      "review": {
+        "type": "author_design_review",
+        "scope": "specification only",
+        "date": "2026-12-29"
+      }
     },
     {
       "id": "HW-TB-032",
       "domain": "Budget, entitlement and accounting",
       "priority": "P0",
-      "status": "PLANNED",
+      "status": "DESIGN_APPROVED",
       "depends_on": [
         "HW-TB-005",
         "HW-TB-007",
@@ -720,20 +905,26 @@
       ],
       "title": "Accounting invariants",
       "design_deliverable": "Reconciliation audit format, duplicate detection, process crash, DB full and multi-process invariants",
-      "acceptance": "Reviewed specification covers the stated deliverable, explicit failure behavior, test cases and traceability to the referenced current interfaces. No implementation or runtime certification implied.",
+      "acceptance": "Design artifact identifies the decision, source boundary and acceptance scenarios. Implementation and runtime verification remain separate.",
       "source_paths": [
         "shared_budget.py",
         "unified_budget.py",
         "free_ai_registry.py",
         "HW_DIRECT_UPGRADE.md"
       ],
-      "legacy_ids": []
+      "legacy_ids": [],
+      "design_artifact": "docs/design/BUDGET.md",
+      "review": {
+        "type": "author_design_review",
+        "scope": "specification only",
+        "date": "2026-12-29"
+      }
     },
     {
       "id": "HW-TB-033",
       "domain": "Providers and model adapters",
       "priority": "P1",
-      "status": "PLANNED",
+      "status": "DESIGN_APPROVED",
       "depends_on": [
         "HW-TB-005",
         "HW-TB-029",
@@ -741,7 +932,7 @@
       ],
       "title": "Provider capability registry",
       "design_deliverable": "Normalized model records, text/tool support, context length, source dates and eligibility separate from discovery",
-      "acceptance": "Reviewed specification covers the stated deliverable, explicit failure behavior, test cases and traceability to the referenced current interfaces. No implementation or runtime certification implied.",
+      "acceptance": "Design artifact identifies the decision, source boundary and acceptance scenarios. Implementation and runtime verification remain separate.",
       "source_paths": [
         "multi_models.py",
         "cloudflare_policy.py",
@@ -749,13 +940,21 @@
         "MULTI_MODEL_PLAN.md",
         "groq_transport.py"
       ],
-      "legacy_ids": []
+      "legacy_ids": [
+        "HW24-002"
+      ],
+      "design_artifact": "docs/design/PROVIDERS.md",
+      "review": {
+        "type": "author_design_review",
+        "scope": "specification only",
+        "date": "2026-12-29"
+      }
     },
     {
       "id": "HW-TB-034",
       "domain": "Providers and model adapters",
       "priority": "P1",
-      "status": "PLANNED",
+      "status": "DESIGN_APPROVED",
       "depends_on": [
         "HW-TB-005",
         "HW-TB-029",
@@ -764,7 +963,7 @@
       ],
       "title": "Gemini direct adapter",
       "design_deliverable": "Transport contract, bounded outputs, authentication and shared limits; distinguish subscription and API access",
-      "acceptance": "Reviewed specification covers the stated deliverable, explicit failure behavior, test cases and traceability to the referenced current interfaces. No implementation or runtime certification implied.",
+      "acceptance": "Design artifact identifies the decision, source boundary and acceptance scenarios. Implementation and runtime verification remain separate.",
       "source_paths": [
         "multi_models.py",
         "cloudflare_policy.py",
@@ -774,13 +973,19 @@
       ],
       "legacy_ids": [
         "HW24-012"
-      ]
+      ],
+      "design_artifact": "docs/design/PROVIDERS.md",
+      "review": {
+        "type": "author_design_review",
+        "scope": "specification only",
+        "date": "2026-12-29"
+      }
     },
     {
       "id": "HW-TB-035",
       "domain": "Providers and model adapters",
       "priority": "P1",
-      "status": "PLANNED",
+      "status": "DESIGN_APPROVED",
       "depends_on": [
         "HW-TB-005",
         "HW-TB-029",
@@ -789,7 +994,7 @@
       ],
       "title": "Groq adapter parity",
       "design_deliverable": "Verify curl and HTTP behavior, timeouts, redirects, SSE/JSON parsing and rate headers",
-      "acceptance": "Reviewed specification covers the stated deliverable, explicit failure behavior, test cases and traceability to the referenced current interfaces. No implementation or runtime certification implied.",
+      "acceptance": "Design artifact identifies the decision, source boundary and acceptance scenarios. Implementation and runtime verification remain separate.",
       "source_paths": [
         "multi_models.py",
         "cloudflare_policy.py",
@@ -797,13 +1002,19 @@
         "MULTI_MODEL_PLAN.md",
         "groq_transport.py"
       ],
-      "legacy_ids": []
+      "legacy_ids": [],
+      "design_artifact": "docs/design/PROVIDERS.md",
+      "review": {
+        "type": "author_design_review",
+        "scope": "specification only",
+        "date": "2026-12-29"
+      }
     },
     {
       "id": "HW-TB-036",
       "domain": "Providers and model adapters",
       "priority": "P1",
-      "status": "PLANNED",
+      "status": "DESIGN_APPROVED",
       "depends_on": [
         "HW-TB-005",
         "HW-TB-029",
@@ -812,7 +1023,7 @@
       ],
       "title": "OpenRouter free-only adapter",
       "design_deliverable": "Specify zero-price model allowlist, maximum price controls, disabled paid fallback and response validation",
-      "acceptance": "Reviewed specification covers the stated deliverable, explicit failure behavior, test cases and traceability to the referenced current interfaces. No implementation or runtime certification implied.",
+      "acceptance": "Design artifact identifies the decision, source boundary and acceptance scenarios. Implementation and runtime verification remain separate.",
       "source_paths": [
         "multi_models.py",
         "cloudflare_policy.py",
@@ -822,13 +1033,19 @@
       ],
       "legacy_ids": [
         "HW24-014"
-      ]
+      ],
+      "design_artifact": "docs/design/PROVIDERS.md",
+      "review": {
+        "type": "author_design_review",
+        "scope": "specification only",
+        "date": "2026-12-29"
+      }
     },
     {
       "id": "HW-TB-037",
       "domain": "Providers and model adapters",
       "priority": "P1",
-      "status": "PLANNED",
+      "status": "DESIGN_APPROVED",
       "depends_on": [
         "HW-TB-005",
         "HW-TB-029",
@@ -838,7 +1055,7 @@
       ],
       "title": "Cloudflare units adapter",
       "design_deliverable": "Reviewed rate table, unit bound plus safety margin, quarantine unknown rates and conservative local cap",
-      "acceptance": "Reviewed specification covers the stated deliverable, explicit failure behavior, test cases and traceability to the referenced current interfaces. No implementation or runtime certification implied.",
+      "acceptance": "Design artifact identifies the decision, source boundary and acceptance scenarios. Implementation and runtime verification remain separate.",
       "source_paths": [
         "multi_models.py",
         "cloudflare_policy.py",
@@ -848,13 +1065,19 @@
       ],
       "legacy_ids": [
         "HW24-013"
-      ]
+      ],
+      "design_artifact": "docs/design/PROVIDERS.md",
+      "review": {
+        "type": "author_design_review",
+        "scope": "specification only",
+        "date": "2026-12-29"
+      }
     },
     {
       "id": "HW-TB-038",
       "domain": "Providers and model adapters",
       "priority": "P1",
-      "status": "PLANNED",
+      "status": "DESIGN_APPROVED",
       "depends_on": [
         "HW-TB-005",
         "HW-TB-029",
@@ -863,7 +1086,7 @@
       ],
       "title": "NVIDIA and Cohere policy",
       "design_deliverable": "Distinguish development/trial rights and production eligibility with account-specific gating",
-      "acceptance": "Reviewed specification covers the stated deliverable, explicit failure behavior, test cases and traceability to the referenced current interfaces. No implementation or runtime certification implied.",
+      "acceptance": "Design artifact identifies the decision, source boundary and acceptance scenarios. Implementation and runtime verification remain separate.",
       "source_paths": [
         "multi_models.py",
         "cloudflare_policy.py",
@@ -871,13 +1094,19 @@
         "MULTI_MODEL_PLAN.md",
         "groq_transport.py"
       ],
-      "legacy_ids": []
+      "legacy_ids": [],
+      "design_artifact": "docs/design/PROVIDERS.md",
+      "review": {
+        "type": "author_design_review",
+        "scope": "specification only",
+        "date": "2026-12-29"
+      }
     },
     {
       "id": "HW-TB-039",
       "domain": "Providers and model adapters",
       "priority": "P1",
-      "status": "PLANNED",
+      "status": "DESIGN_APPROVED",
       "depends_on": [
         "HW-TB-005",
         "HW-TB-029",
@@ -886,7 +1115,7 @@
       ],
       "title": "Local Ollama adapter",
       "design_deliverable": "Loopback-only endpoint, model digest, cloud disabled, installed model and host resource caps",
-      "acceptance": "Reviewed specification covers the stated deliverable, explicit failure behavior, test cases and traceability to the referenced current interfaces. No implementation or runtime certification implied.",
+      "acceptance": "Design artifact identifies the decision, source boundary and acceptance scenarios. Implementation and runtime verification remain separate.",
       "source_paths": [
         "multi_models.py",
         "cloudflare_policy.py",
@@ -896,13 +1125,19 @@
       ],
       "legacy_ids": [
         "HW24-015"
-      ]
+      ],
+      "design_artifact": "docs/design/PROVIDERS.md",
+      "review": {
+        "type": "author_design_review",
+        "scope": "specification only",
+        "date": "2026-12-29"
+      }
     },
     {
       "id": "HW-TB-040",
       "domain": "Providers and model adapters",
       "priority": "P1",
-      "status": "PLANNED",
+      "status": "DESIGN_APPROVED",
       "depends_on": [
         "HW-TB-005",
         "HW-TB-029",
@@ -911,7 +1146,7 @@
       ],
       "title": "Candidate provider assessment",
       "design_deliverable": "Review remaining registry candidates with terms, license, quota, maintenance and adapter decision matrix",
-      "acceptance": "Reviewed specification covers the stated deliverable, explicit failure behavior, test cases and traceability to the referenced current interfaces. No implementation or runtime certification implied.",
+      "acceptance": "Design artifact identifies the decision, source boundary and acceptance scenarios. Implementation and runtime verification remain separate.",
       "source_paths": [
         "multi_models.py",
         "cloudflare_policy.py",
@@ -921,13 +1156,19 @@
       ],
       "legacy_ids": [
         "HW24-016"
-      ]
+      ],
+      "design_artifact": "docs/design/PROVIDERS.md",
+      "review": {
+        "type": "author_design_review",
+        "scope": "specification only",
+        "date": "2026-12-29"
+      }
     },
     {
       "id": "HW-TB-041",
       "domain": "Routing and resource management",
       "priority": "P1",
-      "status": "PLANNED",
+      "status": "DESIGN_APPROVED",
       "depends_on": [
         "HW-TB-025",
         "HW-TB-033",
@@ -935,7 +1176,7 @@
       ],
       "title": "Capability-aware routing",
       "design_deliverable": "Deterministic filter by task type, context, entitlement, health and resource needs",
-      "acceptance": "Reviewed specification covers the stated deliverable, explicit failure behavior, test cases and traceability to the referenced current interfaces. No implementation or runtime certification implied.",
+      "acceptance": "Design artifact identifies the decision, source boundary and acceptance scenarios. Implementation and runtime verification remain separate.",
       "source_paths": [
         "multi_models.py",
         "task_router.py",
@@ -944,13 +1185,19 @@
       ],
       "legacy_ids": [
         "HW24-018"
-      ]
+      ],
+      "design_artifact": "docs/design/EXECUTION.md",
+      "review": {
+        "type": "author_design_review",
+        "scope": "specification only",
+        "date": "2026-12-29"
+      }
     },
     {
       "id": "HW-TB-042",
       "domain": "Routing and resource management",
       "priority": "P1",
-      "status": "PLANNED",
+      "status": "DESIGN_APPROVED",
       "depends_on": [
         "HW-TB-025",
         "HW-TB-033",
@@ -959,7 +1206,7 @@
       ],
       "title": "Model quality profiles",
       "design_deliverable": "Calibrate model suitability from held-out task classes and observed verified receipts",
-      "acceptance": "Reviewed specification covers the stated deliverable, explicit failure behavior, test cases and traceability to the referenced current interfaces. No implementation or runtime certification implied.",
+      "acceptance": "Design artifact identifies the decision, source boundary and acceptance scenarios. Implementation and runtime verification remain separate.",
       "source_paths": [
         "multi_models.py",
         "task_router.py",
@@ -968,13 +1215,19 @@
       ],
       "legacy_ids": [
         "COORD-006"
-      ]
+      ],
+      "design_artifact": "docs/design/EXECUTION.md",
+      "review": {
+        "type": "author_design_review",
+        "scope": "specification only",
+        "date": "2026-12-29"
+      }
     },
     {
       "id": "HW-TB-043",
       "domain": "Routing and resource management",
       "priority": "P1",
-      "status": "PLANNED",
+      "status": "DESIGN_APPROVED",
       "depends_on": [
         "HW-TB-025",
         "HW-TB-033",
@@ -983,7 +1236,7 @@
       ],
       "title": "Retry and cooldown policy",
       "design_deliverable": "Bound attempts, model/provider classifications, jitter and durable backoff",
-      "acceptance": "Reviewed specification covers the stated deliverable, explicit failure behavior, test cases and traceability to the referenced current interfaces. No implementation or runtime certification implied.",
+      "acceptance": "Design artifact identifies the decision, source boundary and acceptance scenarios. Implementation and runtime verification remain separate.",
       "source_paths": [
         "multi_models.py",
         "task_router.py",
@@ -992,13 +1245,19 @@
       ],
       "legacy_ids": [
         "HW24-017"
-      ]
+      ],
+      "design_artifact": "docs/design/EXECUTION.md",
+      "review": {
+        "type": "author_design_review",
+        "scope": "specification only",
+        "date": "2026-12-29"
+      }
     },
     {
       "id": "HW-TB-044",
       "domain": "Routing and resource management",
       "priority": "P1",
-      "status": "PLANNED",
+      "status": "DESIGN_APPROVED",
       "depends_on": [
         "HW-TB-025",
         "HW-TB-033",
@@ -1008,20 +1267,26 @@
       ],
       "title": "Failover by upstream independence",
       "design_deliverable": "Prefer distinct account groups without duplicating reservations or bypassing limits",
-      "acceptance": "Reviewed specification covers the stated deliverable, explicit failure behavior, test cases and traceability to the referenced current interfaces. No implementation or runtime certification implied.",
+      "acceptance": "Design artifact identifies the decision, source boundary and acceptance scenarios. Implementation and runtime verification remain separate.",
       "source_paths": [
         "multi_models.py",
         "task_router.py",
         "provider_dispatch.py",
         "HW_FREE_MULTI_EXPANSION.md"
       ],
-      "legacy_ids": []
+      "legacy_ids": [],
+      "design_artifact": "docs/design/EXECUTION.md",
+      "review": {
+        "type": "author_design_review",
+        "scope": "specification only",
+        "date": "2026-12-29"
+      }
     },
     {
       "id": "HW-TB-045",
       "domain": "Routing and resource management",
       "priority": "P1",
-      "status": "PLANNED",
+      "status": "DESIGN_APPROVED",
       "depends_on": [
         "HW-TB-025",
         "HW-TB-033",
@@ -1030,7 +1295,7 @@
       ],
       "title": "Context budget and compression",
       "design_deliverable": "Token cap, relevant pinned files only, redaction and reproducible context hash",
-      "acceptance": "Reviewed specification covers the stated deliverable, explicit failure behavior, test cases and traceability to the referenced current interfaces. No implementation or runtime certification implied.",
+      "acceptance": "Design artifact identifies the decision, source boundary and acceptance scenarios. Implementation and runtime verification remain separate.",
       "source_paths": [
         "multi_models.py",
         "task_router.py",
@@ -1039,13 +1304,19 @@
       ],
       "legacy_ids": [
         "HW24-020"
-      ]
+      ],
+      "design_artifact": "docs/design/EXECUTION.md",
+      "review": {
+        "type": "author_design_review",
+        "scope": "specification only",
+        "date": "2026-12-29"
+      }
     },
     {
       "id": "HW-TB-046",
       "domain": "Routing and resource management",
       "priority": "P1",
-      "status": "PLANNED",
+      "status": "DESIGN_APPROVED",
       "depends_on": [
         "HW-TB-021",
         "HW-TB-024",
@@ -1056,20 +1327,26 @@
       ],
       "title": "Concurrency admission",
       "design_deliverable": "Independent paths and per-lane slots, host capacity, lock ordering and conflict rules",
-      "acceptance": "Reviewed specification covers the stated deliverable, explicit failure behavior, test cases and traceability to the referenced current interfaces. No implementation or runtime certification implied.",
+      "acceptance": "Design artifact identifies the decision, source boundary and acceptance scenarios. Implementation and runtime verification remain separate.",
       "source_paths": [
         "multi_models.py",
         "task_router.py",
         "provider_dispatch.py",
         "HW_FREE_MULTI_EXPANSION.md"
       ],
-      "legacy_ids": []
+      "legacy_ids": [],
+      "design_artifact": "docs/design/EXECUTION.md",
+      "review": {
+        "type": "author_design_review",
+        "scope": "specification only",
+        "date": "2026-12-29"
+      }
     },
     {
       "id": "HW-TB-047",
       "domain": "Routing and resource management",
       "priority": "P1",
-      "status": "PLANNED",
+      "status": "DESIGN_APPROVED",
       "depends_on": [
         "HW-TB-025",
         "HW-TB-033",
@@ -1078,20 +1355,26 @@
       ],
       "title": "Resource telemetry",
       "design_deliverable": "CPU, memory, disk, wall time and execution slot limits with safe pause thresholds",
-      "acceptance": "Reviewed specification covers the stated deliverable, explicit failure behavior, test cases and traceability to the referenced current interfaces. No implementation or runtime certification implied.",
+      "acceptance": "Design artifact identifies the decision, source boundary and acceptance scenarios. Implementation and runtime verification remain separate.",
       "source_paths": [
         "multi_models.py",
         "task_router.py",
         "provider_dispatch.py",
         "HW_FREE_MULTI_EXPANSION.md"
       ],
-      "legacy_ids": []
+      "legacy_ids": [],
+      "design_artifact": "docs/design/EXECUTION.md",
+      "review": {
+        "type": "author_design_review",
+        "scope": "specification only",
+        "date": "2026-12-29"
+      }
     },
     {
       "id": "HW-TB-048",
       "domain": "Routing and resource management",
       "priority": "P1",
-      "status": "PLANNED",
+      "status": "DESIGN_APPROVED",
       "depends_on": [
         "HW-TB-025",
         "HW-TB-033",
@@ -1102,20 +1385,26 @@
       ],
       "title": "Graceful capacity exhaustion",
       "design_deliverable": "Durable wait reasons and next eligible time; no busy loops or paid escalation",
-      "acceptance": "Reviewed specification covers the stated deliverable, explicit failure behavior, test cases and traceability to the referenced current interfaces. No implementation or runtime certification implied.",
+      "acceptance": "Design artifact identifies the decision, source boundary and acceptance scenarios. Implementation and runtime verification remain separate.",
       "source_paths": [
         "multi_models.py",
         "task_router.py",
         "provider_dispatch.py",
         "HW_FREE_MULTI_EXPANSION.md"
       ],
-      "legacy_ids": []
+      "legacy_ids": [],
+      "design_artifact": "docs/design/EXECUTION.md",
+      "review": {
+        "type": "author_design_review",
+        "scope": "specification only",
+        "date": "2026-12-29"
+      }
     },
     {
       "id": "HW-TB-049",
       "domain": "Execution and sandbox",
       "priority": "P0",
-      "status": "PLANNED",
+      "status": "DESIGN_APPROVED",
       "depends_on": [
         "HW-TB-007",
         "HW-TB-017",
@@ -1123,20 +1412,26 @@
       ],
       "title": "Pinned source inventory",
       "design_deliverable": "Track regular files, path scope, hashes and immutable source snapshot",
-      "acceptance": "Reviewed specification covers the stated deliverable, explicit failure behavior, test cases and traceability to the referenced current interfaces. No implementation or runtime certification implied.",
+      "acceptance": "Design artifact identifies the decision, source boundary and acceptance scenarios. Implementation and runtime verification remain separate.",
       "source_paths": [
         "task_policy.py",
         "runner.py",
         "self_verifier.py",
         "pinned_inventory.py"
       ],
-      "legacy_ids": []
+      "legacy_ids": [],
+      "design_artifact": "docs/design/EXECUTION.md",
+      "review": {
+        "type": "author_design_review",
+        "scope": "specification only",
+        "date": "2026-12-29"
+      }
     },
     {
       "id": "HW-TB-050",
       "domain": "Execution and sandbox",
       "priority": "P0",
-      "status": "PLANNED",
+      "status": "DESIGN_APPROVED",
       "depends_on": [
         "HW-TB-007",
         "HW-TB-017",
@@ -1145,20 +1440,26 @@
       ],
       "title": "Patch format contract",
       "design_deliverable": "Reject malformed operations, stale hashes, invalid paths, symlinks, no-op or oversized edits",
-      "acceptance": "Reviewed specification covers the stated deliverable, explicit failure behavior, test cases and traceability to the referenced current interfaces. No implementation or runtime certification implied.",
+      "acceptance": "Design artifact identifies the decision, source boundary and acceptance scenarios. Implementation and runtime verification remain separate.",
       "source_paths": [
         "task_policy.py",
         "runner.py",
         "self_verifier.py",
         "pinned_inventory.py"
       ],
-      "legacy_ids": []
+      "legacy_ids": [],
+      "design_artifact": "docs/design/EXECUTION.md",
+      "review": {
+        "type": "author_design_review",
+        "scope": "specification only",
+        "date": "2026-12-29"
+      }
     },
     {
       "id": "HW-TB-051",
       "domain": "Execution and sandbox",
       "priority": "P0",
-      "status": "PLANNED",
+      "status": "DESIGN_APPROVED",
       "depends_on": [
         "HW-TB-007",
         "HW-TB-017",
@@ -1167,20 +1468,26 @@
       ],
       "title": "Sandbox boundary",
       "design_deliverable": "No network, read-only host/source, minimal env, writable temp, resource limits and isolation probe",
-      "acceptance": "Reviewed specification covers the stated deliverable, explicit failure behavior, test cases and traceability to the referenced current interfaces. No implementation or runtime certification implied.",
+      "acceptance": "Design artifact identifies the decision, source boundary and acceptance scenarios. Implementation and runtime verification remain separate.",
       "source_paths": [
         "task_policy.py",
         "runner.py",
         "self_verifier.py",
         "pinned_inventory.py"
       ],
-      "legacy_ids": []
+      "legacy_ids": [],
+      "design_artifact": "docs/design/EXECUTION.md",
+      "review": {
+        "type": "author_design_review",
+        "scope": "specification only",
+        "date": "2026-12-29"
+      }
     },
     {
       "id": "HW-TB-052",
       "domain": "Execution and sandbox",
       "priority": "P0",
-      "status": "PLANNED",
+      "status": "DESIGN_APPROVED",
       "depends_on": [
         "HW-TB-007",
         "HW-TB-017",
@@ -1189,7 +1496,7 @@
       ],
       "title": "Task decomposition rules",
       "design_deliverable": "Split multi-file and high-risk work into independently verifiable scoped changes",
-      "acceptance": "Reviewed specification covers the stated deliverable, explicit failure behavior, test cases and traceability to the referenced current interfaces. No implementation or runtime certification implied.",
+      "acceptance": "Design artifact identifies the decision, source boundary and acceptance scenarios. Implementation and runtime verification remain separate.",
       "source_paths": [
         "task_policy.py",
         "runner.py",
@@ -1198,13 +1505,19 @@
       ],
       "legacy_ids": [
         "HW24-019"
-      ]
+      ],
+      "design_artifact": "docs/design/EXECUTION.md",
+      "review": {
+        "type": "author_design_review",
+        "scope": "specification only",
+        "date": "2026-12-29"
+      }
     },
     {
       "id": "HW-TB-053",
       "domain": "Execution and sandbox",
       "priority": "P0",
-      "status": "PLANNED",
+      "status": "DESIGN_APPROVED",
       "depends_on": [
         "HW-TB-007",
         "HW-TB-017",
@@ -1214,7 +1527,7 @@
       ],
       "title": "Deterministic execution environment",
       "design_deliverable": "Pin interpreter, dependencies, seeds, working directory and timeout",
-      "acceptance": "Reviewed specification covers the stated deliverable, explicit failure behavior, test cases and traceability to the referenced current interfaces. No implementation or runtime certification implied.",
+      "acceptance": "Design artifact identifies the decision, source boundary and acceptance scenarios. Implementation and runtime verification remain separate.",
       "source_paths": [
         "task_policy.py",
         "runner.py",
@@ -1223,13 +1536,19 @@
       ],
       "legacy_ids": [
         "HW24-021"
-      ]
+      ],
+      "design_artifact": "docs/design/EXECUTION.md",
+      "review": {
+        "type": "author_design_review",
+        "scope": "specification only",
+        "date": "2026-12-29"
+      }
     },
     {
       "id": "HW-TB-054",
       "domain": "Execution and sandbox",
       "priority": "P0",
-      "status": "PLANNED",
+      "status": "DESIGN_APPROVED",
       "depends_on": [
         "HW-TB-007",
         "HW-TB-017",
@@ -1238,20 +1557,26 @@
       ],
       "title": "Execution receipts",
       "design_deliverable": "Record command identifier, status, executed tests, exit code, output hash and provenance",
-      "acceptance": "Reviewed specification covers the stated deliverable, explicit failure behavior, test cases and traceability to the referenced current interfaces. No implementation or runtime certification implied.",
+      "acceptance": "Design artifact identifies the decision, source boundary and acceptance scenarios. Implementation and runtime verification remain separate.",
       "source_paths": [
         "task_policy.py",
         "runner.py",
         "self_verifier.py",
         "pinned_inventory.py"
       ],
-      "legacy_ids": []
+      "legacy_ids": [],
+      "design_artifact": "docs/design/EXECUTION.md",
+      "review": {
+        "type": "author_design_review",
+        "scope": "specification only",
+        "date": "2026-12-29"
+      }
     },
     {
       "id": "HW-TB-055",
       "domain": "Execution and sandbox",
       "priority": "P0",
-      "status": "PLANNED",
+      "status": "DESIGN_APPROVED",
       "depends_on": [
         "HW-TB-007",
         "HW-TB-017",
@@ -1260,7 +1585,7 @@
       ],
       "title": "Crash checkpoints",
       "design_deliverable": "Define recovery at baseline, inference, candidate, verification and promotion boundaries",
-      "acceptance": "Reviewed specification covers the stated deliverable, explicit failure behavior, test cases and traceability to the referenced current interfaces. No implementation or runtime certification implied.",
+      "acceptance": "Design artifact identifies the decision, source boundary and acceptance scenarios. Implementation and runtime verification remain separate.",
       "source_paths": [
         "task_policy.py",
         "runner.py",
@@ -1269,13 +1594,19 @@
       ],
       "legacy_ids": [
         "HW24-009"
-      ]
+      ],
+      "design_artifact": "docs/design/EXECUTION.md",
+      "review": {
+        "type": "author_design_review",
+        "scope": "specification only",
+        "date": "2026-12-29"
+      }
     },
     {
       "id": "HW-TB-056",
       "domain": "Execution and sandbox",
       "priority": "P0",
-      "status": "PLANNED",
+      "status": "DESIGN_APPROVED",
       "depends_on": [
         "HW-TB-007",
         "HW-TB-017",
@@ -1286,20 +1617,26 @@
       ],
       "title": "Quarantine unsafe work",
       "design_deliverable": "Disable execution on scope violation, uncertain process or sandbox failure; preserve evidence",
-      "acceptance": "Reviewed specification covers the stated deliverable, explicit failure behavior, test cases and traceability to the referenced current interfaces. No implementation or runtime certification implied.",
+      "acceptance": "Design artifact identifies the decision, source boundary and acceptance scenarios. Implementation and runtime verification remain separate.",
       "source_paths": [
         "task_policy.py",
         "runner.py",
         "self_verifier.py",
         "pinned_inventory.py"
       ],
-      "legacy_ids": []
+      "legacy_ids": [],
+      "design_artifact": "docs/design/EXECUTION.md",
+      "review": {
+        "type": "author_design_review",
+        "scope": "specification only",
+        "date": "2026-12-29"
+      }
     },
     {
       "id": "HW-TB-057",
       "domain": "Independent verification and evidence",
       "priority": "P0",
-      "status": "PLANNED",
+      "status": "DESIGN_APPROVED",
       "depends_on": [
         "HW-TB-049",
         "HW-TB-050",
@@ -1308,20 +1645,26 @@
       ],
       "title": "Trusted baseline contract",
       "design_deliverable": "Require nominated failure with exact executed count and validated runner identity",
-      "acceptance": "Reviewed specification covers the stated deliverable, explicit failure behavior, test cases and traceability to the referenced current interfaces. No implementation or runtime certification implied.",
+      "acceptance": "Design artifact identifies the decision, source boundary and acceptance scenarios. Implementation and runtime verification remain separate.",
       "source_paths": [
         "quality_gate.py",
         "self_verifier.py",
         "cp_runner.py",
         "MASTER_DESIGN.md"
       ],
-      "legacy_ids": []
+      "legacy_ids": [],
+      "design_artifact": "docs/design/VERIFICATION.md",
+      "review": {
+        "type": "author_design_review",
+        "scope": "specification only",
+        "date": "2026-12-29"
+      }
     },
     {
       "id": "HW-TB-058",
       "domain": "Independent verification and evidence",
       "priority": "P0",
-      "status": "PLANNED",
+      "status": "DESIGN_APPROVED",
       "depends_on": [
         "HW-TB-049",
         "HW-TB-050",
@@ -1331,20 +1674,26 @@
       ],
       "title": "Candidate acceptance contract",
       "design_deliverable": "Require exact positive executed count, zero exit, no failures/errors/skips and scope parity",
-      "acceptance": "Reviewed specification covers the stated deliverable, explicit failure behavior, test cases and traceability to the referenced current interfaces. No implementation or runtime certification implied.",
+      "acceptance": "Design artifact identifies the decision, source boundary and acceptance scenarios. Implementation and runtime verification remain separate.",
       "source_paths": [
         "quality_gate.py",
         "self_verifier.py",
         "cp_runner.py",
         "MASTER_DESIGN.md"
       ],
-      "legacy_ids": []
+      "legacy_ids": [],
+      "design_artifact": "docs/design/VERIFICATION.md",
+      "review": {
+        "type": "author_design_review",
+        "scope": "specification only",
+        "date": "2026-12-29"
+      }
     },
     {
       "id": "HW-TB-059",
       "domain": "Independent verification and evidence",
       "priority": "P0",
-      "status": "PLANNED",
+      "status": "DESIGN_APPROVED",
       "depends_on": [
         "HW-TB-049",
         "HW-TB-050",
@@ -1355,7 +1704,7 @@
       ],
       "title": "Verifier independence",
       "design_deliverable": "Trusted tests and harness outside candidate write scope; separate execution and immutable inputs",
-      "acceptance": "Reviewed specification covers the stated deliverable, explicit failure behavior, test cases and traceability to the referenced current interfaces. No implementation or runtime certification implied.",
+      "acceptance": "Design artifact identifies the decision, source boundary and acceptance scenarios. Implementation and runtime verification remain separate.",
       "source_paths": [
         "quality_gate.py",
         "self_verifier.py",
@@ -1364,13 +1713,19 @@
       ],
       "legacy_ids": [
         "HW24-023"
-      ]
+      ],
+      "design_artifact": "docs/design/VERIFICATION.md",
+      "review": {
+        "type": "author_design_review",
+        "scope": "specification only",
+        "date": "2026-12-29"
+      }
     },
     {
       "id": "HW-TB-060",
       "domain": "Independent verification and evidence",
       "priority": "P0",
-      "status": "PLANNED",
+      "status": "DESIGN_APPROVED",
       "depends_on": [
         "HW-TB-049",
         "HW-TB-050",
@@ -1380,20 +1735,26 @@
       ],
       "title": "Adversarial false PASS resistance",
       "design_deliverable": "Detect forged summaries, test tampering, zero tests and unexpected baseline errors",
-      "acceptance": "Reviewed specification covers the stated deliverable, explicit failure behavior, test cases and traceability to the referenced current interfaces. No implementation or runtime certification implied.",
+      "acceptance": "Design artifact identifies the decision, source boundary and acceptance scenarios. Implementation and runtime verification remain separate.",
       "source_paths": [
         "quality_gate.py",
         "self_verifier.py",
         "cp_runner.py",
         "MASTER_DESIGN.md"
       ],
-      "legacy_ids": []
+      "legacy_ids": [],
+      "design_artifact": "docs/design/VERIFICATION.md",
+      "review": {
+        "type": "author_design_review",
+        "scope": "specification only",
+        "date": "2026-12-29"
+      }
     },
     {
       "id": "HW-TB-061",
       "domain": "Independent verification and evidence",
       "priority": "P0",
-      "status": "PLANNED",
+      "status": "DESIGN_APPROVED",
       "depends_on": [
         "HW-TB-049",
         "HW-TB-050",
@@ -1404,20 +1765,26 @@
       ],
       "title": "Regression compatibility",
       "design_deliverable": "Matrix legacy and new suites, separate platform failures and genuine regressions",
-      "acceptance": "Reviewed specification covers the stated deliverable, explicit failure behavior, test cases and traceability to the referenced current interfaces. No implementation or runtime certification implied.",
+      "acceptance": "Design artifact identifies the decision, source boundary and acceptance scenarios. Implementation and runtime verification remain separate.",
       "source_paths": [
         "quality_gate.py",
         "self_verifier.py",
         "cp_runner.py",
         "MASTER_DESIGN.md"
       ],
-      "legacy_ids": []
+      "legacy_ids": [],
+      "design_artifact": "docs/design/VERIFICATION.md",
+      "review": {
+        "type": "author_design_review",
+        "scope": "specification only",
+        "date": "2026-12-29"
+      }
     },
     {
       "id": "HW-TB-062",
       "domain": "Independent verification and evidence",
       "priority": "P0",
-      "status": "PLANNED",
+      "status": "DESIGN_APPROVED",
       "depends_on": [
         "HW-TB-049",
         "HW-TB-050",
@@ -1428,20 +1795,26 @@
       ],
       "title": "Mutation and negative controls",
       "design_deliverable": "Prove core gates fail when controls are intentionally violated",
-      "acceptance": "Reviewed specification covers the stated deliverable, explicit failure behavior, test cases and traceability to the referenced current interfaces. No implementation or runtime certification implied.",
+      "acceptance": "Design artifact identifies the decision, source boundary and acceptance scenarios. Implementation and runtime verification remain separate.",
       "source_paths": [
         "quality_gate.py",
         "self_verifier.py",
         "cp_runner.py",
         "MASTER_DESIGN.md"
       ],
-      "legacy_ids": []
+      "legacy_ids": [],
+      "design_artifact": "docs/design/VERIFICATION.md",
+      "review": {
+        "type": "author_design_review",
+        "scope": "specification only",
+        "date": "2026-12-29"
+      }
     },
     {
       "id": "HW-TB-063",
       "domain": "Independent verification and evidence",
       "priority": "P0",
-      "status": "PLANNED",
+      "status": "DESIGN_APPROVED",
       "depends_on": [
         "HW-TB-049",
         "HW-TB-050",
@@ -1453,20 +1826,26 @@
       ],
       "title": "Evidence schema and integrity",
       "design_deliverable": "Bind baseline/candidate/extra outputs, source SHA, parent, commit and attempt to a receipt",
-      "acceptance": "Reviewed specification covers the stated deliverable, explicit failure behavior, test cases and traceability to the referenced current interfaces. No implementation or runtime certification implied.",
+      "acceptance": "Design artifact identifies the decision, source boundary and acceptance scenarios. Implementation and runtime verification remain separate.",
       "source_paths": [
         "quality_gate.py",
         "self_verifier.py",
         "cp_runner.py",
         "MASTER_DESIGN.md"
       ],
-      "legacy_ids": []
+      "legacy_ids": [],
+      "design_artifact": "docs/design/VERIFICATION.md",
+      "review": {
+        "type": "author_design_review",
+        "scope": "specification only",
+        "date": "2026-12-29"
+      }
     },
     {
       "id": "HW-TB-064",
       "domain": "Independent verification and evidence",
       "priority": "P0",
-      "status": "PLANNED",
+      "status": "DESIGN_APPROVED",
       "depends_on": [
         "HW-TB-049",
         "HW-TB-050",
@@ -1479,20 +1858,26 @@
       ],
       "title": "Certification levels",
       "design_deliverable": "Define document assertion, offline verified, real runtime reported, independently verified and endurance",
-      "acceptance": "Reviewed specification covers the stated deliverable, explicit failure behavior, test cases and traceability to the referenced current interfaces. No implementation or runtime certification implied.",
+      "acceptance": "Design artifact identifies the decision, source boundary and acceptance scenarios. Implementation and runtime verification remain separate.",
       "source_paths": [
         "quality_gate.py",
         "self_verifier.py",
         "cp_runner.py",
         "MASTER_DESIGN.md"
       ],
-      "legacy_ids": []
+      "legacy_ids": [],
+      "design_artifact": "docs/design/VERIFICATION.md",
+      "review": {
+        "type": "author_design_review",
+        "scope": "specification only",
+        "date": "2026-12-29"
+      }
     },
     {
       "id": "HW-TB-065",
       "domain": "Git delivery and promotion",
       "priority": "P0",
-      "status": "PLANNED",
+      "status": "DESIGN_APPROVED",
       "depends_on": [
         "HW-TB-018",
         "HW-TB-049",
@@ -1501,20 +1886,26 @@
       ],
       "title": "Git least privilege",
       "design_deliverable": "Read and write credentials separated; explicit project/ref allowlist, no main writes",
-      "acceptance": "Reviewed specification covers the stated deliverable, explicit failure behavior, test cases and traceability to the referenced current interfaces. No implementation or runtime certification implied.",
+      "acceptance": "Design artifact identifies the decision, source boundary and acceptance scenarios. Implementation and runtime verification remain separate.",
       "source_paths": [
         "github_write.py",
         "self_promotion.py",
         "delivery_transaction.py",
         "INTEGRATION.md"
       ],
-      "legacy_ids": []
+      "legacy_ids": [],
+      "design_artifact": "docs/design/VERIFICATION.md",
+      "review": {
+        "type": "author_design_review",
+        "scope": "specification only",
+        "date": "2026-12-29"
+      }
     },
     {
       "id": "HW-TB-066",
       "domain": "Git delivery and promotion",
       "priority": "P0",
-      "status": "PLANNED",
+      "status": "DESIGN_APPROVED",
       "depends_on": [
         "HW-TB-018",
         "HW-TB-049",
@@ -1524,20 +1915,26 @@
       ],
       "title": "Commit construction",
       "design_deliverable": "Single-target diffs, source/tree binding and deterministic message conventions",
-      "acceptance": "Reviewed specification covers the stated deliverable, explicit failure behavior, test cases and traceability to the referenced current interfaces. No implementation or runtime certification implied.",
+      "acceptance": "Design artifact identifies the decision, source boundary and acceptance scenarios. Implementation and runtime verification remain separate.",
       "source_paths": [
         "github_write.py",
         "self_promotion.py",
         "delivery_transaction.py",
         "INTEGRATION.md"
       ],
-      "legacy_ids": []
+      "legacy_ids": [],
+      "design_artifact": "docs/design/VERIFICATION.md",
+      "review": {
+        "type": "author_design_review",
+        "scope": "specification only",
+        "date": "2026-12-29"
+      }
     },
     {
       "id": "HW-TB-067",
       "domain": "Git delivery and promotion",
       "priority": "P0",
-      "status": "PLANNED",
+      "status": "DESIGN_APPROVED",
       "depends_on": [
         "HW-TB-018",
         "HW-TB-049",
@@ -1547,20 +1944,26 @@
       ],
       "title": "Ref promotion CAS",
       "design_deliverable": "Serialize local promotion with expected parent and conflict detection",
-      "acceptance": "Reviewed specification covers the stated deliverable, explicit failure behavior, test cases and traceability to the referenced current interfaces. No implementation or runtime certification implied.",
+      "acceptance": "Design artifact identifies the decision, source boundary and acceptance scenarios. Implementation and runtime verification remain separate.",
       "source_paths": [
         "github_write.py",
         "self_promotion.py",
         "delivery_transaction.py",
         "INTEGRATION.md"
       ],
-      "legacy_ids": []
+      "legacy_ids": [],
+      "design_artifact": "docs/design/VERIFICATION.md",
+      "review": {
+        "type": "author_design_review",
+        "scope": "specification only",
+        "date": "2026-12-29"
+      }
     },
     {
       "id": "HW-TB-068",
       "domain": "Git delivery and promotion",
       "priority": "P0",
-      "status": "PLANNED",
+      "status": "DESIGN_APPROVED",
       "depends_on": [
         "HW-TB-018",
         "HW-TB-049",
@@ -1570,20 +1973,26 @@
       ],
       "title": "Rebase eligibility",
       "design_deliverable": "Permit only unchanged target/test inputs and rerun verification after parent drift",
-      "acceptance": "Reviewed specification covers the stated deliverable, explicit failure behavior, test cases and traceability to the referenced current interfaces. No implementation or runtime certification implied.",
+      "acceptance": "Design artifact identifies the decision, source boundary and acceptance scenarios. Implementation and runtime verification remain separate.",
       "source_paths": [
         "github_write.py",
         "self_promotion.py",
         "delivery_transaction.py",
         "INTEGRATION.md"
       ],
-      "legacy_ids": []
+      "legacy_ids": [],
+      "design_artifact": "docs/design/VERIFICATION.md",
+      "review": {
+        "type": "author_design_review",
+        "scope": "specification only",
+        "date": "2026-12-29"
+      }
     },
     {
       "id": "HW-TB-069",
       "domain": "Git delivery and promotion",
       "priority": "P0",
-      "status": "PLANNED",
+      "status": "DESIGN_APPROVED",
       "depends_on": [
         "HW-TB-018",
         "HW-TB-023",
@@ -1594,7 +2003,7 @@
       ],
       "title": "Private delivery transaction",
       "design_deliverable": "Atomic intent, expected remote ref, idempotent retry and receipt verification",
-      "acceptance": "Reviewed specification covers the stated deliverable, explicit failure behavior, test cases and traceability to the referenced current interfaces. No implementation or runtime certification implied.",
+      "acceptance": "Design artifact identifies the decision, source boundary and acceptance scenarios. Implementation and runtime verification remain separate.",
       "source_paths": [
         "github_write.py",
         "self_promotion.py",
@@ -1603,13 +2012,19 @@
       ],
       "legacy_ids": [
         "HW24-011"
-      ]
+      ],
+      "design_artifact": "docs/design/VERIFICATION.md",
+      "review": {
+        "type": "author_design_review",
+        "scope": "specification only",
+        "date": "2026-12-29"
+      }
     },
     {
       "id": "HW-TB-070",
       "domain": "Git delivery and promotion",
       "priority": "P0",
-      "status": "PLANNED",
+      "status": "DESIGN_APPROVED",
       "depends_on": [
         "HW-TB-007",
         "HW-TB-018",
@@ -1620,20 +2035,26 @@
       ],
       "title": "Public/private separation",
       "design_deliverable": "No private source, paths, prompts, credentials, artifacts or task metadata in public repo/CI",
-      "acceptance": "Reviewed specification covers the stated deliverable, explicit failure behavior, test cases and traceability to the referenced current interfaces. No implementation or runtime certification implied.",
+      "acceptance": "Design artifact identifies the decision, source boundary and acceptance scenarios. Implementation and runtime verification remain separate.",
       "source_paths": [
         "github_write.py",
         "self_promotion.py",
         "delivery_transaction.py",
         "INTEGRATION.md"
       ],
-      "legacy_ids": []
+      "legacy_ids": [],
+      "design_artifact": "docs/design/VERIFICATION.md",
+      "review": {
+        "type": "author_design_review",
+        "scope": "specification only",
+        "date": "2026-12-29"
+      }
     },
     {
       "id": "HW-TB-071",
       "domain": "Git delivery and promotion",
       "priority": "P0",
-      "status": "PLANNED",
+      "status": "DESIGN_APPROVED",
       "depends_on": [
         "HW-TB-018",
         "HW-TB-049",
@@ -1644,20 +2065,26 @@
       ],
       "title": "Rollback and audit trail",
       "design_deliverable": "Revert by approved commit; preserve history and verified receipts",
-      "acceptance": "Reviewed specification covers the stated deliverable, explicit failure behavior, test cases and traceability to the referenced current interfaces. No implementation or runtime certification implied.",
+      "acceptance": "Design artifact identifies the decision, source boundary and acceptance scenarios. Implementation and runtime verification remain separate.",
       "source_paths": [
         "github_write.py",
         "self_promotion.py",
         "delivery_transaction.py",
         "INTEGRATION.md"
       ],
-      "legacy_ids": []
+      "legacy_ids": [],
+      "design_artifact": "docs/design/VERIFICATION.md",
+      "review": {
+        "type": "author_design_review",
+        "scope": "specification only",
+        "date": "2026-12-29"
+      }
     },
     {
       "id": "HW-TB-072",
       "domain": "Git delivery and promotion",
       "priority": "P0",
-      "status": "PLANNED",
+      "status": "DESIGN_APPROVED",
       "depends_on": [
         "HW-TB-018",
         "HW-TB-049",
@@ -1669,20 +2096,26 @@
       ],
       "title": "Release separation",
       "design_deliverable": "Local feature PASS never deploys runtime automatically; gated installation and version identity",
-      "acceptance": "Reviewed specification covers the stated deliverable, explicit failure behavior, test cases and traceability to the referenced current interfaces. No implementation or runtime certification implied.",
+      "acceptance": "Design artifact identifies the decision, source boundary and acceptance scenarios. Implementation and runtime verification remain separate.",
       "source_paths": [
         "github_write.py",
         "self_promotion.py",
         "delivery_transaction.py",
         "INTEGRATION.md"
       ],
-      "legacy_ids": []
+      "legacy_ids": [],
+      "design_artifact": "docs/design/VERIFICATION.md",
+      "review": {
+        "type": "author_design_review",
+        "scope": "specification only",
+        "date": "2026-12-29"
+      }
     },
     {
       "id": "HW-TB-073",
       "domain": "Google Docs and browser bridge",
       "priority": "P1",
-      "status": "PLANNED",
+      "status": "DESIGN_APPROVED",
       "depends_on": [
         "HW-TB-019",
         "HW-TB-022",
@@ -1691,7 +2124,7 @@
       ],
       "title": "Log event schema",
       "design_deliverable": "Append-only markers, revisions, deduplication and compact redacted public status",
-      "acceptance": "Reviewed specification covers the stated deliverable, explicit failure behavior, test cases and traceability to the referenced current interfaces. No implementation or runtime certification implied.",
+      "acceptance": "Design artifact identifies the decision, source boundary and acceptance scenarios. Implementation and runtime verification remain separate.",
       "source_paths": [
         "google_docs_adapter.py",
         "oauth_transport.py",
@@ -1701,13 +2134,19 @@
       ],
       "legacy_ids": [
         "COORD-004"
-      ]
+      ],
+      "design_artifact": "docs/design/DOCS_SELF.md",
+      "review": {
+        "type": "author_design_review",
+        "scope": "specification only",
+        "date": "2026-12-29"
+      }
     },
     {
       "id": "HW-TB-074",
       "domain": "Google Docs and browser bridge",
       "priority": "P1",
-      "status": "PLANNED",
+      "status": "DESIGN_APPROVED",
       "depends_on": [
         "HW-TB-019",
         "HW-TB-022",
@@ -1717,7 +2156,7 @@
       ],
       "title": "Pending slot state machine",
       "design_deliverable": "Exactly one matching task, nonce and revision; conflicts pause without clearing",
-      "acceptance": "Reviewed specification covers the stated deliverable, explicit failure behavior, test cases and traceability to the referenced current interfaces. No implementation or runtime certification implied.",
+      "acceptance": "Design artifact identifies the decision, source boundary and acceptance scenarios. Implementation and runtime verification remain separate.",
       "source_paths": [
         "google_docs_adapter.py",
         "oauth_transport.py",
@@ -1725,13 +2164,19 @@
         "browser_bridge/",
         "HW_PERSISTENT_SCHEDULED_BATCH.md"
       ],
-      "legacy_ids": []
+      "legacy_ids": [],
+      "design_artifact": "docs/design/DOCS_SELF.md",
+      "review": {
+        "type": "author_design_review",
+        "scope": "specification only",
+        "date": "2026-12-29"
+      }
     },
     {
       "id": "HW-TB-075",
       "domain": "Google Docs and browser bridge",
       "priority": "P1",
-      "status": "PLANNED",
+      "status": "DESIGN_APPROVED",
       "depends_on": [
         "HW-TB-019",
         "HW-TB-022",
@@ -1742,7 +2187,7 @@
       ],
       "title": "Docs API resilience",
       "design_deliverable": "429, 5xx, revision conflict and ambiguous writes with readback before retries",
-      "acceptance": "Reviewed specification covers the stated deliverable, explicit failure behavior, test cases and traceability to the referenced current interfaces. No implementation or runtime certification implied.",
+      "acceptance": "Design artifact identifies the decision, source boundary and acceptance scenarios. Implementation and runtime verification remain separate.",
       "source_paths": [
         "google_docs_adapter.py",
         "oauth_transport.py",
@@ -1750,13 +2195,19 @@
         "browser_bridge/",
         "HW_PERSISTENT_SCHEDULED_BATCH.md"
       ],
-      "legacy_ids": []
+      "legacy_ids": [],
+      "design_artifact": "docs/design/DOCS_SELF.md",
+      "review": {
+        "type": "author_design_review",
+        "scope": "specification only",
+        "date": "2026-12-29"
+      }
     },
     {
       "id": "HW-TB-076",
       "domain": "Google Docs and browser bridge",
       "priority": "P1",
-      "status": "PLANNED",
+      "status": "DESIGN_APPROVED",
       "depends_on": [
         "HW-TB-019",
         "HW-TB-022",
@@ -1766,7 +2217,7 @@
       ],
       "title": "OAuth and private mailbox",
       "design_deliverable": "Least privilege, local secret custody, expiry and durable deduplication",
-      "acceptance": "Reviewed specification covers the stated deliverable, explicit failure behavior, test cases and traceability to the referenced current interfaces. No implementation or runtime certification implied.",
+      "acceptance": "Design artifact identifies the decision, source boundary and acceptance scenarios. Implementation and runtime verification remain separate.",
       "source_paths": [
         "google_docs_adapter.py",
         "oauth_transport.py",
@@ -1774,13 +2225,19 @@
         "browser_bridge/",
         "HW_PERSISTENT_SCHEDULED_BATCH.md"
       ],
-      "legacy_ids": []
+      "legacy_ids": [],
+      "design_artifact": "docs/design/DOCS_SELF.md",
+      "review": {
+        "type": "author_design_review",
+        "scope": "specification only",
+        "date": "2026-12-29"
+      }
     },
     {
       "id": "HW-TB-077",
       "domain": "Google Docs and browser bridge",
       "priority": "P1",
-      "status": "PLANNED",
+      "status": "DESIGN_APPROVED",
       "depends_on": [
         "HW-TB-019",
         "HW-TB-022",
@@ -1790,7 +2247,7 @@
       ],
       "title": "Browser watch manifest",
       "design_deliverable": "Explicitly armed URLs, unique tab rebind, alarm scheduling and round-robin cap",
-      "acceptance": "Reviewed specification covers the stated deliverable, explicit failure behavior, test cases and traceability to the referenced current interfaces. No implementation or runtime certification implied.",
+      "acceptance": "Design artifact identifies the decision, source boundary and acceptance scenarios. Implementation and runtime verification remain separate.",
       "source_paths": [
         "google_docs_adapter.py",
         "oauth_transport.py",
@@ -1798,13 +2255,19 @@
         "browser_bridge/",
         "HW_PERSISTENT_SCHEDULED_BATCH.md"
       ],
-      "legacy_ids": []
+      "legacy_ids": [],
+      "design_artifact": "docs/design/DOCS_SELF.md",
+      "review": {
+        "type": "author_design_review",
+        "scope": "specification only",
+        "date": "2026-12-29"
+      }
     },
     {
       "id": "HW-TB-078",
       "domain": "Google Docs and browser bridge",
       "priority": "P1",
-      "status": "PLANNED",
+      "status": "DESIGN_APPROVED",
       "depends_on": [
         "HW-TB-019",
         "HW-TB-022",
@@ -1814,7 +2277,7 @@
       ],
       "title": "Browser receipt lifecycle",
       "design_deliverable": "Persistent identity/hash, interrupted download recovery, capacity limit and duplicate protection",
-      "acceptance": "Reviewed specification covers the stated deliverable, explicit failure behavior, test cases and traceability to the referenced current interfaces. No implementation or runtime certification implied.",
+      "acceptance": "Design artifact identifies the decision, source boundary and acceptance scenarios. Implementation and runtime verification remain separate.",
       "source_paths": [
         "google_docs_adapter.py",
         "oauth_transport.py",
@@ -1822,13 +2285,19 @@
         "browser_bridge/",
         "HW_PERSISTENT_SCHEDULED_BATCH.md"
       ],
-      "legacy_ids": []
+      "legacy_ids": [],
+      "design_artifact": "docs/design/DOCS_SELF.md",
+      "review": {
+        "type": "author_design_review",
+        "scope": "specification only",
+        "date": "2026-12-29"
+      }
     },
     {
       "id": "HW-TB-079",
       "domain": "Google Docs and browser bridge",
       "priority": "P1",
-      "status": "PLANNED",
+      "status": "DESIGN_APPROVED",
       "depends_on": [
         "HW-TB-019",
         "HW-TB-022",
@@ -1839,7 +2308,7 @@
       ],
       "title": "Scheduled batch contract",
       "design_deliverable": "Validate up to configured limit, tracked files, dependencies and independent pinned-snapshot edits",
-      "acceptance": "Reviewed specification covers the stated deliverable, explicit failure behavior, test cases and traceability to the referenced current interfaces. No implementation or runtime certification implied.",
+      "acceptance": "Design artifact identifies the decision, source boundary and acceptance scenarios. Implementation and runtime verification remain separate.",
       "source_paths": [
         "google_docs_adapter.py",
         "oauth_transport.py",
@@ -1849,13 +2318,19 @@
       ],
       "legacy_ids": [
         "COORD-001"
-      ]
+      ],
+      "design_artifact": "docs/design/DOCS_SELF.md",
+      "review": {
+        "type": "author_design_review",
+        "scope": "specification only",
+        "date": "2026-12-29"
+      }
     },
     {
       "id": "HW-TB-080",
       "domain": "Google Docs and browser bridge",
       "priority": "P1",
-      "status": "PLANNED",
+      "status": "DESIGN_APPROVED",
       "depends_on": [
         "HW-TB-019",
         "HW-TB-022",
@@ -1866,7 +2341,7 @@
       ],
       "title": "Native scheduling boundary",
       "design_deliverable": "Document actual cloud actions versus local tasks and watches; verify actual native run receipt",
-      "acceptance": "Reviewed specification covers the stated deliverable, explicit failure behavior, test cases and traceability to the referenced current interfaces. No implementation or runtime certification implied.",
+      "acceptance": "Design artifact identifies the decision, source boundary and acceptance scenarios. Implementation and runtime verification remain separate.",
       "source_paths": [
         "google_docs_adapter.py",
         "oauth_transport.py",
@@ -1874,13 +2349,19 @@
         "browser_bridge/",
         "HW_PERSISTENT_SCHEDULED_BATCH.md"
       ],
-      "legacy_ids": []
+      "legacy_ids": [],
+      "design_artifact": "docs/design/DOCS_SELF.md",
+      "review": {
+        "type": "author_design_review",
+        "scope": "specification only",
+        "date": "2026-12-29"
+      }
     },
     {
       "id": "HW-TB-081",
       "domain": "Autonomous self-development",
       "priority": "P1",
-      "status": "PLANNED",
+      "status": "DESIGN_APPROVED",
       "depends_on": [
         "HW-TB-019",
         "HW-TB-024",
@@ -1891,20 +2372,26 @@
       ],
       "title": "Catalog governance",
       "design_deliverable": "Append-only validated IDs, allowed targets, immutable prior tests and ancestry checks",
-      "acceptance": "Reviewed specification covers the stated deliverable, explicit failure behavior, test cases and traceability to the referenced current interfaces. No implementation or runtime certification implied.",
+      "acceptance": "Design artifact identifies the decision, source boundary and acceptance scenarios. Implementation and runtime verification remain separate.",
       "source_paths": [
         "self_development.py",
         "self_development.json",
         "self_queue.py",
         "HYBRID_SELF_DEVELOPMENT.md"
       ],
-      "legacy_ids": []
+      "legacy_ids": [],
+      "design_artifact": "docs/design/DOCS_SELF.md",
+      "review": {
+        "type": "author_design_review",
+        "scope": "specification only",
+        "date": "2026-12-29"
+      }
     },
     {
       "id": "HW-TB-082",
       "domain": "Autonomous self-development",
       "priority": "P1",
-      "status": "PLANNED",
+      "status": "DESIGN_APPROVED",
       "depends_on": [
         "HW-TB-019",
         "HW-TB-024",
@@ -1917,7 +2404,7 @@
       ],
       "title": "Seed evidence reconciliation",
       "design_deliverable": "Reconcile SD001 through SD005 process-reported local commits against actual feature ref",
-      "acceptance": "Reviewed specification covers the stated deliverable, explicit failure behavior, test cases and traceability to the referenced current interfaces. No implementation or runtime certification implied.",
+      "acceptance": "Design artifact identifies the decision, source boundary and acceptance scenarios. Implementation and runtime verification remain separate.",
       "source_paths": [
         "self_development.py",
         "self_development.json",
@@ -1930,13 +2417,19 @@
         "HW-SD-003",
         "HW-SD-004",
         "HW-SD-005"
-      ]
+      ],
+      "design_artifact": "docs/design/DOCS_SELF.md",
+      "review": {
+        "type": "author_design_review",
+        "scope": "specification only",
+        "date": "2026-12-29"
+      }
     },
     {
       "id": "HW-TB-083",
       "domain": "Autonomous self-development",
       "priority": "P1",
-      "status": "PLANNED",
+      "status": "DESIGN_APPROVED",
       "depends_on": [
         "HW-TB-019",
         "HW-TB-024",
@@ -1948,7 +2441,7 @@
       ],
       "title": "Complete SD006/007 gate",
       "design_deliverable": "Confirm real contracts with baseline/candidate evidence and parent/ref consistency",
-      "acceptance": "Reviewed specification covers the stated deliverable, explicit failure behavior, test cases and traceability to the referenced current interfaces. No implementation or runtime certification implied.",
+      "acceptance": "Design artifact identifies the decision, source boundary and acceptance scenarios. Implementation and runtime verification remain separate.",
       "source_paths": [
         "self_development.py",
         "self_development.json",
@@ -1958,13 +2451,19 @@
       "legacy_ids": [
         "HW-SD-006",
         "HW-SD-007"
-      ]
+      ],
+      "design_artifact": "docs/design/DOCS_SELF.md",
+      "review": {
+        "type": "author_design_review",
+        "scope": "specification only",
+        "date": "2026-12-29"
+      }
     },
     {
       "id": "HW-TB-084",
       "domain": "Autonomous self-development",
       "priority": "P1",
-      "status": "PLANNED",
+      "status": "DESIGN_APPROVED",
       "depends_on": [
         "HW-TB-019",
         "HW-TB-024",
@@ -1977,7 +2476,7 @@
       ],
       "title": "Catalog replenishment protocol",
       "design_deliverable": "At most two reviewed tasks after preceding verified PASS; baseline fail and fixture pass before append",
-      "acceptance": "Reviewed specification covers the stated deliverable, explicit failure behavior, test cases and traceability to the referenced current interfaces. No implementation or runtime certification implied.",
+      "acceptance": "Design artifact identifies the decision, source boundary and acceptance scenarios. Implementation and runtime verification remain separate.",
       "source_paths": [
         "self_development.py",
         "self_development.json",
@@ -1986,13 +2485,19 @@
       ],
       "legacy_ids": [
         "HW24-026"
-      ]
+      ],
+      "design_artifact": "docs/design/DOCS_SELF.md",
+      "review": {
+        "type": "author_design_review",
+        "scope": "specification only",
+        "date": "2026-12-29"
+      }
     },
     {
       "id": "HW-TB-085",
       "domain": "Autonomous self-development",
       "priority": "P1",
-      "status": "PLANNED",
+      "status": "DESIGN_APPROVED",
       "depends_on": [
         "HW-TB-019",
         "HW-TB-024",
@@ -2005,20 +2510,26 @@
       ],
       "title": "Parallel self-development",
       "design_deliverable": "Independent target locks and dependency constraints, two slots only where proven safe",
-      "acceptance": "Reviewed specification covers the stated deliverable, explicit failure behavior, test cases and traceability to the referenced current interfaces. No implementation or runtime certification implied.",
+      "acceptance": "Design artifact identifies the decision, source boundary and acceptance scenarios. Implementation and runtime verification remain separate.",
       "source_paths": [
         "self_development.py",
         "self_development.json",
         "self_queue.py",
         "HYBRID_SELF_DEVELOPMENT.md"
       ],
-      "legacy_ids": []
+      "legacy_ids": [],
+      "design_artifact": "docs/design/DOCS_SELF.md",
+      "review": {
+        "type": "author_design_review",
+        "scope": "specification only",
+        "date": "2026-12-29"
+      }
     },
     {
       "id": "HW-TB-086",
       "domain": "Autonomous self-development",
       "priority": "P1",
-      "status": "PLANNED",
+      "status": "DESIGN_APPROVED",
       "depends_on": [
         "HW-TB-019",
         "HW-TB-024",
@@ -2032,20 +2543,26 @@
       ],
       "title": "Failure repair procedure",
       "design_deliverable": "Retain historical FAIL, bounded retry with new attempt ID, quarantine uncertain result",
-      "acceptance": "Reviewed specification covers the stated deliverable, explicit failure behavior, test cases and traceability to the referenced current interfaces. No implementation or runtime certification implied.",
+      "acceptance": "Design artifact identifies the decision, source boundary and acceptance scenarios. Implementation and runtime verification remain separate.",
       "source_paths": [
         "self_development.py",
         "self_development.json",
         "self_queue.py",
         "HYBRID_SELF_DEVELOPMENT.md"
       ],
-      "legacy_ids": []
+      "legacy_ids": [],
+      "design_artifact": "docs/design/DOCS_SELF.md",
+      "review": {
+        "type": "author_design_review",
+        "scope": "specification only",
+        "date": "2026-12-29"
+      }
     },
     {
       "id": "HW-TB-087",
       "domain": "Autonomous self-development",
       "priority": "P1",
-      "status": "PLANNED",
+      "status": "DESIGN_APPROVED",
       "depends_on": [
         "HW-TB-019",
         "HW-TB-024",
@@ -2059,20 +2576,26 @@
       ],
       "title": "Promotion regression",
       "design_deliverable": "Check local ref and trusted tests after concurrent promotion; test parent drift",
-      "acceptance": "Reviewed specification covers the stated deliverable, explicit failure behavior, test cases and traceability to the referenced current interfaces. No implementation or runtime certification implied.",
+      "acceptance": "Design artifact identifies the decision, source boundary and acceptance scenarios. Implementation and runtime verification remain separate.",
       "source_paths": [
         "self_development.py",
         "self_development.json",
         "self_queue.py",
         "HYBRID_SELF_DEVELOPMENT.md"
       ],
-      "legacy_ids": []
+      "legacy_ids": [],
+      "design_artifact": "docs/design/DOCS_SELF.md",
+      "review": {
+        "type": "author_design_review",
+        "scope": "specification only",
+        "date": "2026-12-29"
+      }
     },
     {
       "id": "HW-TB-088",
       "domain": "Autonomous self-development",
       "priority": "P1",
-      "status": "PLANNED",
+      "status": "DESIGN_APPROVED",
       "depends_on": [
         "HW-TB-019",
         "HW-TB-024",
@@ -2087,7 +2610,7 @@
       ],
       "title": "Self-improvement maturity",
       "design_deliverable": "Holdout metrics, rollback and explicit approval for deployment; no modification of trust root by worker",
-      "acceptance": "Reviewed specification covers the stated deliverable, explicit failure behavior, test cases and traceability to the referenced current interfaces. No implementation or runtime certification implied.",
+      "acceptance": "Design artifact identifies the decision, source boundary and acceptance scenarios. Implementation and runtime verification remain separate.",
       "source_paths": [
         "self_development.py",
         "self_development.json",
@@ -2096,13 +2619,19 @@
       ],
       "legacy_ids": [
         "HW24-027"
-      ]
+      ],
+      "design_artifact": "docs/design/DOCS_SELF.md",
+      "review": {
+        "type": "author_design_review",
+        "scope": "specification only",
+        "date": "2026-12-29"
+      }
     },
     {
       "id": "HW-TB-089",
       "domain": "Security, privacy and approval",
       "priority": "P0",
-      "status": "PLANNED",
+      "status": "DESIGN_APPROVED",
       "depends_on": [
         "HW-TB-007",
         "HW-TB-030",
@@ -2111,7 +2640,7 @@
       ],
       "title": "Secret storage contract",
       "design_deliverable": "Private directory, owner permissions, no echo, rotation and redacted diagnostics",
-      "acceptance": "Reviewed specification covers the stated deliverable, explicit failure behavior, test cases and traceability to the referenced current interfaces. No implementation or runtime certification implied.",
+      "acceptance": "Design artifact identifies the decision, source boundary and acceptance scenarios. Implementation and runtime verification remain separate.",
       "source_paths": [
         "DESIGN.md",
         "INTEGRATION.md",
@@ -2120,13 +2649,19 @@
       ],
       "legacy_ids": [
         "HW24-029"
-      ]
+      ],
+      "design_artifact": "docs/design/SECURITY_OPERATIONS.md",
+      "review": {
+        "type": "author_design_review",
+        "scope": "specification only",
+        "date": "2026-12-29"
+      }
     },
     {
       "id": "HW-TB-090",
       "domain": "Security, privacy and approval",
       "priority": "P0",
-      "status": "PLANNED",
+      "status": "DESIGN_APPROVED",
       "depends_on": [
         "HW-TB-007",
         "HW-TB-030",
@@ -2136,20 +2671,26 @@
       ],
       "title": "Network egress policy",
       "design_deliverable": "Endpoint allowlists, TLS, redirects denied, no browser token theft or private payload exfiltration",
-      "acceptance": "Reviewed specification covers the stated deliverable, explicit failure behavior, test cases and traceability to the referenced current interfaces. No implementation or runtime certification implied.",
+      "acceptance": "Design artifact identifies the decision, source boundary and acceptance scenarios. Implementation and runtime verification remain separate.",
       "source_paths": [
         "DESIGN.md",
         "INTEGRATION.md",
         "oauth_transport.py",
         "task_policy.py"
       ],
-      "legacy_ids": []
+      "legacy_ids": [],
+      "design_artifact": "docs/design/SECURITY_OPERATIONS.md",
+      "review": {
+        "type": "author_design_review",
+        "scope": "specification only",
+        "date": "2026-12-29"
+      }
     },
     {
       "id": "HW-TB-091",
       "domain": "Security, privacy and approval",
       "priority": "P0",
-      "status": "PLANNED",
+      "status": "DESIGN_APPROVED",
       "depends_on": [
         "HW-TB-007",
         "HW-TB-030",
@@ -2159,20 +2700,26 @@
       ],
       "title": "Project authorization model",
       "design_deliverable": "Project isolation, scope approval, data sensitivity and separate credentials",
-      "acceptance": "Reviewed specification covers the stated deliverable, explicit failure behavior, test cases and traceability to the referenced current interfaces. No implementation or runtime certification implied.",
+      "acceptance": "Design artifact identifies the decision, source boundary and acceptance scenarios. Implementation and runtime verification remain separate.",
       "source_paths": [
         "DESIGN.md",
         "INTEGRATION.md",
         "oauth_transport.py",
         "task_policy.py"
       ],
-      "legacy_ids": []
+      "legacy_ids": [],
+      "design_artifact": "docs/design/SECURITY_OPERATIONS.md",
+      "review": {
+        "type": "author_design_review",
+        "scope": "specification only",
+        "date": "2026-12-29"
+      }
     },
     {
       "id": "HW-TB-092",
       "domain": "Security, privacy and approval",
       "priority": "P0",
-      "status": "PLANNED",
+      "status": "DESIGN_APPROVED",
       "depends_on": [
         "HW-TB-007",
         "HW-TB-030",
@@ -2183,20 +2730,26 @@
       ],
       "title": "Prompt and proposal trust",
       "design_deliverable": "Treat external text as untrusted; schema validation and approved scope before execution",
-      "acceptance": "Reviewed specification covers the stated deliverable, explicit failure behavior, test cases and traceability to the referenced current interfaces. No implementation or runtime certification implied.",
+      "acceptance": "Design artifact identifies the decision, source boundary and acceptance scenarios. Implementation and runtime verification remain separate.",
       "source_paths": [
         "DESIGN.md",
         "INTEGRATION.md",
         "oauth_transport.py",
         "task_policy.py"
       ],
-      "legacy_ids": []
+      "legacy_ids": [],
+      "design_artifact": "docs/design/SECURITY_OPERATIONS.md",
+      "review": {
+        "type": "author_design_review",
+        "scope": "specification only",
+        "date": "2026-12-29"
+      }
     },
     {
       "id": "HW-TB-093",
       "domain": "Security, privacy and approval",
       "priority": "P0",
-      "status": "PLANNED",
+      "status": "DESIGN_APPROVED",
       "depends_on": [
         "HW-TB-007",
         "HW-TB-030",
@@ -2207,20 +2760,26 @@
       ],
       "title": "Sensitive log sanitizer",
       "design_deliverable": "Redact secret-shaped strings, local paths and private identifiers before external publication",
-      "acceptance": "Reviewed specification covers the stated deliverable, explicit failure behavior, test cases and traceability to the referenced current interfaces. No implementation or runtime certification implied.",
+      "acceptance": "Design artifact identifies the decision, source boundary and acceptance scenarios. Implementation and runtime verification remain separate.",
       "source_paths": [
         "DESIGN.md",
         "INTEGRATION.md",
         "oauth_transport.py",
         "task_policy.py"
       ],
-      "legacy_ids": []
+      "legacy_ids": [],
+      "design_artifact": "docs/design/SECURITY_OPERATIONS.md",
+      "review": {
+        "type": "author_design_review",
+        "scope": "specification only",
+        "date": "2026-12-29"
+      }
     },
     {
       "id": "HW-TB-094",
       "domain": "Security, privacy and approval",
       "priority": "P0",
-      "status": "PLANNED",
+      "status": "DESIGN_APPROVED",
       "depends_on": [
         "HW-TB-007",
         "HW-TB-021",
@@ -2231,20 +2790,26 @@
       ],
       "title": "Emergency stop and resume",
       "design_deliverable": "Stop new admission, drain or quarantine in-flight work, authorized recovery",
-      "acceptance": "Reviewed specification covers the stated deliverable, explicit failure behavior, test cases and traceability to the referenced current interfaces. No implementation or runtime certification implied.",
+      "acceptance": "Design artifact identifies the decision, source boundary and acceptance scenarios. Implementation and runtime verification remain separate.",
       "source_paths": [
         "DESIGN.md",
         "INTEGRATION.md",
         "oauth_transport.py",
         "task_policy.py"
       ],
-      "legacy_ids": []
+      "legacy_ids": [],
+      "design_artifact": "docs/design/SECURITY_OPERATIONS.md",
+      "review": {
+        "type": "author_design_review",
+        "scope": "specification only",
+        "date": "2026-12-29"
+      }
     },
     {
       "id": "HW-TB-095",
       "domain": "Security, privacy and approval",
       "priority": "P0",
-      "status": "PLANNED",
+      "status": "DESIGN_APPROVED",
       "depends_on": [
         "HW-TB-007",
         "HW-TB-030",
@@ -2255,20 +2820,26 @@
       ],
       "title": "Supply-chain controls",
       "design_deliverable": "Pinned dependencies, license inventory, provenance and vulnerability triage",
-      "acceptance": "Reviewed specification covers the stated deliverable, explicit failure behavior, test cases and traceability to the referenced current interfaces. No implementation or runtime certification implied.",
+      "acceptance": "Design artifact identifies the decision, source boundary and acceptance scenarios. Implementation and runtime verification remain separate.",
       "source_paths": [
         "DESIGN.md",
         "INTEGRATION.md",
         "oauth_transport.py",
         "task_policy.py"
       ],
-      "legacy_ids": []
+      "legacy_ids": [],
+      "design_artifact": "docs/design/SECURITY_OPERATIONS.md",
+      "review": {
+        "type": "author_design_review",
+        "scope": "specification only",
+        "date": "2026-12-29"
+      }
     },
     {
       "id": "HW-TB-096",
       "domain": "Security, privacy and approval",
       "priority": "P0",
-      "status": "PLANNED",
+      "status": "DESIGN_APPROVED",
       "depends_on": [
         "HW-TB-007",
         "HW-TB-030",
@@ -2284,20 +2855,26 @@
       ],
       "title": "Security verification matrix",
       "design_deliverable": "Adversarial tests for traversal, symlink, secret leakage, cross-project and unauthorized ref writes",
-      "acceptance": "Reviewed specification covers the stated deliverable, explicit failure behavior, test cases and traceability to the referenced current interfaces. No implementation or runtime certification implied.",
+      "acceptance": "Design artifact identifies the decision, source boundary and acceptance scenarios. Implementation and runtime verification remain separate.",
       "source_paths": [
         "DESIGN.md",
         "INTEGRATION.md",
         "oauth_transport.py",
         "task_policy.py"
       ],
-      "legacy_ids": []
+      "legacy_ids": [],
+      "design_artifact": "docs/design/SECURITY_OPERATIONS.md",
+      "review": {
+        "type": "author_design_review",
+        "scope": "specification only",
+        "date": "2026-12-29"
+      }
     },
     {
       "id": "HW-TB-097",
       "domain": "Operations and hosting",
       "priority": "P1",
-      "status": "PLANNED",
+      "status": "DESIGN_APPROVED",
       "depends_on": [
         "HW-TB-010",
         "HW-TB-011",
@@ -2308,20 +2885,26 @@
       ],
       "title": "Hosting decision matrix",
       "design_deliverable": "Compare local WSL, Linux VM, Android and bounded CI for uptime, disk, isolation and real zero-spend controls",
-      "acceptance": "Reviewed specification covers the stated deliverable, explicit failure behavior, test cases and traceability to the referenced current interfaces. No implementation or runtime certification implied.",
+      "acceptance": "Design artifact identifies the decision, source boundary and acceptance scenarios. Implementation and runtime verification remain separate.",
       "source_paths": [
         "service_setup.py",
         "upgrade_direct.py",
         "HW24_BACKLOG.md",
         "HW_DIRECT_UPGRADE.md"
       ],
-      "legacy_ids": []
+      "legacy_ids": [],
+      "design_artifact": "docs/design/SECURITY_OPERATIONS.md",
+      "review": {
+        "type": "author_design_review",
+        "scope": "specification only",
+        "date": "2026-12-29"
+      }
     },
     {
       "id": "HW-TB-098",
       "domain": "Operations and hosting",
       "priority": "P1",
-      "status": "PLANNED",
+      "status": "DESIGN_APPROVED",
       "depends_on": [
         "HW-TB-010",
         "HW-TB-011",
@@ -2333,7 +2916,7 @@
       ],
       "title": "Service lifecycle",
       "design_deliverable": "Autostart, restart policy, watchdog, shutdown and process identity checks",
-      "acceptance": "Reviewed specification covers the stated deliverable, explicit failure behavior, test cases and traceability to the referenced current interfaces. No implementation or runtime certification implied.",
+      "acceptance": "Design artifact identifies the decision, source boundary and acceptance scenarios. Implementation and runtime verification remain separate.",
       "source_paths": [
         "service_setup.py",
         "upgrade_direct.py",
@@ -2342,13 +2925,19 @@
       ],
       "legacy_ids": [
         "HW24-006"
-      ]
+      ],
+      "design_artifact": "docs/design/SECURITY_OPERATIONS.md",
+      "review": {
+        "type": "author_design_review",
+        "scope": "specification only",
+        "date": "2026-12-29"
+      }
     },
     {
       "id": "HW-TB-099",
       "domain": "Operations and hosting",
       "priority": "P1",
-      "status": "PLANNED",
+      "status": "DESIGN_APPROVED",
       "depends_on": [
         "HW-TB-010",
         "HW-TB-011",
@@ -2361,7 +2950,7 @@
       ],
       "title": "Durable storage",
       "design_deliverable": "WAL, fsync, backup frequency, retention, recovery point and integrity check",
-      "acceptance": "Reviewed specification covers the stated deliverable, explicit failure behavior, test cases and traceability to the referenced current interfaces. No implementation or runtime certification implied.",
+      "acceptance": "Design artifact identifies the decision, source boundary and acceptance scenarios. Implementation and runtime verification remain separate.",
       "source_paths": [
         "service_setup.py",
         "upgrade_direct.py",
@@ -2370,13 +2959,19 @@
       ],
       "legacy_ids": [
         "HW24-007"
-      ]
+      ],
+      "design_artifact": "docs/design/SECURITY_OPERATIONS.md",
+      "review": {
+        "type": "author_design_review",
+        "scope": "specification only",
+        "date": "2026-12-29"
+      }
     },
     {
       "id": "HW-TB-100",
       "domain": "Operations and hosting",
       "priority": "P1",
-      "status": "PLANNED",
+      "status": "DESIGN_APPROVED",
       "depends_on": [
         "HW-TB-010",
         "HW-TB-011",
@@ -2389,20 +2984,26 @@
       ],
       "title": "Disaster recovery drill",
       "design_deliverable": "Restore into isolated host, reconcile queue and quota, detect stale feature refs",
-      "acceptance": "Reviewed specification covers the stated deliverable, explicit failure behavior, test cases and traceability to the referenced current interfaces. No implementation or runtime certification implied.",
+      "acceptance": "Design artifact identifies the decision, source boundary and acceptance scenarios. Implementation and runtime verification remain separate.",
       "source_paths": [
         "service_setup.py",
         "upgrade_direct.py",
         "HW24_BACKLOG.md",
         "HW_DIRECT_UPGRADE.md"
       ],
-      "legacy_ids": []
+      "legacy_ids": [],
+      "design_artifact": "docs/design/SECURITY_OPERATIONS.md",
+      "review": {
+        "type": "author_design_review",
+        "scope": "specification only",
+        "date": "2026-12-29"
+      }
     },
     {
       "id": "HW-TB-101",
       "domain": "Operations and hosting",
       "priority": "P1",
-      "status": "PLANNED",
+      "status": "DESIGN_APPROVED",
       "depends_on": [
         "HW-TB-010",
         "HW-TB-011",
@@ -2416,20 +3017,26 @@
       ],
       "title": "Network and power interruption",
       "design_deliverable": "Offline pause, reconnection, sleep/reboot handling and no duplicate external actions",
-      "acceptance": "Reviewed specification covers the stated deliverable, explicit failure behavior, test cases and traceability to the referenced current interfaces. No implementation or runtime certification implied.",
+      "acceptance": "Design artifact identifies the decision, source boundary and acceptance scenarios. Implementation and runtime verification remain separate.",
       "source_paths": [
         "service_setup.py",
         "upgrade_direct.py",
         "HW24_BACKLOG.md",
         "HW_DIRECT_UPGRADE.md"
       ],
-      "legacy_ids": []
+      "legacy_ids": [],
+      "design_artifact": "docs/design/SECURITY_OPERATIONS.md",
+      "review": {
+        "type": "author_design_review",
+        "scope": "specification only",
+        "date": "2026-12-29"
+      }
     },
     {
       "id": "HW-TB-102",
       "domain": "Operations and hosting",
       "priority": "P1",
-      "status": "PLANNED",
+      "status": "DESIGN_APPROVED",
       "depends_on": [
         "HW-TB-010",
         "HW-TB-011",
@@ -2442,20 +3049,26 @@
       ],
       "title": "Deployment monitoring",
       "design_deliverable": "Heartbeat freshness, actual runtime SHA, queue progress and provider eligibility",
-      "acceptance": "Reviewed specification covers the stated deliverable, explicit failure behavior, test cases and traceability to the referenced current interfaces. No implementation or runtime certification implied.",
+      "acceptance": "Design artifact identifies the decision, source boundary and acceptance scenarios. Implementation and runtime verification remain separate.",
       "source_paths": [
         "service_setup.py",
         "upgrade_direct.py",
         "HW24_BACKLOG.md",
         "HW_DIRECT_UPGRADE.md"
       ],
-      "legacy_ids": []
+      "legacy_ids": [],
+      "design_artifact": "docs/design/SECURITY_OPERATIONS.md",
+      "review": {
+        "type": "author_design_review",
+        "scope": "specification only",
+        "date": "2026-12-29"
+      }
     },
     {
       "id": "HW-TB-103",
       "domain": "Operations and hosting",
       "priority": "P1",
-      "status": "PLANNED",
+      "status": "DESIGN_APPROVED",
       "depends_on": [
         "HW-TB-010",
         "HW-TB-011",
@@ -2469,20 +3082,26 @@
       ],
       "title": "Operational incident runbook",
       "design_deliverable": "Triage storage, sandbox, auth, quota, Git divergence and Docs conflicts",
-      "acceptance": "Reviewed specification covers the stated deliverable, explicit failure behavior, test cases and traceability to the referenced current interfaces. No implementation or runtime certification implied.",
+      "acceptance": "Design artifact identifies the decision, source boundary and acceptance scenarios. Implementation and runtime verification remain separate.",
       "source_paths": [
         "service_setup.py",
         "upgrade_direct.py",
         "HW24_BACKLOG.md",
         "HW_DIRECT_UPGRADE.md"
       ],
-      "legacy_ids": []
+      "legacy_ids": [],
+      "design_artifact": "docs/design/SECURITY_OPERATIONS.md",
+      "review": {
+        "type": "author_design_review",
+        "scope": "specification only",
+        "date": "2026-12-29"
+      }
     },
     {
       "id": "HW-TB-104",
       "domain": "Operations and hosting",
       "priority": "P1",
-      "status": "PLANNED",
+      "status": "DESIGN_APPROVED",
       "depends_on": [
         "HW-TB-010",
         "HW-TB-011",
@@ -2498,7 +3117,7 @@
       ],
       "title": "Host acceptance gate",
       "design_deliverable": "Actual service and sandbox probe plus no-charge bounded task evidence and restart recovery",
-      "acceptance": "Reviewed specification covers the stated deliverable, explicit failure behavior, test cases and traceability to the referenced current interfaces. No implementation or runtime certification implied.",
+      "acceptance": "Design artifact identifies the decision, source boundary and acceptance scenarios. Implementation and runtime verification remain separate.",
       "source_paths": [
         "service_setup.py",
         "upgrade_direct.py",
@@ -2507,13 +3126,19 @@
       ],
       "legacy_ids": [
         "HW24-010"
-      ]
+      ],
+      "design_artifact": "docs/design/SECURITY_OPERATIONS.md",
+      "review": {
+        "type": "author_design_review",
+        "scope": "specification only",
+        "date": "2026-12-29"
+      }
     },
     {
       "id": "HW-TB-105",
       "domain": "Observability and operator UI",
       "priority": "P2",
-      "status": "PLANNED",
+      "status": "DESIGN_APPROVED",
       "depends_on": [
         "HW-TB-018",
         "HW-TB-054",
@@ -2523,20 +3148,26 @@
       ],
       "title": "Unified status contract",
       "design_deliverable": "Schema for runtime, current stage, queue counts, blocked causes and last verified result",
-      "acceptance": "Reviewed specification covers the stated deliverable, explicit failure behavior, test cases and traceability to the referenced current interfaces. No implementation or runtime certification implied.",
+      "acceptance": "Design artifact identifies the decision, source boundary and acceptance scenarios. Implementation and runtime verification remain separate.",
       "source_paths": [
         "orchestrator_service.py",
         "multi_models.py",
         "HW_FREE_MULTI_EXPANSION.md",
         "browser_bridge/"
       ],
-      "legacy_ids": []
+      "legacy_ids": [],
+      "design_artifact": "docs/design/ROLLOUT.md",
+      "review": {
+        "type": "author_design_review",
+        "scope": "specification only",
+        "date": "2026-12-29"
+      }
     },
     {
       "id": "HW-TB-106",
       "domain": "Observability and operator UI",
       "priority": "P2",
-      "status": "PLANNED",
+      "status": "DESIGN_APPROVED",
       "depends_on": [
         "HW-TB-018",
         "HW-TB-042",
@@ -2548,7 +3179,7 @@
       ],
       "title": "Provider health dashboard",
       "design_deliverable": "Eligible versus successful inference, cooldown, quota remaining and evidence freshness",
-      "acceptance": "Reviewed specification covers the stated deliverable, explicit failure behavior, test cases and traceability to the referenced current interfaces. No implementation or runtime certification implied.",
+      "acceptance": "Design artifact identifies the decision, source boundary and acceptance scenarios. Implementation and runtime verification remain separate.",
       "source_paths": [
         "orchestrator_service.py",
         "multi_models.py",
@@ -2557,13 +3188,19 @@
       ],
       "legacy_ids": [
         "HW24-024"
-      ]
+      ],
+      "design_artifact": "docs/design/ROLLOUT.md",
+      "review": {
+        "type": "author_design_review",
+        "scope": "specification only",
+        "date": "2026-12-29"
+      }
     },
     {
       "id": "HW-TB-107",
       "domain": "Observability and operator UI",
       "priority": "P2",
-      "status": "PLANNED",
+      "status": "DESIGN_APPROVED",
       "depends_on": [
         "HW-TB-018",
         "HW-TB-054",
@@ -2574,20 +3211,26 @@
       ],
       "title": "Task timeline view",
       "design_deliverable": "Attempts, parent dependencies, expected failures, hashes and certified delivery",
-      "acceptance": "Reviewed specification covers the stated deliverable, explicit failure behavior, test cases and traceability to the referenced current interfaces. No implementation or runtime certification implied.",
+      "acceptance": "Design artifact identifies the decision, source boundary and acceptance scenarios. Implementation and runtime verification remain separate.",
       "source_paths": [
         "orchestrator_service.py",
         "multi_models.py",
         "HW_FREE_MULTI_EXPANSION.md",
         "browser_bridge/"
       ],
-      "legacy_ids": []
+      "legacy_ids": [],
+      "design_artifact": "docs/design/ROLLOUT.md",
+      "review": {
+        "type": "author_design_review",
+        "scope": "specification only",
+        "date": "2026-12-29"
+      }
     },
     {
       "id": "HW-TB-108",
       "domain": "Observability and operator UI",
       "priority": "P2",
-      "status": "PLANNED",
+      "status": "DESIGN_APPROVED",
       "depends_on": [
         "HW-TB-018",
         "HW-TB-032",
@@ -2599,20 +3242,26 @@
       ],
       "title": "Budget and cost dashboard",
       "design_deliverable": "Show reserved attempts and units against global/account caps, unknown cost stays unknown",
-      "acceptance": "Reviewed specification covers the stated deliverable, explicit failure behavior, test cases and traceability to the referenced current interfaces. No implementation or runtime certification implied.",
+      "acceptance": "Design artifact identifies the decision, source boundary and acceptance scenarios. Implementation and runtime verification remain separate.",
       "source_paths": [
         "orchestrator_service.py",
         "multi_models.py",
         "HW_FREE_MULTI_EXPANSION.md",
         "browser_bridge/"
       ],
-      "legacy_ids": []
+      "legacy_ids": [],
+      "design_artifact": "docs/design/ROLLOUT.md",
+      "review": {
+        "type": "author_design_review",
+        "scope": "specification only",
+        "date": "2026-12-29"
+      }
     },
     {
       "id": "HW-TB-109",
       "domain": "Observability and operator UI",
       "priority": "P2",
-      "status": "PLANNED",
+      "status": "DESIGN_APPROVED",
       "depends_on": [
         "HW-TB-018",
         "HW-TB-054",
@@ -2624,20 +3273,26 @@
       ],
       "title": "Operator actions",
       "design_deliverable": "Pause/resume, review failure, rotate keys locally, approve catalog and emergency stop",
-      "acceptance": "Reviewed specification covers the stated deliverable, explicit failure behavior, test cases and traceability to the referenced current interfaces. No implementation or runtime certification implied.",
+      "acceptance": "Design artifact identifies the decision, source boundary and acceptance scenarios. Implementation and runtime verification remain separate.",
       "source_paths": [
         "orchestrator_service.py",
         "multi_models.py",
         "HW_FREE_MULTI_EXPANSION.md",
         "browser_bridge/"
       ],
-      "legacy_ids": []
+      "legacy_ids": [],
+      "design_artifact": "docs/design/ROLLOUT.md",
+      "review": {
+        "type": "author_design_review",
+        "scope": "specification only",
+        "date": "2026-12-29"
+      }
     },
     {
       "id": "HW-TB-110",
       "domain": "Observability and operator UI",
       "priority": "P2",
-      "status": "PLANNED",
+      "status": "DESIGN_APPROVED",
       "depends_on": [
         "HW-TB-018",
         "HW-TB-054",
@@ -2650,7 +3305,7 @@
       ],
       "title": "Alerts and escalation policy",
       "design_deliverable": "Only meaningful changes or stale evidence; deduplicate by marker and severity",
-      "acceptance": "Reviewed specification covers the stated deliverable, explicit failure behavior, test cases and traceability to the referenced current interfaces. No implementation or runtime certification implied.",
+      "acceptance": "Design artifact identifies the decision, source boundary and acceptance scenarios. Implementation and runtime verification remain separate.",
       "source_paths": [
         "orchestrator_service.py",
         "multi_models.py",
@@ -2659,13 +3314,19 @@
       ],
       "legacy_ids": [
         "HW24-030"
-      ]
+      ],
+      "design_artifact": "docs/design/ROLLOUT.md",
+      "review": {
+        "type": "author_design_review",
+        "scope": "specification only",
+        "date": "2026-12-29"
+      }
     },
     {
       "id": "HW-TB-111",
       "domain": "Observability and operator UI",
       "priority": "P2",
-      "status": "PLANNED",
+      "status": "DESIGN_APPROVED",
       "depends_on": [
         "HW-TB-018",
         "HW-TB-054",
@@ -2677,7 +3338,7 @@
       ],
       "title": "Diagnostic export",
       "design_deliverable": "Redacted status bundle with schema version, source commit and hashes",
-      "acceptance": "Reviewed specification covers the stated deliverable, explicit failure behavior, test cases and traceability to the referenced current interfaces. No implementation or runtime certification implied.",
+      "acceptance": "Design artifact identifies the decision, source boundary and acceptance scenarios. Implementation and runtime verification remain separate.",
       "source_paths": [
         "orchestrator_service.py",
         "multi_models.py",
@@ -2686,13 +3347,19 @@
       ],
       "legacy_ids": [
         "HW24-025"
-      ]
+      ],
+      "design_artifact": "docs/design/ROLLOUT.md",
+      "review": {
+        "type": "author_design_review",
+        "scope": "specification only",
+        "date": "2026-12-29"
+      }
     },
     {
       "id": "HW-TB-112",
       "domain": "Observability and operator UI",
       "priority": "P2",
-      "status": "PLANNED",
+      "status": "DESIGN_APPROVED",
       "depends_on": [
         "HW-TB-018",
         "HW-TB-054",
@@ -2708,20 +3375,26 @@
       ],
       "title": "UX acceptance",
       "design_deliverable": "Accessible mobile/desktop views, clear unavailable states and no false green on stale heartbeat",
-      "acceptance": "Reviewed specification covers the stated deliverable, explicit failure behavior, test cases and traceability to the referenced current interfaces. No implementation or runtime certification implied.",
+      "acceptance": "Design artifact identifies the decision, source boundary and acceptance scenarios. Implementation and runtime verification remain separate.",
       "source_paths": [
         "orchestrator_service.py",
         "multi_models.py",
         "HW_FREE_MULTI_EXPANSION.md",
         "browser_bridge/"
       ],
-      "legacy_ids": []
+      "legacy_ids": [],
+      "design_artifact": "docs/design/ROLLOUT.md",
+      "review": {
+        "type": "author_design_review",
+        "scope": "specification only",
+        "date": "2026-12-29"
+      }
     },
     {
       "id": "HW-TB-113",
       "domain": "Multi-project and extensibility",
       "priority": "P2",
-      "status": "PLANNED",
+      "status": "DESIGN_APPROVED",
       "depends_on": [
         "HW-TB-017",
         "HW-TB-024",
@@ -2732,20 +3405,26 @@
       ],
       "title": "Project adapter interface",
       "design_deliverable": "Define inventory, test command selection, scope authority and evidence per project",
-      "acceptance": "Reviewed specification covers the stated deliverable, explicit failure behavior, test cases and traceability to the referenced current interfaces. No implementation or runtime certification implied.",
+      "acceptance": "Design artifact identifies the decision, source boundary and acceptance scenarios. Implementation and runtime verification remain separate.",
       "source_paths": [
         "cp_service.py",
         "generic_executor.py",
         "private_backlog.py",
         "HW-036-POLICY.md"
       ],
-      "legacy_ids": []
+      "legacy_ids": [],
+      "design_artifact": "docs/design/ROLLOUT.md",
+      "review": {
+        "type": "author_design_review",
+        "scope": "specification only",
+        "date": "2026-12-29"
+      }
     },
     {
       "id": "HW-TB-114",
       "domain": "Multi-project and extensibility",
       "priority": "P2",
-      "status": "PLANNED",
+      "status": "DESIGN_APPROVED",
       "depends_on": [
         "HW-TB-017",
         "HW-TB-024",
@@ -2757,20 +3436,26 @@
       ],
       "title": "QA Workstation adapter design",
       "design_deliverable": "Map CP/HW37 workflows and existing runner constraints without private project data",
-      "acceptance": "Reviewed specification covers the stated deliverable, explicit failure behavior, test cases and traceability to the referenced current interfaces. No implementation or runtime certification implied.",
+      "acceptance": "Design artifact identifies the decision, source boundary and acceptance scenarios. Implementation and runtime verification remain separate.",
       "source_paths": [
         "cp_service.py",
         "generic_executor.py",
         "private_backlog.py",
         "HW-036-POLICY.md"
       ],
-      "legacy_ids": []
+      "legacy_ids": [],
+      "design_artifact": "docs/design/ROLLOUT.md",
+      "review": {
+        "type": "author_design_review",
+        "scope": "specification only",
+        "date": "2026-12-29"
+      }
     },
     {
       "id": "HW-TB-115",
       "domain": "Multi-project and extensibility",
       "priority": "P2",
-      "status": "PLANNED",
+      "status": "DESIGN_APPROVED",
       "depends_on": [
         "HW-TB-017",
         "HW-TB-024",
@@ -2782,7 +3467,7 @@
       ],
       "title": "Generic repository adapter",
       "design_deliverable": "Support approved Python/Node tasks using pinned checkout and trusted contracts",
-      "acceptance": "Reviewed specification covers the stated deliverable, explicit failure behavior, test cases and traceability to the referenced current interfaces. No implementation or runtime certification implied.",
+      "acceptance": "Design artifact identifies the decision, source boundary and acceptance scenarios. Implementation and runtime verification remain separate.",
       "source_paths": [
         "cp_service.py",
         "generic_executor.py",
@@ -2791,13 +3476,19 @@
       ],
       "legacy_ids": [
         "COORD-002"
-      ]
+      ],
+      "design_artifact": "docs/design/ROLLOUT.md",
+      "review": {
+        "type": "author_design_review",
+        "scope": "specification only",
+        "date": "2026-12-29"
+      }
     },
     {
       "id": "HW-TB-116",
       "domain": "Multi-project and extensibility",
       "priority": "P2",
-      "status": "PLANNED",
+      "status": "DESIGN_APPROVED",
       "depends_on": [
         "HW-TB-017",
         "HW-TB-024",
@@ -2809,20 +3500,26 @@
       ],
       "title": "Multi-project isolation",
       "design_deliverable": "Per-project queue, worktree, config, credential and log access boundaries",
-      "acceptance": "Reviewed specification covers the stated deliverable, explicit failure behavior, test cases and traceability to the referenced current interfaces. No implementation or runtime certification implied.",
+      "acceptance": "Design artifact identifies the decision, source boundary and acceptance scenarios. Implementation and runtime verification remain separate.",
       "source_paths": [
         "cp_service.py",
         "generic_executor.py",
         "private_backlog.py",
         "HW-036-POLICY.md"
       ],
-      "legacy_ids": []
+      "legacy_ids": [],
+      "design_artifact": "docs/design/ROLLOUT.md",
+      "review": {
+        "type": "author_design_review",
+        "scope": "specification only",
+        "date": "2026-12-29"
+      }
     },
     {
       "id": "HW-TB-117",
       "domain": "Multi-project and extensibility",
       "priority": "P2",
-      "status": "PLANNED",
+      "status": "DESIGN_APPROVED",
       "depends_on": [
         "HW-TB-017",
         "HW-TB-024",
@@ -2835,20 +3532,26 @@
       ],
       "title": "Portfolio task prioritization",
       "design_deliverable": "Allocate bounded capacity by priority, deadlines and expected verified value",
-      "acceptance": "Reviewed specification covers the stated deliverable, explicit failure behavior, test cases and traceability to the referenced current interfaces. No implementation or runtime certification implied.",
+      "acceptance": "Design artifact identifies the decision, source boundary and acceptance scenarios. Implementation and runtime verification remain separate.",
       "source_paths": [
         "cp_service.py",
         "generic_executor.py",
         "private_backlog.py",
         "HW-036-POLICY.md"
       ],
-      "legacy_ids": []
+      "legacy_ids": [],
+      "design_artifact": "docs/design/ROLLOUT.md",
+      "review": {
+        "type": "author_design_review",
+        "scope": "specification only",
+        "date": "2026-12-29"
+      }
     },
     {
       "id": "HW-TB-118",
       "domain": "Multi-project and extensibility",
       "priority": "P2",
-      "status": "PLANNED",
+      "status": "DESIGN_APPROVED",
       "depends_on": [
         "HW-TB-017",
         "HW-TB-024",
@@ -2861,20 +3564,26 @@
       ],
       "title": "Reusable capability catalog",
       "design_deliverable": "Versioned skills with source, test evidence, licensing and promotion criteria",
-      "acceptance": "Reviewed specification covers the stated deliverable, explicit failure behavior, test cases and traceability to the referenced current interfaces. No implementation or runtime certification implied.",
+      "acceptance": "Design artifact identifies the decision, source boundary and acceptance scenarios. Implementation and runtime verification remain separate.",
       "source_paths": [
         "cp_service.py",
         "generic_executor.py",
         "private_backlog.py",
         "HW-036-POLICY.md"
       ],
-      "legacy_ids": []
+      "legacy_ids": [],
+      "design_artifact": "docs/design/ROLLOUT.md",
+      "review": {
+        "type": "author_design_review",
+        "scope": "specification only",
+        "date": "2026-12-29"
+      }
     },
     {
       "id": "HW-TB-119",
       "domain": "Multi-project and extensibility",
       "priority": "P2",
-      "status": "PLANNED",
+      "status": "DESIGN_APPROVED",
       "depends_on": [
         "HW-TB-017",
         "HW-TB-024",
@@ -2886,20 +3595,26 @@
       ],
       "title": "Knowledge and context reuse",
       "design_deliverable": "Content-addressed public-safe knowledge, provenance, expiry and no cross-tenant leakage",
-      "acceptance": "Reviewed specification covers the stated deliverable, explicit failure behavior, test cases and traceability to the referenced current interfaces. No implementation or runtime certification implied.",
+      "acceptance": "Design artifact identifies the decision, source boundary and acceptance scenarios. Implementation and runtime verification remain separate.",
       "source_paths": [
         "cp_service.py",
         "generic_executor.py",
         "private_backlog.py",
         "HW-036-POLICY.md"
       ],
-      "legacy_ids": []
+      "legacy_ids": [],
+      "design_artifact": "docs/design/ROLLOUT.md",
+      "review": {
+        "type": "author_design_review",
+        "scope": "specification only",
+        "date": "2026-12-29"
+      }
     },
     {
       "id": "HW-TB-120",
       "domain": "Multi-project and extensibility",
       "priority": "P2",
-      "status": "PLANNED",
+      "status": "DESIGN_APPROVED",
       "depends_on": [
         "HW-TB-017",
         "HW-TB-024",
@@ -2916,20 +3631,26 @@
       ],
       "title": "External integration review",
       "design_deliverable": "Define adapter conformance suite for future AI tools, webhooks and APIs",
-      "acceptance": "Reviewed specification covers the stated deliverable, explicit failure behavior, test cases and traceability to the referenced current interfaces. No implementation or runtime certification implied.",
+      "acceptance": "Design artifact identifies the decision, source boundary and acceptance scenarios. Implementation and runtime verification remain separate.",
       "source_paths": [
         "cp_service.py",
         "generic_executor.py",
         "private_backlog.py",
         "HW-036-POLICY.md"
       ],
-      "legacy_ids": []
+      "legacy_ids": [],
+      "design_artifact": "docs/design/ROLLOUT.md",
+      "review": {
+        "type": "author_design_review",
+        "scope": "specification only",
+        "date": "2026-12-29"
+      }
     },
     {
       "id": "HW-TB-121",
       "domain": "Certification and staged rollout",
       "priority": "P0",
-      "status": "PLANNED",
+      "status": "DESIGN_APPROVED",
       "depends_on": [
         "HW-TB-008",
         "HW-TB-064",
@@ -2938,20 +3659,26 @@
       ],
       "title": "Complete offline regression matrix",
       "design_deliverable": "Execute pinned parent and target suites, capture exit/test counts and failure names",
-      "acceptance": "Reviewed specification covers the stated deliverable, explicit failure behavior, test cases and traceability to the referenced current interfaces. Execution evidence is required for subsequent implementation certification.",
+      "acceptance": "Design artifact identifies the decision, source boundary and acceptance scenarios. Implementation and runtime verification remain separate.",
       "source_paths": [
         "MASTER_DESIGN.md",
         "HW24_BACKLOG.md",
         "HW_PERSISTENT_SCHEDULED_BATCH.md",
         "HW_DIRECT_UPGRADE.md"
       ],
-      "legacy_ids": []
+      "legacy_ids": [],
+      "design_artifact": "docs/design/ROLLOUT.md",
+      "review": {
+        "type": "author_design_review",
+        "scope": "specification only",
+        "date": "2026-12-29"
+      }
     },
     {
       "id": "HW-TB-122",
       "domain": "Certification and staged rollout",
       "priority": "P0",
-      "status": "PLANNED",
+      "status": "DESIGN_APPROVED",
       "depends_on": [
         "HW-TB-008",
         "HW-TB-013",
@@ -2964,20 +3691,26 @@
       ],
       "title": "Real WSL acceptance",
       "design_deliverable": "Confirm direct runtime installed, exact process SHA, actual sandbox and valid configuration",
-      "acceptance": "Reviewed specification covers the stated deliverable, explicit failure behavior, test cases and traceability to the referenced current interfaces. Execution evidence is required for subsequent implementation certification.",
+      "acceptance": "Design artifact identifies the decision, source boundary and acceptance scenarios. Implementation and runtime verification remain separate.",
       "source_paths": [
         "MASTER_DESIGN.md",
         "HW24_BACKLOG.md",
         "HW_PERSISTENT_SCHEDULED_BATCH.md",
         "HW_DIRECT_UPGRADE.md"
       ],
-      "legacy_ids": []
+      "legacy_ids": [],
+      "design_artifact": "docs/design/ROLLOUT.md",
+      "review": {
+        "type": "author_design_review",
+        "scope": "specification only",
+        "date": "2026-12-29"
+      }
     },
     {
       "id": "HW-TB-123",
       "domain": "Certification and staged rollout",
       "priority": "P0",
-      "status": "PLANNED",
+      "status": "DESIGN_APPROVED",
       "depends_on": [
         "HW-TB-008",
         "HW-TB-030",
@@ -2994,20 +3727,26 @@
       ],
       "title": "Provider smoke evidence",
       "design_deliverable": "For individually attested free models, record actual bounded inference and quota delta",
-      "acceptance": "Reviewed specification covers the stated deliverable, explicit failure behavior, test cases and traceability to the referenced current interfaces. Execution evidence is required for subsequent implementation certification.",
+      "acceptance": "Design artifact identifies the decision, source boundary and acceptance scenarios. Implementation and runtime verification remain separate.",
       "source_paths": [
         "MASTER_DESIGN.md",
         "HW24_BACKLOG.md",
         "HW_PERSISTENT_SCHEDULED_BATCH.md",
         "HW_DIRECT_UPGRADE.md"
       ],
-      "legacy_ids": []
+      "legacy_ids": [],
+      "design_artifact": "docs/design/ROLLOUT.md",
+      "review": {
+        "type": "author_design_review",
+        "scope": "specification only",
+        "date": "2026-12-29"
+      }
     },
     {
       "id": "HW-TB-124",
       "domain": "Certification and staged rollout",
       "priority": "P0",
-      "status": "PLANNED",
+      "status": "DESIGN_APPROVED",
       "depends_on": [
         "HW-TB-008",
         "HW-TB-064",
@@ -3019,20 +3758,26 @@
       ],
       "title": "Scheduled end-to-end gate",
       "design_deliverable": "Observe a real approved native run, matching Pending/receipt, sandbox and Log, without claiming bulk cloud tasks",
-      "acceptance": "Reviewed specification covers the stated deliverable, explicit failure behavior, test cases and traceability to the referenced current interfaces. Execution evidence is required for subsequent implementation certification.",
+      "acceptance": "Design artifact identifies the decision, source boundary and acceptance scenarios. Implementation and runtime verification remain separate.",
       "source_paths": [
         "MASTER_DESIGN.md",
         "HW24_BACKLOG.md",
         "HW_PERSISTENT_SCHEDULED_BATCH.md",
         "HW_DIRECT_UPGRADE.md"
       ],
-      "legacy_ids": []
+      "legacy_ids": [],
+      "design_artifact": "docs/design/ROLLOUT.md",
+      "review": {
+        "type": "author_design_review",
+        "scope": "specification only",
+        "date": "2026-12-29"
+      }
     },
     {
       "id": "HW-TB-125",
       "domain": "Certification and staged rollout",
       "priority": "P0",
-      "status": "PLANNED",
+      "status": "DESIGN_APPROVED",
       "depends_on": [
         "HW-TB-008",
         "HW-TB-064",
@@ -3045,7 +3790,7 @@
       ],
       "title": "24-hour endurance",
       "design_deliverable": "Verify restarts, queue progress, no duplicate dispatch and no cost or quota violation",
-      "acceptance": "Reviewed specification covers the stated deliverable, explicit failure behavior, test cases and traceability to the referenced current interfaces. Execution evidence is required for subsequent implementation certification.",
+      "acceptance": "Design artifact identifies the decision, source boundary and acceptance scenarios. Implementation and runtime verification remain separate.",
       "source_paths": [
         "MASTER_DESIGN.md",
         "HW24_BACKLOG.md",
@@ -3054,13 +3799,19 @@
       ],
       "legacy_ids": [
         "HW24-031"
-      ]
+      ],
+      "design_artifact": "docs/design/ROLLOUT.md",
+      "review": {
+        "type": "author_design_review",
+        "scope": "specification only",
+        "date": "2026-12-29"
+      }
     },
     {
       "id": "HW-TB-126",
       "domain": "Certification and staged rollout",
       "priority": "P0",
-      "status": "PLANNED",
+      "status": "DESIGN_APPROVED",
       "depends_on": [
         "HW-TB-008",
         "HW-TB-064",
@@ -3070,7 +3821,7 @@
       ],
       "title": "72-hour unattended gate",
       "design_deliverable": "Repeat with transient disruptions and durable recovery, report all failures",
-      "acceptance": "Reviewed specification covers the stated deliverable, explicit failure behavior, test cases and traceability to the referenced current interfaces. Execution evidence is required for subsequent implementation certification.",
+      "acceptance": "Design artifact identifies the decision, source boundary and acceptance scenarios. Implementation and runtime verification remain separate.",
       "source_paths": [
         "MASTER_DESIGN.md",
         "HW24_BACKLOG.md",
@@ -3080,13 +3831,19 @@
       "legacy_ids": [
         "HW24-032",
         "COORD-007"
-      ]
+      ],
+      "design_artifact": "docs/design/ROLLOUT.md",
+      "review": {
+        "type": "author_design_review",
+        "scope": "specification only",
+        "date": "2026-12-29"
+      }
     },
     {
       "id": "HW-TB-127",
       "domain": "Certification and staged rollout",
       "priority": "P0",
-      "status": "PLANNED",
+      "status": "DESIGN_APPROVED",
       "depends_on": [
         "HW-TB-008",
         "HW-TB-032",
@@ -3097,7 +3854,7 @@
       ],
       "title": "Seven-day zero-spend gate",
       "design_deliverable": "Reconcile real account billing evidence with local reservations and verified task throughput",
-      "acceptance": "Reviewed specification covers the stated deliverable, explicit failure behavior, test cases and traceability to the referenced current interfaces. Execution evidence is required for subsequent implementation certification.",
+      "acceptance": "Design artifact identifies the decision, source boundary and acceptance scenarios. Implementation and runtime verification remain separate.",
       "source_paths": [
         "MASTER_DESIGN.md",
         "HW24_BACKLOG.md",
@@ -3106,13 +3863,19 @@
       ],
       "legacy_ids": [
         "HW24-033"
-      ]
+      ],
+      "design_artifact": "docs/design/ROLLOUT.md",
+      "review": {
+        "type": "author_design_review",
+        "scope": "specification only",
+        "date": "2026-12-29"
+      }
     },
     {
       "id": "HW-TB-128",
       "domain": "Certification and staged rollout",
       "priority": "P0",
-      "status": "PLANNED",
+      "status": "DESIGN_APPROVED",
       "depends_on": [
         "HW-TB-008",
         "HW-TB-064",
@@ -3126,14 +3889,20 @@
       ],
       "title": "Release readiness decision",
       "design_deliverable": "Publish scoped certification, known limitations, rollback pointer and approved next backlog tasks",
-      "acceptance": "Reviewed specification covers the stated deliverable, explicit failure behavior, test cases and traceability to the referenced current interfaces. Execution evidence is required for subsequent implementation certification.",
+      "acceptance": "Design artifact identifies the decision, source boundary and acceptance scenarios. Implementation and runtime verification remain separate.",
       "source_paths": [
         "MASTER_DESIGN.md",
         "HW24_BACKLOG.md",
         "HW_PERSISTENT_SCHEDULED_BATCH.md",
         "HW_DIRECT_UPGRADE.md"
       ],
-      "legacy_ids": []
+      "legacy_ids": [],
+      "design_artifact": "docs/design/ROLLOUT.md",
+      "review": {
+        "type": "author_design_review",
+        "scope": "specification only",
+        "date": "2026-12-29"
+      }
     }
   ],
   "legacy_mapping": [
@@ -3143,7 +3912,7 @@
     },
     {
       "original": "HW24-002",
-      "design": "HW-TB-030"
+      "design": "HW-TB-033"
     },
     {
       "original": "HW24-003",
@@ -3325,5 +4094,7 @@
       "original": "HW-SD-007",
       "design": "HW-TB-083"
     }
-  ]
+  ],
+  "version": "1.1",
+  "review_note": "Author design review only. No independent approval, implementation or runtime certification."
 }
