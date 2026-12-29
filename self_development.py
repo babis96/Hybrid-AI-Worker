@@ -1,0 +1,287 @@
+"""Bounded self-development using the existing durable queue and local Git.
+
+Only the installed, reviewed catalog defines executable tasks. Generated code
+runs in the existing isolated executor. Passing candidates are committed to a
+local feature ref using compare-and-swap, never to the live checkout or main.
+"""
+import hashlib
+import json
+import os
+import re
+import subprocess
+import tempfile
+import time
+from contextlib import closing
+from pathlib import Path
+from generic_executor import run_suite
+from generic_generator import generate
+from task_policy import path_ok
+from provider_dispatch import eligible, generate as provider_generate
+
+REPOSITORY = "babis96/Hybrid-AI-Worker"
+BRANCH = "refs/heads/implementation/hw-self-development"
+CATALOG = Path(__file__).with_name("self_development.json")
+CATALOG_REF = "refs/remotes/hw-self/catalog"
+CATALOG_REMOTE = "https://github.com/babis96/Hybrid-AI-Worker.git"
+CATALOG_BRANCH = "refs/heads/implementation/hw-self-development-catalog"
+ALLOWED_TARGETS = frozenset(("shared_budget.py", "backlog.py", "parallel_backlog.py",
+                             "free_ai_registry.py", "task_policy.py",
+                             "generic_generator.py", "quality_gate.py"))
+_last_catalog_check = None
+
+
+def git(root, *args, data=None, extra_env=None, check=True):
+    env = {"PATH": "/usr/bin:/bin", "GIT_CONFIG_NOSYSTEM": "1",
+           "GIT_CONFIG_GLOBAL": "/dev/null", "GIT_NO_REPLACE_OBJECTS": "1",
+           "GIT_TERMINAL_PROMPT": "0", "GIT_AUTHOR_NAME": "Hybrid Worker",
+           "GIT_AUTHOR_EMAIL": "hybrid-worker@localhost",
+           "GIT_COMMITTER_NAME": "Hybrid Worker", "GIT_COMMITTER_EMAIL": "hybrid-worker@localhost"}
+    if extra_env:
+        env.update(extra_env)
+    return subprocess.run(["/usr/bin/git", "-C", str(root), "-c", "core.hooksPath=/dev/null",
+                           "-c", "core.fsmonitor=false", *args], input=data, capture_output=True,
+                          env=env, timeout=30, check=check)
+
+
+def oid(value):
+    if not isinstance(value, str) or not re.fullmatch(r"[a-f0-9]{40}", value):
+        raise ValueError("commit identity")
+    return value
+
+
+def catalog(root, commit):
+    data = json.loads(read_files(root, commit, ["self_development.json"])["self_development.json"])
+    if not isinstance(data, list) or not data:
+        raise ValueError("empty catalog")
+    seen = set()
+    for t in data:
+        if set(t) != {"id", "objective", "file", "test", "expected", "failure", "depends"}:
+            raise ValueError("catalog shape")
+        if not re.fullmatch(r"HW-SD-[0-9]{3,6}", t["id"]) or t["id"] in seen:
+            raise ValueError("catalog identity")
+        if (t["file"] not in ALLOWED_TARGETS or not isinstance(t["test"], str)
+                or not re.fullmatch(r"test_self_[a-z0-9_]+\.py", t["test"])):
+            raise ValueError("catalog paths")
+        if type(t["expected"]) is not int or t["expected"] < 1:
+            raise ValueError("catalog test count")
+        if not re.fullmatch(r"test_[A-Za-z0-9_]+", t["failure"]) or not isinstance(t["objective"], str) or not 1 <= len(t["objective"]) <= 2000:
+            raise ValueError("catalog objective")
+        if not isinstance(t["depends"], list) or any(d not in seen for d in t["depends"]):
+            raise ValueError("catalog dependency order")
+        seen.add(t["id"])
+    return data
+
+
+def validate_catalog_ref(root, base, candidate):
+    oid(base)
+    oid(candidate)
+    if git(root, "merge-base", "--is-ancestor", base, candidate, check=False).returncode:
+        raise ValueError("catalog ancestry")
+    changes = git(root, "diff", "--name-status", "--no-renames", base, candidate).stdout.decode().splitlines()
+    for line in changes:
+        status, path = line.split("\t", 1)
+        if path == "self_development.json" and status == "M":
+            continue
+        if status != "A" or not re.fullmatch(r"test_self_[a-z0-9_]+\.py", path):
+            raise ValueError("catalog changed non-catalog files")
+    original = catalog(root, base)
+    updated = catalog(root, candidate)
+    if updated[:len(original)] != original:
+        raise ValueError("catalog is append-only")
+    for t in updated:
+        read_files(root, candidate, [t["test"]])
+    return updated
+
+
+def sync_catalog(root, base, enabled):
+    global _last_catalog_check
+    current = git(root, "rev-parse", "--verify", CATALOG_REF, check=False)
+    prior = oid(current.stdout.decode().strip()) if current.returncode == 0 else base
+    validate_catalog_ref(root, base, prior)
+    if not enabled or (_last_catalog_check is not None and time.monotonic() - _last_catalog_check < 21600):
+        return prior
+    _last_catalog_check = time.monotonic()
+    try:
+        remote = git(root, "-c", "credential.helper=", "-c", "http.followRedirects=false",
+                     "ls-remote", "--exit-code", CATALOG_REMOTE, CATALOG_BRANCH)
+        sha = oid(remote.stdout.decode().split()[0])
+        if sha == prior:
+            return prior
+        git(root, "-c", "credential.helper=", "-c", "http.followRedirects=false",
+            "fetch", "--no-tags", "--no-recurse-submodules", "--no-write-fetch-head", CATALOG_REMOTE, sha)
+        validate_catalog_ref(root, base, sha)
+        if git(root, "merge-base", "--is-ancestor", prior, sha, check=False).returncode:
+            raise ValueError("catalog history changed")
+        if current.returncode == 0:
+            git(root, "update-ref", CATALOG_REF, sha, prior)
+        else:
+            git(root, "update-ref", CATALOG_REF, sha, "0" * 40)
+        return sha
+    except (OSError, ValueError, subprocess.SubprocessError, IndexError):
+        print("Self-development catalog refresh unavailable", flush=True)
+        return prior
+
+
+def ref_head(root, base):
+    base = oid(base)
+    git(root, "cat-file", "-e", base + "^{commit}")
+    current = git(root, "rev-parse", "--verify", BRANCH, check=False)
+    if current.returncode:
+        git(root, "update-ref", BRANCH, base, "0" * 40)
+        return base
+    head = oid(current.stdout.decode().strip())
+    if git(root, "merge-base", "--is-ancestor", base, head, check=False).returncode:
+        raise ValueError("unexpected self-development ancestry")
+    return head
+
+
+def read_files(root, commit, paths):
+    result = {}
+    for path in paths:
+        if not path_ok(path):
+            raise ValueError("path")
+        entry = git(root, "ls-tree", oid(commit), "--", path).stdout.decode().strip()
+        if not entry.startswith(("100644 blob ", "100755 blob ")) or entry.split("\t", 1)[-1] != path:
+            raise ValueError("untracked or unsafe file")
+        blob = oid(entry.split()[2])
+        size = int(git(root, "cat-file", "-s", blob).stdout)
+        if not 0 <= size <= 65536:
+            raise ValueError("file size")
+        result[path] = git(root, "cat-file", "blob", blob).stdout
+        result[path].decode("utf-8")
+    return result
+
+
+def commit_change(root, parent, changes, task_id, additions=None):
+    additions = additions or {}
+    if not re.fullmatch(r"HW-SD-[0-9]{3,6}", task_id) or not (changes or additions):
+        raise ValueError("commit scope")
+    # Ref updates to a checked-out branch would leave its worktree inconsistent.
+    if ("branch " + BRANCH) in git(root, "worktree", "list", "--porcelain").stdout.decode().splitlines():
+        raise ValueError("self-development branch is checked out")
+    with tempfile.TemporaryDirectory() as d:
+        env = {"GIT_INDEX_FILE": str(Path(d) / "index")}
+        git(root, "read-tree", oid(parent), extra_env=env)
+        for path, content in sorted(changes.items()):
+            if not path_ok(path) or not isinstance(content, bytes):
+                raise ValueError("change scope")
+            # Preserve the tracked file mode.
+            entry = git(root, "ls-tree", parent, "--", path).stdout.decode().strip()
+            if not entry.startswith(("100644 blob ", "100755 blob ")) or entry.split("\t", 1)[-1] != path:
+                raise ValueError("untracked change")
+            mode = entry.split()[0]
+            blob = git(root, "hash-object", "-w", "--stdin", data=content).stdout.decode().strip()
+            git(root, "update-index", "--add", "--cacheinfo", mode + "," + oid(blob) + "," + path, extra_env=env)
+        for path, content in sorted(additions.items()):
+            if (not re.fullmatch(r"test_self_[a-z0-9_]+\.py", path) or not isinstance(content, bytes)
+                    or len(content) > 65536 or path in changes
+                    or git(root, "ls-tree", parent, "--", path).stdout):
+                raise ValueError("invalid test addition")
+            blob = git(root, "hash-object", "-w", "--stdin", data=content).stdout.decode().strip()
+            git(root, "update-index", "--add", "--cacheinfo", "100644," + oid(blob) + "," + path, extra_env=env)
+        tree = git(root, "write-tree", extra_env=env).stdout.decode().strip()
+        new = git(root, "commit-tree", oid(tree), "-p", parent,
+                  data=("Hybrid Worker " + task_id + " [skip ci]\n").encode()).stdout.decode().strip()
+        git(root, "update-ref", BRANCH, oid(new), parent)
+        return new
+
+
+def config(cfg):
+    if cfg.get("self_development_enabled") is not True:
+        raise ValueError("self-development disabled")
+    root = Path(cfg["self_development_root"]).resolve()
+    base = oid(cfg["self_development_base"])
+    return root, base
+
+
+def admit(queue, p, cfg):
+    if cfg.get("self_development_enabled") is not True:
+        return
+    root, base = config(cfg)
+    if not eligible(p, cfg):
+        return
+    with closing(queue.connect()) as c:
+        rows = c.execute("SELECT id,state,result FROM backlog WHERE id LIKE 'HW-SD-%'").fetchall()
+    states = {id: (state, json.loads(result) if result else {}) for id, state, result in rows}
+    if any(s in ("PENDING", "RUNNING", "INTERRUPTED", "FAIL") for s, _ in states.values()):
+        return
+    parent = ref_head(root, base)
+    commits = [r.get("commit") for state, r in states.values() if state == "PASS"]
+    if (not commits and parent != base) or (commits and parent not in commits):
+        raise ValueError("unreconciled self-development branch")
+    catalog_commit = sync_catalog(root, base, cfg.get("self_catalog_remote_enabled") is True)
+    specs = catalog(root, catalog_commit)
+    for t in specs:
+        if t["id"] in states:
+            continue
+        if not all(d in states and states[d][0] == "PASS" for d in t["depends"]):
+            continue
+        row = {"lane": "free-api", "repository": REPOSITORY, "files": [t["file"]],
+               "self_task": t["id"], "parent": parent, "catalog_commit": catalog_commit}
+        queue.add_task(t["id"], row, priority=80, deps=t["depends"])
+        return
+
+
+def run_task(p, cfg, task_id, row, provider=provider_generate, runner=run_suite):
+    root, base = config(cfg)
+    catalog_commit = oid(row["catalog_commit"])
+    validate_catalog_ref(root, base, catalog_commit)
+    trusted_ref = git(root, "rev-parse", "--verify", CATALOG_REF, check=False)
+    trusted_head = oid(trusted_ref.stdout.decode().strip()) if trusted_ref.returncode == 0 else base
+    if git(root, "merge-base", "--is-ancestor", catalog_commit, trusted_head, check=False).returncode:
+        raise ValueError("untrusted catalog")
+    specs = {t["id"]: t for t in catalog(root, catalog_commit)}
+    t = specs[task_id]
+    parent = oid(row["parent"])
+    expected = {"lane": "free-api", "repository": REPOSITORY, "files": [t["file"]],
+                "self_task": task_id, "parent": parent, "catalog_commit": catalog_commit}
+    if row != expected or ref_head(root, base) != parent:
+        raise ValueError("stale or unauthorized task")
+    inv = read_files(root, parent, [t["file"]])
+    test = read_files(root, catalog_commit, [t["test"]])
+    inv.update(test)
+    existing = git(root, "ls-tree", parent, "--", t["test"]).stdout
+    if existing and read_files(root, parent, [t["test"]]) != test:
+        raise ValueError("test changed in development branch")
+    additions = {} if existing else test
+    suite = {"modules": [Path(t["test"]).stem], "expected": t["expected"]}
+    baseline = runner(inv, suite)
+    if baseline["status"] == "PASS":
+        commit = commit_change(root, parent, {}, task_id, additions) if additions else parent
+        return {"status": "PASS", "commit": commit, "baseline": baseline, "reason": "already satisfied"}
+    fails = baseline.get("failed_tests", [])
+    if (baseline.get("exit_code") != 1 or baseline.get("executed") != t["expected"]
+            or baseline.get("error_tests") or len(fails) != 1
+            or fails[0] != t["failure"]):
+        raise ValueError("expected baseline failure not demonstrated")
+    task = {"task_id": task_id, "nonce": "v1", "revision": 1, "objective": t["objective"],
+            "files": [t["file"]], "suite": "contract"}
+    policy = {"files": {t["file"]}, "suites": {"contract": suite}}
+    patch = generate(task, inv, policy, lambda payload: provider(p, cfg, task_id, payload),
+                     lambda _: True, approved_disclosure=True)
+    from task_policy import plan, validate_patch
+    changes = validate_patch(plan(task, inv, policy), patch, inv)
+    candidate = runner(inv, suite, changes)
+    if candidate["status"] != "PASS":
+        return {"status": "FAIL", "baseline": baseline, "candidate": candidate}
+    commit = commit_change(root, parent, changes, task_id, additions)
+    return {"status": "PASS", "commit": commit, "parent": parent,
+            "baseline": baseline, "candidate": candidate, "delivery": "local-feature-ref"}
+
+
+def publish_results(queue, p, cfg, published):
+    if cfg.get("self_log_enabled") is not True:
+        return
+    pending = [(i, r) for i, r in queue.completed() if i.startswith("HW-SD-") and i not in published]
+    if not pending:
+        return
+    from scheduled_doc import connect
+    store = connect(p)
+    for task_id, r in pending:
+        if not task_id.startswith("HW-SD-"):
+            continue
+        marker = "HW_SELF_RESULT:" + task_id
+        # Do not publish source, credentials, local paths or host metadata.
+        summary = {k: r[k] for k in ("status", "commit", "parent", "reason", "delivery") if k in r}
+        store.ensure_line("log", marker, marker + " " + json.dumps(summary, sort_keys=True))
+        published.add(task_id)

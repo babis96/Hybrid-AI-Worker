@@ -1,0 +1,22 @@
+[
+  {
+    "id": "HW-SD-001",
+    "objective": "Make reserve_rate return False for a duplicate identity without changing the existing row or consuming additional quota. Preserve all other rate-limit behavior.",
+    "file": "shared_budget.py",
+    "test": "test_self_rate_contract.py",
+    "expected": 2,
+    "failure": "test_duplicate_identity",
+    "depends": []
+  },
+  {
+    "id": "HW-SD-002",
+    "objective": "Enable SQLite WAL mode in Backlog.connect while preserving synchronous=FULL and existing queue semantics.",
+    "file": "backlog.py",
+    "test": "test_self_wal_contract.py",
+    "expected": 1,
+    "failure": "test_wal_enabled",
+    "depends": [
+      "HW-SD-001"
+    ]
+  }
+]

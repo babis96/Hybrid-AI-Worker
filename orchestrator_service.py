@@ -37,11 +37,24 @@ def main():
         envelope={'token':token[0],'task_digest':hashlib.sha256(json.dumps(row,sort_keys=True).encode()).hexdigest(),'result':result}
         private_write(p/(id+'.service-result.json'),json.dumps(envelope))
     def recover(id,row,token):
-        if 'cp' not in row: approved(id,row)
+        if 'cp' not in row and 'self_task' not in row: approved(id,row)
         envelope=json.loads(private_read(p/(id+'.service-result.json')))
         if envelope['token']!=token or envelope['task_digest']!=hashlib.sha256(json.dumps(row,sort_keys=True).encode()).hexdigest(): raise ValueError('receipt mismatch')
         return envelope['result']
     def api(id,row):
+        if 'self_task' in row:
+            from self_development import run_task
+            try:
+                result=run_task(p,cfg,id,row)
+            except Exception as e:
+                # Keep private exception text out of the shared log.
+                known=('free provider capacity exhausted','no verified free provider',
+                       'sandbox unavailable','expected baseline failure not demonstrated')
+                reason=str(e) if str(e) in known else type(e).__name__
+                result={'status':'FAIL','reason':reason}
+            if result.get('status')=='FAIL' and 'reason' not in result:
+                result['reason']='candidate tests failed'
+            persist(id,row,result); return result
         if 'cp' in row:
             from cp_service import run
             result=run(p,row); persist(id,row,result); return result
@@ -75,6 +88,7 @@ def main():
             with closing(q.connect()) as c:
                 row=json.loads(c.execute('SELECT payload FROM backlog WHERE id=?',(id,)).fetchone()[0])
             try:
+                if 'self_task' in row: continue  # Local feature ref only.
                 if 'cp' in row:
                     if cfg.get('cp_delivery_enabled') is not True: continue
                     from cp_service import delivery_plan
@@ -87,8 +101,19 @@ def main():
                 private_write(p/(id+'.delivered.json'),json.dumps(receipt))
             except (ValueError,KeyError,OSError):
                 continue
+    import time
+    self_check=[0.0]
+    self_published=set()
     def admit():
         deliver_completed()
+        if cfg.get('self_development_enabled') is True and time.monotonic()-self_check[0]>=30:
+            self_check[0]=time.monotonic()
+            try:
+                from self_development import admit as self_admit, publish_results
+                self_admit(q,p,cfg)
+                publish_results(q,p,cfg,self_published)
+            except Exception as e:
+                print('Self-development paused:',type(e).__name__,flush=True)
         if cfg.get('cp_enabled') is True:
             from cp_service import rows
             for id,row in rows(p,cfg):
