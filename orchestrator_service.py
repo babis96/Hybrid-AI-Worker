@@ -49,7 +49,7 @@ def main():
         if 'self_task' in row:
             from self_development import run_task
             try:
-                local_cfg=dict(cfg, _self_attempt=q.self_attempt(id))
+                local_cfg=dict(cfg, _self_attempt=q.self_attempt(id), _self_repair=q.self_repair_attempt(id))
                 result=run_task(p,local_cfg,id,row)
             except Exception as e:
                 if str(e) in ('free provider capacity exhausted','no verified free provider'):
@@ -61,6 +61,8 @@ def main():
                 result={'status':'FAIL','reason':reason}
             if result.get('status')=='FAIL' and 'reason' not in result:
                 result['reason']='candidate tests failed'
+            if q.self_repair_attempt(id):
+                result['repair_attempt']=q.self_repair_attempt(id)
             persist(id,row,result); return result
         if 'cp' in row:
             from cp_service import run

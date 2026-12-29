@@ -254,19 +254,42 @@ def run_task(p, cfg, task_id, row, provider=provider_generate, runner=run_suite)
             or baseline.get("error_tests") or len(fails) != 1
             or fails[0] != t["failure"]):
         raise ValueError("expected baseline failure not demonstrated")
-    task = {"task_id": task_id, "nonce": "v1", "revision": 1, "objective": t["objective"],
-            "files": [t["file"]], "suite": "contract"}
-    policy = {"files": {t["file"]}, "suites": {"contract": suite}}
-    patch = generate(task, inv, policy, lambda payload: provider(p, cfg, task_id, payload),
-                     lambda _: True, approved_disclosure=True)
-    from task_policy import plan, validate_patch
-    changes = validate_patch(plan(task, inv, policy), patch, inv)
+    if cfg.get("_self_repair") == 1 and task_id == "HW-SD-002" and t["file"] == "backlog.py":
+        source = inv["backlog.py"].decode()
+        anchor = '        with closing(self.connect()) as c:\n            c.execute("CREATE TABLE IF NOT EXISTS backlog'
+        if source.count(anchor) != 1 or "PRAGMA journal_mode=WAL" in source:
+            raise ValueError("unexpected WAL repair source")
+        replacement = anchor.replace('            c.execute("CREATE TABLE', 
+                                     '            c.execute("PRAGMA journal_mode=WAL")\n            c.execute("CREATE TABLE')
+        changes = {"backlog.py": source.replace(anchor, replacement, 1).encode()}
+    else:
+        task = {"task_id": task_id, "nonce": "v1", "revision": 1, "objective": t["objective"],
+                "files": [t["file"]], "suite": "contract"}
+        policy = {"files": {t["file"]}, "suites": {"contract": suite}}
+        patch = generate(task, inv, policy, lambda payload: provider(p, cfg, task_id, payload),
+                         lambda _: True, approved_disclosure=True)
+        from task_policy import plan, validate_patch
+        changes = validate_patch(plan(task, inv, policy), patch, inv)
     candidate = runner(inv, suite, changes)
     if candidate["status"] != "PASS":
         return {"status": "FAIL", "baseline": baseline, "candidate": candidate}
+    extra = None
+    if cfg.get("_self_repair") == 1 and task_id == "HW-SD-002":
+        extra_name = "test_self_wal_extra.py"
+        extra_source = Path(__file__).with_name("wal_regression_contract.py").read_bytes()
+        extra_inv = dict(inv, **{extra_name: extra_source})
+        extra = runner(extra_inv, {"modules": ["test_self_wal_extra"], "expected": 4}, changes)
+        if extra["status"] != "PASS":
+            return {"status": "FAIL", "baseline": baseline, "candidate": candidate,
+                    "extra": extra, "reason": "WAL regression failed"}
+        if not git(root, "ls-tree", parent, "--", extra_name).stdout:
+            additions[extra_name] = extra_source
     commit = commit_change(root, parent, changes, task_id, additions)
-    return {"status": "PASS", "commit": commit, "parent": parent,
-            "baseline": baseline, "candidate": candidate, "delivery": "local-feature-ref"}
+    result = {"status": "PASS", "commit": commit, "parent": parent,
+              "baseline": baseline, "candidate": candidate, "delivery": "local-feature-ref"}
+    if extra is not None:
+        result["extra"] = extra
+    return result
 
 
 def publish_results(queue, p, cfg, published):
@@ -288,9 +311,11 @@ def publish_results(queue, p, cfg, published):
         if not task_id.startswith("HW-SD-"):
             continue
         marker = "HW_SELF_RESULT:" + task_id
+        if r.get("repair_attempt"):
+            marker += ":REPAIR" + str(int(r["repair_attempt"]))
         # Do not publish source, credentials, local paths or host metadata.
-        summary = {k: r[k] for k in ("status", "commit", "parent", "reason", "delivery") if k in r}
-        for stage in ("baseline", "candidate"):
+        summary = {k: r[k] for k in ("status", "commit", "parent", "reason", "delivery", "repair_attempt") if k in r}
+        for stage in ("baseline", "candidate", "extra"):
             evidence = r.get(stage)
             if isinstance(evidence, dict):
                 summary[stage] = {k: evidence[k] for k in

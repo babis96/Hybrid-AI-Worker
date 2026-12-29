@@ -12,6 +12,14 @@ class SelfQueue(ParallelBacklog):
         with closing(self.connect()) as c:
             c.execute("CREATE TABLE IF NOT EXISTS self_backoff "
                       "(id TEXT PRIMARY KEY, attempts INTEGER NOT NULL, not_before REAL NOT NULL, reason TEXT NOT NULL)")
+            c.execute("CREATE TABLE IF NOT EXISTS self_repair_history "
+                      "(id TEXT NOT NULL, attempt INTEGER NOT NULL, previous_result TEXT NOT NULL, "
+                      "PRIMARY KEY(id,attempt))")
+
+    def self_repair_attempt(self, task_id):
+        with closing(self.connect()) as c:
+            row = c.execute("SELECT MAX(attempt) FROM self_repair_history WHERE id=?", (task_id,)).fetchone()
+            return row[0] or 0
 
     def self_attempt(self, task_id):
         with closing(self.connect()) as c:

@@ -97,6 +97,23 @@ class SelfDevelopmentTests(unittest.TestCase):
         self.assertEqual(result["status"], "FAIL")
         self.assertEqual(sd.ref_head(self.root, self.base), self.base)
 
+    def test_wal_repair_runs_additional_regressions_and_commits(self):
+        with patch.object(sd, "eligible", return_value=["gemini"]):
+            sd.admit(self.queue, self.root, self.cfg)
+            task, row, token = self.queue.claim_lane("free-api")
+            result = sd.run_task(self.root, self.cfg, task, row, self.fixture_provider, self.fixture_runner)
+            self.assertTrue(self.queue.finish(task, token, result))
+            sd.admit(self.queue, self.root, self.cfg)
+            task, row, _ = self.queue.claim_lane("free-api")
+        def no_model(*args):
+            self.fail("deterministic repair must not call a model")
+        result = sd.run_task(self.root, dict(self.cfg, _self_repair=1), task, row,
+                             no_model, self.fixture_runner)
+        self.assertEqual(result["status"], "PASS")
+        self.assertEqual(result["extra"]["executed"], 4)
+        self.assertIn(b"PRAGMA journal_mode=WAL", sd.read_files(
+            self.root, result["commit"], ["backlog.py"])["backlog.py"])
+
     def test_skipped_or_expected_failure_never_passes(self):
         for suffix in (b"OK (skipped=1)\n", b"OK (expected failures=1)\n"):
             self.assertEqual(summarize(b"Ran 1 test in 0.1s\n" + suffix, 0, 1)["status"], "FAIL")
