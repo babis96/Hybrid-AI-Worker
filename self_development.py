@@ -54,30 +54,38 @@ def catalog(root, commit):
     if not isinstance(data, list) or not data:
         raise ValueError("empty catalog")
     seen = set()
+    tests = set()
     for t in data:
-        if set(t) != {"id", "objective", "file", "test", "expected", "failure", "depends"}:
+        if not isinstance(t, dict) or set(t) != {"id", "objective", "file", "test", "expected", "failure", "depends"}:
             raise ValueError("catalog shape")
-        if not re.fullmatch(r"HW-SD-[0-9]{3,6}", t["id"]) or t["id"] in seen:
+        if not isinstance(t["id"], str) or not re.fullmatch(r"HW-SD-[0-9]{3,6}", t["id"]) or t["id"] in seen:
             raise ValueError("catalog identity")
-        if (t["file"] not in ALLOWED_TARGETS or not isinstance(t["test"], str)
-                or not re.fullmatch(r"test_self_[a-z0-9_]+\.py", t["test"])):
+        if (not isinstance(t["file"], str) or t["file"] not in ALLOWED_TARGETS or not isinstance(t["test"], str)
+                or not re.fullmatch(r"test_self_[a-z0-9_]+\.py", t["test"]) or t["test"] in tests):
             raise ValueError("catalog paths")
         if type(t["expected"]) is not int or t["expected"] < 1:
             raise ValueError("catalog test count")
-        if not re.fullmatch(r"test_[A-Za-z0-9_]+", t["failure"]) or not isinstance(t["objective"], str) or not 1 <= len(t["objective"]) <= 2000:
+        if (not isinstance(t["failure"], str) or not re.fullmatch(r"test_[A-Za-z0-9_]+", t["failure"])
+                or not isinstance(t["objective"], str) or not 1 <= len(t["objective"]) <= 2000):
             raise ValueError("catalog objective")
-        if not isinstance(t["depends"], list) or any(d not in seen for d in t["depends"]):
+        if not isinstance(t["depends"], list) or any(not isinstance(d, str) or d not in seen for d in t["depends"]):
             raise ValueError("catalog dependency order")
         seen.add(t["id"])
+        tests.add(t["test"])
     return data
 
 
 def validate_catalog_ref(root, base, candidate):
     oid(base)
     oid(candidate)
-    if git(root, "merge-base", "--is-ancestor", base, candidate, check=False).returncode:
+    # Catalog and runtime may be separate branches. Validate the catalog's
+    # changes from their unique common ancestor, then compare the installed
+    # catalog and existing contracts directly.
+    common = git(root, "merge-base", "--all", base, candidate, check=False).stdout.decode().splitlines()
+    if len(common) != 1:
         raise ValueError("catalog ancestry")
-    changes = git(root, "diff", "--name-status", "--no-renames", base, candidate).stdout.decode().splitlines()
+    ancestor = oid(common[0])
+    changes = git(root, "diff", "--name-status", "--no-renames", ancestor, candidate).stdout.decode().splitlines()
     for line in changes:
         status, path = line.split("\t", 1)
         if path == "self_development.json" and status == "M":
@@ -89,8 +97,34 @@ def validate_catalog_ref(root, base, candidate):
     if updated[:len(original)] != original:
         raise ValueError("catalog is append-only")
     for t in updated:
-        read_files(root, candidate, [t["test"]])
+        path = t["test"]
+        contract = read_files(root, candidate, [path])[path]
+        if git(root, "ls-tree", base, "--", path).stdout:
+            if read_files(root, base, [path])[path] != contract:
+                raise ValueError("installed catalog contract changed")
     return updated
+
+
+def verify_contracts(root, commit, specs, pins):
+    """Check reviewed test bytes before admitting or executing a bound task."""
+    if not isinstance(pins, dict):
+        raise ValueError("design contract pins")
+    for spec in specs:
+        expected = pins.get(spec["id"])
+        if not isinstance(expected, str) or not re.fullmatch(r"[a-f0-9]{64}", expected):
+            raise ValueError("missing design contract pin")
+        data = read_files(root, commit, [spec["test"]])[spec["test"]]
+        if hashlib.sha256(data).hexdigest() != expected:
+            raise ValueError("design contract changed")
+
+
+def reviewed_specs(root, commit, cfg):
+    from self_design import bound_specs
+    specs = bound_specs(catalog(root, commit), cfg)
+    if cfg.get("self_design_enabled", True) is True:
+        pins = json.loads(Path(__file__).with_name("self_design_contracts.json").read_text(encoding="utf-8"))
+        verify_contracts(root, commit, specs, pins)
+    return specs
 
 
 def sync_catalog(root, base, enabled):
@@ -110,8 +144,12 @@ def sync_catalog(root, base, enabled):
         git(root, "-c", "credential.helper=", "-c", "http.followRedirects=false",
             "fetch", "--no-tags", "--no-recurse-submodules", "--no-write-fetch-head", CATALOG_REMOTE, sha)
         validate_catalog_ref(root, base, sha)
-        if git(root, "merge-base", "--is-ancestor", prior, sha, check=False).returncode:
-            raise ValueError("catalog history changed")
+        # The first refresh may import a separately reviewed catalog lineage.
+        # Subsequent refreshes must extend the previously accepted catalog.
+        if current.returncode == 0:
+            if git(root, "merge-base", "--is-ancestor", prior, sha, check=False).returncode:
+                raise ValueError("catalog history changed")
+            validate_catalog_ref(root, prior, sha)
         if current.returncode == 0:
             git(root, "update-ref", CATALOG_REF, sha, prior)
         else:
@@ -218,8 +256,7 @@ def admit(queue, p, cfg):
             return
         raise ValueError("unreconciled self-development branch")
     catalog_commit = sync_catalog(root, base, cfg.get("self_catalog_remote_enabled") is True)
-    from self_design import bound_specs
-    specs = bound_specs(catalog(root, catalog_commit), cfg)
+    specs = reviewed_specs(root, catalog_commit, cfg)
     occupied = {path for t in specs if t["id"] in active for path in (t["file"], t["test"])}
     for t in specs:
         if t["id"] in states:
@@ -245,8 +282,7 @@ def run_task(p, cfg, task_id, row, provider=provider_generate, runner=run_suite)
     trusted_head = oid(trusted_ref.stdout.decode().strip()) if trusted_ref.returncode == 0 else base
     if git(root, "merge-base", "--is-ancestor", catalog_commit, trusted_head, check=False).returncode:
         raise ValueError("untrusted catalog")
-    from self_design import bound_specs
-    specs = {t["id"]: t for t in bound_specs(catalog(root, catalog_commit), cfg)}
+    specs = {t["id"]: t for t in reviewed_specs(root, catalog_commit, cfg)}
     if task_id not in specs:
         raise ValueError("unbound self-development task")
     t = specs[task_id]
