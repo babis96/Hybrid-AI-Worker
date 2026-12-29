@@ -208,6 +208,9 @@ class Budget:
 
 
 def request_json(url, key, body=None, opener=None):
+    if opener is None and url in ("https://api.groq.com/openai/v1/models", URLS["groq"]):
+        from groq_transport import request_json as groq_request
+        return groq_request(url, key, body)
     headers = {"Authorization": "Bearer " + key, "Content-Type": "application/json"}
     if url.startswith("https://generativelanguage.googleapis.com/"):
         headers = {"x-goog-api-key": key, "Content-Type": "application/json"}
