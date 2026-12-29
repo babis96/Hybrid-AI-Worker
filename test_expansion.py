@@ -47,6 +47,11 @@ class ExpansionTests(unittest.TestCase):
         self.assertFalse(mm.valid_model("cloudflare", "@cf/unknown/model"))
         for paid in mm.CF_PAID:
             self.assertFalse(mm.valid_model("cloudflare", paid))
+        for name, rates in cloudflare_policy.RATES.items():
+            self.assertTrue(mm.valid_model("cloudflare", name))
+            self.assertGreater(min(rates), 0)
+            self.assertGreaterEqual(cloudflare_policy.required_units(name, 2048, 1024),
+                                    cloudflare_policy.required_units(name, 1024, 512))
 
     def test_legacy_cloudflare_is_quarantined_without_rewriting(self):
         good = model()

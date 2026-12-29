@@ -6,6 +6,22 @@ The reservation is a conservative estimate, not a billing guarantee.
 """
 
 RATES = {
+    "@cf/meta/llama-3.2-1b-instruct": (2457, 18252),
+    "@cf/meta/llama-3.2-3b-instruct": (4625, 30475),
+    "@cf/meta/llama-3.1-8b-instruct-fp8-fast": (4119, 34868),
+    "@cf/meta/llama-3.1-70b-instruct-fp8-fast": (26668, 204805),
+    "@cf/meta/llama-3.1-8b-instruct": (25608, 75147),
+    "@cf/meta/llama-3.1-8b-instruct-fp8": (13778, 26128),
+    "@cf/meta/llama-3.1-8b-instruct-awq": (11161, 24215),
+    "@cf/meta/llama-3-8b-instruct": (25608, 75147),
+    "@cf/meta/llama-3-8b-instruct-awq": (11161, 24215),
+    "@cf/meta/llama-2-7b-chat-fp16": (50505, 606061),
+    "@cf/mistral/mistral-7b-instruct-v0.1": (10000, 17300),
+    "@cf/google/gemma-3-12b-it": (31371, 50560),
+    "@cf/qwen/qwq-32b": (60000, 90909),
+    "@cf/qwen/qwen3-30b-a3b-fp8": (4625, 30475),
+    "@cf/nvidia/nemotron-3-120b-a12b": (45455, 136364),
+    "@cf/moonshotai/kimi-k2.5": (54545, 272727),
     "@cf/aisingapore/gemma-sea-lion-v4-27b-it": (31876, 50488),
     "@cf/google/gemma-4-26b-a4b-it": (9091, 27273),
     "@cf/ibm-granite/granite-4.0-h-micro": (1542, 10158),
