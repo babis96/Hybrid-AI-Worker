@@ -40,5 +40,16 @@
     "depends": [
       "HW-SD-003"
     ]
+  },
+  {
+    "id": "HW-SD-005",
+    "objective": "In task_policy.path_ok reject any path component that aliases .git under case-insensitive filesystems or after trailing dots are stripped (for example .GiT and .git.). Preserve valid paths, traversal rejection and existing suffix and length rules.",
+    "file": "task_policy.py",
+    "test": "test_self_path_contract.py",
+    "expected": 3,
+    "failure": "test_rejects_git_metadata_aliases",
+    "depends": [
+      "HW-SD-004"
+    ]
   }
 ]
