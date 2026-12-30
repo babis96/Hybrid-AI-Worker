@@ -23,7 +23,7 @@ BRANCH = "refs/heads/implementation/hw-self-development"
 CATALOG = Path(__file__).with_name("self_development.json")
 CATALOG_REF = "refs/remotes/hw-self/catalog"
 CATALOG_REMOTE = "https://github.com/babis96/Hybrid-AI-Worker.git"
-CATALOG_BRANCH = "refs/heads/implementation/hw-reviewed-catalog-20261230"
+CATALOG_BRANCH = "refs/heads/implementation/hw-reviewed-catalog-20261230-next"
 ALLOWED_TARGETS = frozenset(("shared_budget.py", "backlog.py", "parallel_backlog.py",
                              "free_ai_registry.py", "task_policy.py",
                              "generic_generator.py", "quality_gate.py"))
@@ -279,6 +279,39 @@ def admit(queue, p, cfg, preferred=()):
             return
 
 
+def retry_feedback(patch, evidence):
+    """Provide bounded repair context to the next model without storing source in receipts."""
+    raw = json.dumps(patch, sort_keys=True, separators=(",", ":"), ensure_ascii=True).encode()
+    failed = evidence.get("failed_tests", []) if isinstance(evidence, dict) else []
+    names = [name for name in failed if isinstance(name, str)
+             and re.fullmatch(r"test_[A-Za-z0-9_]{1,80}", name)][:8] if isinstance(failed, list) else []
+    result = {"instruction": "The previous candidate failed. Correct the listed contract failures and propose a different patch.",
+              "failed_tests": names, "patch_sha256": hashlib.sha256(raw).hexdigest()}
+    if len(raw) <= 32768:
+        result["previous_candidate"] = patch
+    return result
+
+
+def verify_prior_contracts(root, parent, catalog_commit, prior, target, changes, runner):
+    """Recheck installed contracts for this target before promoting a new change."""
+    from self_verifier import verify_candidate
+    installed = [t for t in prior if t["file"] == target
+                 and git(root, "ls-tree", parent, "--", t["test"]).stdout]
+    if not installed:
+        return None
+    if len(installed) > 32 or sum(t["expected"] for t in installed) > 256:
+        raise ValueError("prior contract limit")
+    paths = [t["test"] for t in installed]
+    contracts = read_files(root, catalog_commit, paths)
+    if read_files(root, parent, paths) != contracts:
+        raise ValueError("prior contract changed")
+    inventory = read_files(root, parent, [target])
+    inventory.update(contracts)
+    suite = {"modules": [Path(path).stem for path in paths],
+             "expected": sum(t["expected"] for t in installed)}
+    return verify_candidate(inventory, suite, changes, [target], runner)
+
+
 def run_task(p, cfg, task_id, row, provider=provider_generate, runner=run_suite):
     root, base = config(cfg)
     catalog_commit = oid(row["catalog_commit"])
@@ -297,7 +330,9 @@ def run_task(p, cfg, task_id, row, provider=provider_generate, runner=run_suite)
     if row != expected:
         raise ValueError("stale or unauthorized task")
     from self_promotion import resolve_parent, promote
-    scope = [t["file"], t["test"]]
+    ordered = list(specs.values())
+    prior = ordered[:next(i for i, spec in enumerate(ordered) if spec["id"] == task_id)]
+    scope = [t["file"], t["test"]] + [s["test"] for s in prior if s["file"] == t["file"]]
     parent = resolve_parent(root, base, parent, scope)
     inv = read_files(root, parent, [t["file"]])
     test = read_files(root, catalog_commit, [t["test"]])
@@ -313,9 +348,15 @@ def run_task(p, cfg, task_id, row, provider=provider_generate, runner=run_suite)
         verification = verify_candidate(inv, suite, {}, [t["file"]], runner)
         if verification["status"] != "PASS":
             return {"status": "FAIL", "baseline": baseline, "verification": verification}
+        regression = verify_prior_contracts(root, parent, catalog_commit, prior, t["file"], {}, runner)
+        if regression is not None and regression["status"] != "PASS":
+            return {"status": "FAIL", "baseline": baseline, "regression": regression, "reason": "regression"}
         commit, parent = promote(root, base, parent, {}, task_id, additions, scope)
-        return {"status": "PASS", "commit": commit, "baseline": baseline,
-                "verification": verification, "reason": "already satisfied"}
+        result = {"status": "PASS", "commit": commit, "baseline": baseline,
+                  "verification": verification, "reason": "already satisfied"}
+        if regression is not None:
+            result["regression"] = regression
+        return result
     fails = baseline.get("failed_tests", [])
     if (baseline.get("exit_code") != 1 or baseline.get("executed") != t["expected"]
             or baseline.get("error_tests") or len(fails) != 1
@@ -337,6 +378,7 @@ def run_task(p, cfg, task_id, row, provider=provider_generate, runner=run_suite)
         from task_policy import plan, validate_patch
         routing = DispatchBudget()
         local_cfg = dict(cfg, _dispatch_budget=routing)
+        feedback = None
         for candidate_number in range(MAX_CANDIDATES):
             before = routing.count
             task = {"task_id": task_id, "nonce": "v1", "revision": 1, "objective": t["objective"],
@@ -346,8 +388,7 @@ def run_task(p, cfg, task_id, row, provider=provider_generate, runner=run_suite)
             def propose(payload):
                 if candidate_number:
                     data = json.loads(payload)
-                    data["feedback"] = ("The previous candidate failed the approved contract. "
-                                        "Independently reconsider the implementation.")
+                    data["feedback"] = feedback
                     payload = json.dumps(data)
                 return provider(p, local_cfg, task_id, payload)
 
@@ -364,6 +405,7 @@ def run_task(p, cfg, task_id, row, provider=provider_generate, runner=run_suite)
                 break
             if not retryable_candidate(candidate, suite["expected"]):
                 break
+            feedback = retry_feedback(patch, candidate)
             if routing.pending is not None:
                 from multi_models import record_candidate_outcome
                 record_candidate_outcome(p, routing, False)
@@ -393,6 +435,10 @@ def run_task(p, cfg, task_id, row, provider=provider_generate, runner=run_suite)
         if len(candidate_attempts) > 1:
             result["candidate_attempts"] = candidate_attempts
         return result
+    regression = verify_prior_contracts(root, parent, catalog_commit, prior, t["file"], changes, runner)
+    if regression is not None and regression["status"] != "PASS":
+        return {"status": "FAIL", "baseline": baseline, "candidate": candidate,
+                "regression": regression, "reason": "regression"}
     if routing is not None and routing.pending is not None:
         from multi_models import record_candidate_outcome
         record_candidate_outcome(p, routing, True)
@@ -402,6 +448,8 @@ def run_task(p, cfg, task_id, row, provider=provider_generate, runner=run_suite)
               "delivery": "local-feature-ref"}
     if extra is not None:
         result["extra"] = extra
+    if regression is not None:
+        result["regression"] = regression
     if len(candidate_attempts) > 1:
         result["candidate_attempts"] = candidate_attempts
     return result
@@ -430,9 +478,11 @@ def publish_results(queue, p, cfg, published):
             marker += ":REPAIR" + str(int(r["repair_attempt"]))
         # Do not publish source, credentials, local paths or host metadata.
         summary = {k: r[k] for k in ("status", "commit", "parent", "reason", "delivery", "repair_attempt") if k in r}
-        for stage in ("baseline", "candidate", "extra"):
+        for stage in ("baseline", "candidate", "extra", "regression"):
             evidence = r.get(stage)
             if isinstance(evidence, dict):
+                if stage == "regression":
+                    evidence = dict(evidence.get("evidence", {}), status=evidence.get("status"))
                 fields = ("status", "executed", "exit_code", "output_sha256", "evidence_trust")
                 if r.get("repair_attempt") == 2:
                     fields += ("failed_tests", "error_tests")
