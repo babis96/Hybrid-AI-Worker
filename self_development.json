@@ -95,5 +95,71 @@
     "depends": [
       "HW-SD-008"
     ]
+  },
+  {
+    "id": "HW-SD-010",
+    "objective": "Reject registry source URLs with userinfo, query strings or fragments in load_registry. Preserve plain HTTPS sources and existing schema validation.",
+    "file": "free_ai_registry.py",
+    "test": "test_self_next_registry_source.py",
+    "expected": 2,
+    "failure": "test_secret_bearing_source_rejected",
+    "depends": [
+      "HW-SD-009"
+    ]
+  },
+  {
+    "id": "HW-SD-011",
+    "objective": "In reserve_in_transaction return False for blank or whitespace-only identities before any database writes. Preserve valid identity and quota behavior.",
+    "file": "shared_budget.py",
+    "test": "test_self_next_blank_identity.py",
+    "expected": 2,
+    "failure": "test_blank_identity_refused_before_writes",
+    "depends": [
+      "HW-SD-009"
+    ]
+  },
+  {
+    "id": "HW-SD-012",
+    "objective": "In evaluate downgrade PASS when skipped, skipped_tests, todo or cancelled evidence is nonempty or invalid. Accept absent fields, integer zero and empty lists. Preserve legacy status-only results.",
+    "file": "quality_gate.py",
+    "test": "test_self_next_skipped_evidence.py",
+    "expected": 2,
+    "failure": "test_skipped_or_todo_cannot_pass",
+    "depends": [
+      "HW-SD-009"
+    ]
+  },
+  {
+    "id": "HW-SD-013",
+    "objective": "In plan reject source bytes containing NUL before they enter the prompt, with ValueError. Preserve valid UTF-8 source and existing scope checks.",
+    "file": "task_policy.py",
+    "test": "test_self_next_source_nul.py",
+    "expected": 2,
+    "failure": "test_nul_source_rejected",
+    "depends": [
+      "HW-SD-009"
+    ]
+  },
+  {
+    "id": "HW-SD-014",
+    "objective": "In ProviderQuota reject blank or whitespace-only upstream group identities with ValueError before opening the database. Preserve valid named groups and provider checks.",
+    "file": "free_ai_registry.py",
+    "test": "test_self_next_group_identity.py",
+    "expected": 2,
+    "failure": "test_blank_group_refused_before_database_creation",
+    "depends": [
+      "HW-SD-010"
+    ]
+  },
+  {
+    "id": "HW-SD-015",
+    "objective": "In reserve_in_transaction refuse malformed, non-integer or negative legacy budget used values by returning False before recording a reservation. Preserve valid integer accounting.",
+    "file": "shared_budget.py",
+    "test": "test_self_next_corrupt_budget.py",
+    "expected": 2,
+    "failure": "test_invalid_legacy_usage_fails_closed",
+    "depends": [
+      "HW-SD-011"
+    ]
   }
 ]
