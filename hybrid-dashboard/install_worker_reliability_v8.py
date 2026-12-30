@@ -233,6 +233,16 @@ def wait_healthy(worker_script, dash_script, dbpath):
     raise RuntimeError("Worker or dashboard health check failed")
 
 
+def canary_shape(args, spec):
+    """Describe command shape without exposing arguments or environment values."""
+    names = {"control_canary.py", "meter_canary.py", "runner.py"}
+    name = Path(args[2]).name if len(args) >= 3 else ""
+    fields = ("--runtime", "--runner", "--control-sha", "--meter-sha", "--tick")
+    return json.dumps({"argv_parsed": bool(args), "wrapper": name if name in names else "other",
+                       "python_B": len(args) > 1 and args[1] == "-B",
+                       "flags": [flag for flag in fields if flag in spec]}, sort_keys=True)
+
+
 def canary_override(units, home, runtime, python, sha):
     """Adapt only the reviewed finite campaign. Never start or reschedule it."""
     timer, unit = props(TIMER), props(CANARY)
@@ -250,7 +260,7 @@ def canary_override(units, home, runtime, python, sha):
     active = timer.get("ActiveState") == "active" or unit.get("ActiveState") in ("active", "activating")
     if len(args) < 3 or args[1] != "-B" or not args[0].startswith("/"):
         if active:
-            raise ValueError("Unrecognized active canary command; left unchanged")
+            raise ValueError("Unrecognized active canary command; left unchanged " + canary_shape(args, spec))
         return None
 
     old = home / ".local/share/hybrid-worker/runtime-upgrade/03e2c0055b764f2dd6cb4ba20460e91a4bf8bd25"
@@ -276,7 +286,7 @@ def canary_override(units, home, runtime, python, sha):
                 recognized = False
     if not recognized:
         if active:
-            raise ValueError("Unrecognized active canary wrapper or arguments; left unchanged")
+            raise ValueError("Unrecognized active canary wrapper or arguments; left unchanged " + canary_shape(args, spec))
         return None
     if runner.resolve(strict=True) != runner or runner.read_bytes() != (runtime / "scheduled_canaries.py").read_bytes():
         raise ValueError("Existing canary runner differs from reviewed source")
