@@ -73,5 +73,27 @@
     "depends": [
       "HW-SD-005"
     ]
+  },
+  {
+    "id": "HW-SD-008",
+    "objective": "In task_policy.plan reject file paths that collide after case folding, including on case-sensitive hosts. Preserve distinct paths and all existing scope checks.",
+    "file": "task_policy.py",
+    "test": "test_self_plan_paths_contract.py",
+    "expected": 2,
+    "failure": "test_case_alias_rejected",
+    "depends": [
+      "HW-SD-007"
+    ]
+  },
+  {
+    "id": "HW-SD-009",
+    "objective": "In task_policy.plan validate that the suite is a string before checking membership. Reject unhashable suite values with ValueError and preserve valid suites.",
+    "file": "task_policy.py",
+    "test": "test_self_plan_suite_contract.py",
+    "expected": 2,
+    "failure": "test_unhashable_suite_rejected",
+    "depends": [
+      "HW-SD-008"
+    ]
   }
 ]
