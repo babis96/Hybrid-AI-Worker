@@ -15,6 +15,7 @@ from github_read import NoRedirect
 from oauth_transport import private_read
 from shared_budget import reserve
 from free_ai_registry import load_registry, ProviderQuota
+from usage_meter import measure, observe
 
 ENDPOINTS = {
     "groq": "https://api.groq.com/openai/v1/chat/completions",
@@ -115,7 +116,7 @@ def compatible(name, model, key, prompt, opener=None):
         raw = response.read(262145)
     if len(raw) > 262144:
         raise ValueError("response size")
-    choices = json.loads(raw).get("choices") or []
+    choices = observe(json.loads(raw)).get("choices") or []
     if len(choices) != 1 or choices[0].get("finish_reason") != "stop":
         raise ValueError("incomplete response")
     content = (choices[0].get("message") or {}).get("content")
@@ -158,9 +159,11 @@ def generate(p, cfg, identity, payload):
         if not reserve(p / "ledger.db", ticket, token_bound=bound):
             continue
         try:
-            if name == "gemini":
-                return gemini(payload, private_read(p / "gemini.key").strip(), free_confirmed=True)
-            return compatible(name, a[name]["model"], private_read(p / (name + ".key")).strip(), prompt)
+            model = "gemini-3.1-flash-lite" if name == "gemini" else a[name]["model"]
+            with measure(p / "ledger.db", ticket, name, model, identity):
+                if name == "gemini":
+                    return gemini(payload, private_read(p / "gemini.key").strip(), free_confirmed=True)
+                return compatible(name, model, private_read(p / (name + ".key")).strip(), prompt)
         except urllib.error.HTTPError as e:
             if e.code not in (408, 429, 500, 502, 503, 504):
                 raise RuntimeError("provider HTTP " + str(e.code)) from None

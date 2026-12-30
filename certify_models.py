@@ -11,6 +11,7 @@ from multi_models import PROVIDERS, handle_http_failure, invoke, load, valid_pat
 from oauth_transport import private_dir, private_read
 from unified_budget import open_budget
 from quota_reconciliation import reconcile
+from usage_meter import measure
 
 
 def classify_smoke(raw, payload):
@@ -57,7 +58,8 @@ def certify(p, cfg, models, limit, transport=invoke):
         handled = False
         try:
             key = "" if m["provider"] == "ollama" else private_read(p / (m["provider"] + ".key")).strip()
-            raw = transport(m, key, payload)
+            with measure(p / "ledger.db", ticket, m["provider"], m["model"], kind="smoke"):
+                raw = transport(m, key, payload)
             status = classify_smoke(raw, payload)
             ok = status == "pass"
         except urllib.error.HTTPError as error:

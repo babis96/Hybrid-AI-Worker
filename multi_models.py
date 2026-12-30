@@ -20,6 +20,7 @@ from github_read import NoRedirect
 from oauth_transport import private_read
 from shared_budget import reserve_in_transaction
 from cloudflare_policy import RATES as CF_RATES, required_units
+from usage_meter import measure, observe
 
 PROVIDERS = frozenset(("gemini", "groq", "openrouter", "nvidia", "cohere", "cloudflare", "ollama", "kilo"))
 MODES = {"gemini": "free_tier", "groq": "free_tier", "openrouter": "zero_price",
@@ -315,6 +316,9 @@ def local_digest(model, fetch=local_json):
 
 
 def invoke(m, key, payload, transport=request_json):
+    original_transport = transport
+    def transport(*args, **kwargs):
+        return observe(original_transport(*args, **kwargs))
     provider, model, maximum = m["provider"], m["model"], m["max_output_tokens"]
     if provider == "kilo" and (not valid_model(provider, model)
                                or m.get("kilo_no_paid_routes_confirmed") is not True):
@@ -327,6 +331,7 @@ def invoke(m, key, payload, transport=request_json):
             raise ValueError("local model changed")
         data = local_json("/api/chat", {"model": model, "messages": messages, "stream": False,
                           "format": "json", "options": {"num_predict": maximum, "temperature": 0}})
+        observe(data)
         if data.get("done") is not True or data.get("done_reason") != "stop":
             raise ValueError("incomplete response")
         return (data.get("message") or {}).get("content", "")
@@ -463,7 +468,8 @@ def generate(p, cfg, identity, payload):
         started = time.monotonic()
         status = "error"
         try:
-            raw = invoke(m, key, payload)
+            with measure(p / "ledger.db", ticket, m["provider"], m["model"], identity, "task"):
+                raw = invoke(m, key, payload)
             if not isinstance(raw, str) or not valid_patch(raw, payload):
                 status = "invalid"
                 budget.outcome(m, False, 60)

@@ -6,7 +6,7 @@ from parallel_backlog import ParallelBacklog
 from orchestrator import Orchestrator
 from approved_scope import authorize
 from real_dispatch import execute
-from generic_gemini import generate
+from generic_gemini import measured_generate
 from pinned_inventory import inventory
 from dispatcher import dispatch
 from node_acceptance import run as acceptance
@@ -72,7 +72,7 @@ def main():
             result=run(p,row); persist(id,row,result); return result
         task,approval,root=approved(id,row)
         key=private_read(p/'gemini.key').strip()
-        result=execute(task,approval,root,p/'ledger.db',lambda payload,history:generate(payload,key,free_confirmed=True,feedback=history,anchored=True),gate,True,daily_limit=MAX_DAILY_CALLS)
+        result=execute(task,approval,root,p/'ledger.db',lambda payload,history:measured_generate(payload,key,usage_db=p/'ledger.db',usage_task=id,free_confirmed=True,feedback=history,anchored=True),gate,True,daily_limit=MAX_DAILY_CALLS)
         persist(id,row,result)
         return result
     def scheduled(id,row):

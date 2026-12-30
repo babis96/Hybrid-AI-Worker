@@ -4,6 +4,8 @@ import urllib.request
 from pathlib import Path
 from github_read import NoRedirect
 from shared_budget import reserve
+from usage_meter import measure, observe
+from uuid import uuid4
 
 MODEL_ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-lite:generateContent"
 
@@ -63,7 +65,7 @@ def generate(
 
     if len(raw) > 262144:
         raise ValueError("response limit")
-    data = json.loads(raw)
+    data = observe(json.loads(raw))
     candidates = data.get("candidates") or []
     if not candidates:
         raise ValueError("empty candidates")
@@ -72,3 +74,8 @@ def generate(
         raise ValueError("incomplete response")
     parts = (candidate.get("content") or {}).get("parts") or []
     return "".join(p["text"] for p in parts if not p.get("thought") and "text" in p)
+
+
+def measured_generate(payload, key, *, usage_db, usage_task, usage_ticket=None, **kwargs):
+    with measure(usage_db, usage_ticket or "legacy:" + uuid4().hex, "gemini", "gemini-3.1-flash-lite", usage_task):
+        return generate(payload, key, **kwargs)

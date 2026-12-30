@@ -4,6 +4,7 @@ from oauth_transport import private_read,private_write
 from pinned_inventory import inventory
 from cp_runner import check,evaluate
 from generic_gemini import generate
+from usage_meter import measure
 from shared_budget import reserve, MAX_DAILY_CALLS
 def rows(p,cfg):
     c=json.loads(private_read(p/'cp-config.json'))
@@ -29,7 +30,8 @@ def run(p,row):
             feedback=history[-1] if history else None
             bound=2*(len(payload.encode())+len(json.dumps(feedback).encode()))+16384
             if not reserve(p/'ledger.db',t['id']+'::'+str(attempt),daily_limit=MAX_DAILY_CALLS,token_bound=bound): raise ValueError('budget')
-            raw=generate(payload,private_read(p/'gemini.key').strip(),free_confirmed=True,feedback=feedback)
+            with measure(p/'ledger.db',t['id']+'::'+str(attempt),'gemini','gemini-3.1-flash-lite',t['id']):
+                raw=generate(payload,private_read(p/'gemini.key').strip(),free_confirmed=True,feedback=feedback)
         else:
             raw=private_read(p/(t['id']+'.proposal.json'))
         edits=json.loads(raw)

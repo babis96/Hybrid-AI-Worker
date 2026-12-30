@@ -11,7 +11,7 @@ from discovery_fixture import fixture,inventory_gate
 from real_dispatch import execute as repair
 from node_acceptance import run as acceptance
 from acceptance_budget import CHECKS
-from generic_gemini import generate
+from generic_gemini import measured_generate
 def main():
     from googleapiclient.discovery import build
     p=private_dir()
@@ -39,7 +39,7 @@ def main():
                 print('BASELINE FAIL',flush=True)
                 if input('Confirm free-tier project, billing disabled and source disclosure permitted (type NO BILLING): ')!='NO BILLING': raise ValueError('not confirmed')
                 key=private_read(p/'gemini.key').strip()
-                result=repair(t,approval,root,p/'ledger.db',lambda payload,history:generate(payload,key,free_confirmed=True,feedback=history,anchored=True),lambda staged:acceptance(staged,CHECKS),True)
+                result=repair(t,approval,root,p/'ledger.db',lambda payload,history:measured_generate(payload,key,usage_db=p/'ledger.db',usage_task=t['task_id'],free_confirmed=True,feedback=history,anchored=True),lambda staged:acceptance(staged,CHECKS),True)
                 return dict(result,baseline=baseline)
             result=deliver(store,p/'ledger.db',task,execute_ai)
             store.clear_if_equal(raw)
