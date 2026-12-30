@@ -23,7 +23,7 @@ BRANCH = "refs/heads/implementation/hw-self-development"
 CATALOG = Path(__file__).with_name("self_development.json")
 CATALOG_REF = "refs/remotes/hw-self/catalog"
 CATALOG_REMOTE = "https://github.com/babis96/Hybrid-AI-Worker.git"
-CATALOG_BRANCH = "refs/heads/implementation/hw-self-development-catalog-expansion-20261229"
+CATALOG_BRANCH = "refs/heads/implementation/hw-reviewed-catalog-20261230"
 ALLOWED_TARGETS = frozenset(("shared_budget.py", "backlog.py", "parallel_backlog.py",
                              "free_ai_registry.py", "task_policy.py",
                              "generic_generator.py", "quality_gate.py"))
@@ -243,7 +243,11 @@ def admit(queue, p, cfg, preferred=()):
     states = {id: (state, json.loads(result) if result else {}) for id, state, result in rows}
     from self_promotion import parallelism
     limit = parallelism(cfg.get("self_parallelism", 1))
-    if any(s in ("INTERRUPTED", "FAIL") for s, _ in states.values()):
+    # An interrupted task or a failed receipt claiming a commit needs reconciliation.
+    # Independent work may proceed after a failure only if the feature ref below
+    # still matches a recorded successful promotion.
+    if any(s == "INTERRUPTED" or (s == "FAIL" and
+           (not isinstance(r, dict) or r.get("commit"))) for s, r in states.values()):
         return
     active = {i for i, (s, _) in states.items() if s in ("PENDING", "RUNNING")}
     if len(active) >= limit:

@@ -7,6 +7,7 @@ except ImportError:
 from contextlib import closing
 from concurrent.futures import ThreadPoolExecutor
 from parallel_backlog import ParallelBacklog,LANES
+from worker_diagnostics import exception_code
 
 class Orchestrator:
     def __init__(self,queue,handlers,lock_path,recover_result=None,lane_limits=None):
@@ -42,8 +43,8 @@ class Orchestrator:
         try:
             result=handler(id,payload)
             if not self.queue.finish(id,token,result): raise ValueError('reservation lost')
-        except Exception:
-            self.queue.quarantine(id)
+        except Exception as exc:
+            self.queue.quarantine(id, exception_code(exc))
             return False
         return True
     def serve(self,stop,interval=10,admit=None):

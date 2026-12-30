@@ -8,9 +8,30 @@ import subprocess
 def esc(value):
     return html.escape(str(value), quote=True)
 
+SELF_LABELS = {
+    "disabled": "Απενεργοποιημένη", "paused": "Σε παύση",
+    "catalog_unavailable": "Ο κατάλογος δεν είναι διαθέσιμος",
+    "needs_recovery": "Απαιτείται έλεγχος διακοπής",
+    "running": "Εκτελείται εργασία", "waiting": "Σε αναμονή",
+    "ready": "Υπάρχουν διαθέσιμες εργασίες", "dependencies_blocked": "Αναμονή εξαρτήσεων",
+    "failed": "Απαιτείται έλεγχος αποτυχίας",
+    "catalog_exhausted": "Ο εγκεκριμένος κατάλογος ολοκληρώθηκε",
+}
+FAILURE_LABELS = {
+    "candidate_tests": "Η πρόταση απέτυχε στις δοκιμές",
+    "regression": "Απέτυχε ο έλεγχος παλινδρόμησης", "sandbox": "Μη διαθέσιμο sandbox",
+    "baseline": "Δεν επιβεβαιώθηκε η αρχική δοκιμή",
+    "model_disabled": "Το μοντέλο είναι σε παύση", "repeated_patch": "Επαναλαμβανόμενη πρόταση",
+    "network": "Σφάλμα δικτύου", "authentication": "Σφάλμα πρόσβασης παρόχου",
+    "rate_limit": "Όριο παρόχου", "provider": "Σφάλμα παρόχου",
+    "capacity": "Έλλειψη διαθέσιμης χωρητικότητας", "invalid_data": "Μη έγκυρα δεδομένα",
+    "runtime": "Σφάλμα εκτέλεσης", "recovery_unconfirmed": "Απαιτείται έλεγχος ανάκτησης",
+    "unknown": "Δεν υπάρχει καταγεγραμμένη αιτία",
+}
 
 def context(path, cfg):
     import worker_control as ctl
+    from worker_diagnostics import self_summary
     models = ctl.model_set(path, cfg)
     catalog, catalog_ok = {}, True
     try:
@@ -23,6 +44,7 @@ def context(path, cfg):
                  maximum=cfg.get("self_parallelism", 1) if cfg.get("self_development_enabled") is True else 1)
     if type(state["maximum"]) is not int or state["maximum"] not in (1, 2):
         raise ValueError("invalid configured limit")
+    state["self_status"] = self_summary(state)
     return state
 
 
@@ -90,8 +112,10 @@ def render(state, csrf):
         elif status == "FAIL" and t["self_task"] and t["retries"] < 3:
             controls = button("Επανάληψη", "task.retry", id)
         dependencies = ", ".join(t["dependencies"]) or "Καμία"
+        failure = FAILURE_LABELS.get(t.get("failure"), "")
+        explanation = f'<small>{esc(failure)}</small>' if failure else ""
         task_rows.append(f'<tr><td><strong>{esc(id)}</strong><small>{esc(t["lane"] or "—")} · '
-                         f'Εξαρτήσεις {esc(dependencies)}</small></td><td>{esc(status)}</td><td class="controls">{controls or "—"}</td></tr>')
+                         f'Εξαρτήσεις {esc(dependencies)}</small>{explanation}</td><td>{esc(status)}</td><td class="controls">{controls or "—"}</td></tr>')
     catalog_rows = []
     for id, spec in state["catalog"].items():
         request = state["requests"].get(id)
@@ -123,7 +147,7 @@ def render(state, csrf):
 <div class="control-grid"><section class="panel"><h2>Εκτέλεση</h2><p>{'Σε παύση' if paused else 'Επιτρέπονται νέες εργασίες'}</p>
 <p class="subtle">Οι εργασίες που εκτελούνται ολοκληρώνονται κανονικά.</p>{dispatch}</section>
 <section class="panel"><h2>Αυτοανάπτυξη</h2><p>{'Απενεργοποιημένη στη ρύθμιση' if not enabled else 'Σε παύση' if self_paused else 'Ενεργή'}</p>
-<p class="subtle">Όριο παράλληλων εργασιών έως {maximum}.</p>{self_action}
+<p class="subtle">{esc(SELF_LABELS.get(state.get("self_status", {}).get("status"), "Άγνωστη κατάσταση"))} · Όριο παράλληλων εργασιών έως {maximum}.</p>{self_action}
 {f'<div class="limit"><label>Όριο <select id="self-limit">{limits}</select></label><button type="button" class="control-button" data-limit>Αποθήκευση</button></div>' if enabled else ''}</section></div>
 <section class="panel"><h2>Πάροχοι</h2><p class="subtle">Η παύση καλύπτει όλα τα μοντέλα του παρόχου. Οι ατομικές εξαιρέσεις διατηρούνται.</p>
 <div class="table-wrap"><table><thead><tr><th>Πάροχος</th><th>Δρομολόγηση</th><th>Ενέργεια</th></tr></thead><tbody>{''.join(provider_rows) or '<tr><td colspan="3">Δεν υπάρχουν εγκεκριμένοι πάροχοι.</td></tr>'}</tbody></table></div></section>

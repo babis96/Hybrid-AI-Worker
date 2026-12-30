@@ -79,6 +79,30 @@ class SelfDevelopmentTests(unittest.TestCase):
             sd.admit(self.queue, self.root, self.cfg)
         self.assertIsNone(self.queue.claim_lane("free-api"))
 
+    def test_failed_task_does_not_block_independent_reviewed_work(self):
+        first = {"lane": "free-api", "repository": sd.REPOSITORY,
+                 "files": ["shared_budget.py"], "self_task": "HW-SD-001"}
+        self.queue.add_task("HW-SD-001", first)
+        task, _, token = self.queue.claim_lane("free-api")
+        self.queue.finish(task, token, {"status": "FAIL", "reason": "candidate tests failed"})
+        spec = {"id": "HW-SD-003", "file": "backlog.py", "test": "test_self_fixture.py",
+                "depends": [], "objective": "Fixture", "expected": 1, "failure": "test_fixture"}
+        with patch.object(sd, "eligible", return_value=["gemini"]), \
+             patch.object(sd, "reviewed_specs", return_value=[spec]):
+            sd.admit(self.queue, self.root, self.cfg)
+        self.assertEqual(self.queue.claim_lane("free-api")[0], "HW-SD-003")
+
+    def test_interrupted_self_task_blocks_new_admission(self):
+        first = {"lane": "free-api", "repository": sd.REPOSITORY,
+                 "files": ["shared_budget.py"], "self_task": "HW-SD-001"}
+        self.queue.add_task("HW-SD-001", first)
+        task, _, _ = self.queue.claim_lane("free-api")
+        self.queue.quarantine(task)
+        with patch.object(sd, "eligible", return_value=["gemini"]), \
+             patch.object(sd, "reviewed_specs") as catalog:
+            sd.admit(self.queue, self.root, self.cfg)
+            catalog.assert_not_called()
+
     def test_stale_task_rejected(self):
         with patch.object(sd, "eligible", return_value=["gemini"]):
             sd.admit(self.queue, self.root, self.cfg)

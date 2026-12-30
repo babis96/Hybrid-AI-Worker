@@ -26,5 +26,13 @@
   "HW-SD-007": {
     "design_id": "HW-TB-050",
     "spec_sha256": "c1b8f167071e4f9d6f776fa93bf6bac102c0068baca9a3761604364802a259ae"
+  },
+  "HW-SD-008": {
+    "design_id": "HW-TB-050",
+    "spec_sha256": "38ea6493261409d97373a87aac25de23b34d9d8147abf7144c646c68b753eec4"
+  },
+  "HW-SD-009": {
+    "design_id": "HW-TB-017",
+    "spec_sha256": "03f2d30c97d15e1c9e2f02dce0e00bb15248f093b70801c6d19af8736b0fdf2b"
   }
 }

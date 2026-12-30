@@ -43,9 +43,12 @@ class Backlog:
     def interrupted(self):
         with closing(self.connect()) as c:
             return [r[0] for r in c.execute("SELECT id FROM backlog WHERE state='RUNNING' ORDER BY id")]
-    def quarantine(self,id):
+    def quarantine(self,id,reason="recovery_unconfirmed"):
+        from worker_diagnostics import CODES
+        if reason not in CODES: raise ValueError('invalid interruption reason')
         with closing(self.connect()) as c:
-            return c.execute("UPDATE backlog SET state='INTERRUPTED',token=NULL WHERE id=? AND state='RUNNING'",(id,)).rowcount==1
+            result=json.dumps({'status':'INTERRUPTED','reason':reason},sort_keys=True)
+            return c.execute("UPDATE backlog SET state='INTERRUPTED',token=NULL,result=? WHERE id=? AND state='RUNNING'",(result,id)).rowcount==1
 
     def checkpoint(self,id,token,stage):
         if stage not in ('PREPARED','ACCEPTANCE','ADVERSARIAL'): raise ValueError('stage')

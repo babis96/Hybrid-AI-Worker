@@ -97,22 +97,32 @@ def priority_order_sql():
 
 
 def snapshot(path):
+    from worker_diagnostics import result_code
     with closing(connect(path, "ro")) as db:
         db.execute("BEGIN")
         state = state_in(db)
         state["disabled_providers"] = [r[0] for r in db.execute("SELECT provider FROM operator_providers ORDER BY provider")]
         state["disabled_models"] = [list(r) for r in db.execute("SELECT provider,model FROM operator_models ORDER BY provider,model")]
         state["tasks"] = []
-        for id, raw, priority, status, deps in db.execute(
-                "SELECT id,payload,priority,state,deps FROM backlog ORDER BY priority DESC,id"):
-            if not isinstance(id, str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,100}", id):
+        for id, raw, priority, status, deps, result in db.execute(
+                "SELECT id,payload,priority,state,deps,result FROM backlog ORDER BY priority DESC,id"):
+            if not isinstance(id, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,99}", id):
                 continue
             payload = json.loads(raw)
             override = db.execute("SELECT priority FROM operator_priorities WHERE id=?", (id,)).fetchone()
             retry = db.execute("SELECT count FROM operator_retries WHERE id=?", (id,)).fetchone()
-            state["tasks"].append(dict(id=id, state=status, lane=payload.get("lane"),
+            task = dict(id=id, state=status, lane=payload.get("lane"),
                 self_task=bool(payload.get("self_task")), priority=override[0] if override else priority,
-                dependencies=[d for d in json.loads(deps) if isinstance(d, str) and re.fullmatch(r"[A-Za-z0-9_-]{1,100}", d)], retries=retry[0] if retry else 0))
+                dependencies=[d for d in json.loads(deps) if isinstance(d, str) and re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,99}", d)], retries=retry[0] if retry else 0)
+            if status in ("FAIL", "INTERRUPTED"):
+                task["failure"] = result_code(result)
+                try:
+                    receipt = json.loads(result) if result else {}
+                    if status == "FAIL" and isinstance(receipt, dict) and receipt.get("commit"):
+                        task["recovery_required"] = True
+                except (TypeError, ValueError):
+                    pass
+            state["tasks"].append(task)
         state["requests"] = dict(db.execute("SELECT id,state FROM operator_requests"))
         state["audit"] = [dict(revision=r, action=a, target=t, value=v, created=ts)
             for r, a, t, v, ts in db.execute(
@@ -138,7 +148,7 @@ def apply(path, request, models, catalog, maximum=1, self_enabled=False, retry_g
         if (not isinstance(target, str) or target not in {p for p, _ in models} or value is not None):
             raise ControlError("Ο πάροχος δεν είναι εγκεκριμένος.")
     elif action.startswith(("task.", "catalog.")):
-        if not isinstance(target, str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,100}", target):
+        if not isinstance(target, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,99}", target):
             raise ControlError("Μη έγκυρη εργασία.")
         if action == "task.priority":
             if type(value) is not int or not 0 <= value <= 100:
