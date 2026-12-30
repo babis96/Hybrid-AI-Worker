@@ -5,6 +5,7 @@ import re
 import sqlite3
 import time
 from contextlib import closing
+from worker_insights import annotate_queue, retry_state
 
 FIXED = ("gemini", "gemini-3.1-flash-lite")
 ACTIONS = frozenset(("dispatch.pause", "dispatch.resume", "self.pause", "self.resume",
@@ -122,13 +123,15 @@ def snapshot(path):
                         task["recovery_required"] = True
                 except (TypeError, ValueError):
                     pass
+            if status == "FAIL" and task["self_task"]:
+                task["retry_state"] = retry_state(id, status, payload, result, task["retries"])
             state["tasks"].append(task)
         state["requests"] = dict(db.execute("SELECT id,state FROM operator_requests"))
         state["audit"] = [dict(revision=r, action=a, target=t, value=v, created=ts)
             for r, a, t, v, ts in db.execute(
                 "SELECT revision,action,target,value,created FROM operator_audit ORDER BY revision DESC LIMIT 50")]
         db.rollback()
-        return state
+        return annotate_queue(state, FIXED)
 
 
 def apply(path, request, models, catalog, maximum=1, self_enabled=False, retry_guard=None):
@@ -209,14 +212,14 @@ def apply(path, request, models, catalog, maximum=1, self_enabled=False, retry_g
                 elif action == "task.priority" and status == "PENDING":
                     db.execute("INSERT OR REPLACE INTO operator_priorities VALUES(?,?)", (target, value))
                 elif action == "task.retry" and status == "FAIL" and payload.get("self_task") == target:
-                    evidence = json.loads(result) if result else {}
-                    if (evidence.get("status") != "FAIL" or evidence.get("commit")
-                            or retry_guard is None or not retry_guard(target, payload)):
-                        raise ControlError("Η εργασία χρειάζεται έλεγχο του τοπικού Git πριν την επανάληψη.", 409)
                     count = db.execute("SELECT count FROM operator_retries WHERE id=?", (target,)).fetchone()
-                    attempt = (count[0] if count else 0) + 1
-                    if attempt > 3:
+                    retries = count[0] if count else 0
+                    decision = retry_state(target, status, payload, result, retries)
+                    if decision == "exhausted":
                         raise ControlError("Το όριο επαναλήψεων εξαντλήθηκε.", 409)
+                    if decision != "check_ref" or retry_guard is None or not retry_guard(target, payload):
+                        raise ControlError("Η εργασία χρειάζεται έλεγχο του τοπικού Git πριν την επανάληψη.", 409)
+                    attempt = retries + 1
                     db.execute("INSERT INTO operator_retry_history VALUES(?,?,?,?)", (target, attempt, result, time.time()))
                     db.execute("INSERT INTO operator_retries VALUES(?,1,?) ON CONFLICT(id) DO UPDATE SET "
                                "count=count+1,previous_result=excluded.previous_result", (target, result))
