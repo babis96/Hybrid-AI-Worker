@@ -34,5 +34,29 @@
   "HW-SD-009": {
     "design_id": "HW-TB-017",
     "spec_sha256": "03f2d30c97d15e1c9e2f02dce0e00bb15248f093b70801c6d19af8736b0fdf2b"
+  },
+  "HW-SD-010": {
+    "design_id": "HW-TB-093",
+    "spec_sha256": "db16ca5526179563fdff8f4d0a434276783b8511daa1a9f74dfefa4d215060a7"
+  },
+  "HW-SD-011": {
+    "design_id": "HW-TB-032",
+    "spec_sha256": "c403db37e8437f18a049c7c36c6ba9c535aae3e2d82b282b88c83faec037b881"
+  },
+  "HW-SD-012": {
+    "design_id": "HW-TB-060",
+    "spec_sha256": "1dff8c93ded8644828fcb456896ed010a06857ab32dfc21904bca27090bc42a2"
+  },
+  "HW-SD-013": {
+    "design_id": "HW-TB-049",
+    "spec_sha256": "869ba7f6beca29107b71e9054436b70ce2c799bd67e0e4f4e3fb474cbcc7d65f"
+  },
+  "HW-SD-014": {
+    "design_id": "HW-TB-028",
+    "spec_sha256": "38c4259cdccafb045130ade874c09851b77ade969ff9b241389f8abfe76150f8"
+  },
+  "HW-SD-015": {
+    "design_id": "HW-TB-029",
+    "spec_sha256": "493945675f17d75d9ac00edb815a817ac12f5d64419fb97059abdf1c48b042db"
   }
 }
