@@ -19,7 +19,7 @@ WORKER = "hybrid-worker.service"
 VERSION = "hybrid-worker-dashboard-v5"
 REPO = "babis96/Hybrid-AI-Worker"
 MANIFEST = {
-    'dashboard_ui.py': 'd75c574a30ed13414145cc813e70c7ec64b9803d0f58210dd8a01b853cdfd6a2',
+    'dashboard_ui.py': '52ebb2486da0277613bbcb25cfd2c18535a690cb4e1c76bd11c41a80270b07ef',
     'dashboard_data.py': 'b3ca6f455e01a0789fecff3f55468e7c4ce09f9b7780231455d67a1a860efaa7',
     'dashboard.css': '85fb67dd9474893795d22f6b9a78825f498559463be6cba50b53b68c1c1c54ba',
     'dashboard.js': 'd74a1977d260ab2dbc12a41475372e2c0aa6e8ac9c33d562acebd4c81677b284',

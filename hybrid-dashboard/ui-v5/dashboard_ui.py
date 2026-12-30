@@ -326,7 +326,7 @@ def render_content(view, service, period="24h", filt="ready", search="", provide
 <main class="shell">
 <section id="overview" class="overview" aria-labelledby="overview-heading">
   <div class="section-head hero-head"><div><p class="eyebrow">Hybrid Worker</p><h1 id="overview-heading">Επισκόπηση</h1>
-    <p class="subtle">Χρήση, διαθεσιμότητα και εργασίες σε μία προβολή.</p></div>
+    <p class="subtle">Ενημέρωση {stamp(view["now"])} · αυτόματα ανά 30 δευτ.</p></div>
     <nav class="periods" aria-label="Περίοδος χρήσης">{links}</nav></div>
   {notice}
   <div class="metrics">
@@ -393,8 +393,7 @@ def render_content(view, service, period="24h", filt="ready", search="", provide
   <p class="hint">Περίοδος {esc(PERIODS[period])}. Περιλαμβάνονται μόνο καταγραφές μετά την ενεργοποίηση της μέτρησης.</p>
   <div class="table-wrap"><table><thead><tr><th>Μοντέλο</th><th>Εργασία / τύπος</th><th>Tokens</th><th>Χρόνος</th></tr></thead>
   <tbody>{receipts}</tbody></table></div><small>Έως 50 πρόσφατες μετρήσεις.</small></details>
-<footer><span>Τελευταία ενημέρωση {stamp(view["now"])}</span><span>Αυτόματη ανανέωση ανά 30 δευτ.</span>
-  <span>«—» σημαίνει απουσία μέτρησης. Οι δεσμεύσεις ορίων είναι τοπικές.</span></footer>
+<footer><span>«—» σημαίνει απουσία μέτρησης. Οι δεσμεύσεις ορίων είναι τοπικές.</span></footer>
 </main>
 """
 
