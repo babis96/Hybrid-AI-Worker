@@ -183,5 +183,27 @@
     "depends": [
       "HW-SD-016"
     ]
+  },
+  {
+    "id": "HW-SD-018",
+    "objective": "In task_policy.plan reject a non-dict task with ValueError before inspecting its keys. Preserve valid task dictionaries and all existing scope, source and suite checks.",
+    "file": "task_policy.py",
+    "test": "test_self_task_shape.py",
+    "expected": 3,
+    "failure": "test_non_mapping_task_rejected",
+    "depends": [
+      "HW-SD-017"
+    ]
+  },
+  {
+    "id": "HW-SD-019",
+    "objective": "In task_policy.validate_patch reject a non-dict plan, missing or non-dict plan['sources'], and non-dict inventory with ValueError before looking up operations. Preserve valid patches and all existing scope and hash checks.",
+    "file": "task_policy.py",
+    "test": "test_self_patch_context.py",
+    "expected": 3,
+    "failure": "test_invalid_plan_or_inventory_rejected",
+    "depends": [
+      "HW-SD-018"
+    ]
   }
 ]
