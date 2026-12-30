@@ -18,8 +18,8 @@ import urllib.request
 import uuid
 
 REPO = "https://github.com/babis96/Hybrid-AI-Worker.git"
-BASE = "3b5d6c4c1e5f8e7abdca4faedb37a474ddbb512b"
-PREVIOUS_RUNTIME = "d8b3a295fc07c0f2e5ccb8f7387d5761ae4fa44f"
+BASE = "4563f01c82a361e88e27483e3fcf1aa7fd6b337b"
+PREVIOUS_RUNTIME = "2f30e917a4f274b347036002131acf50dfbf948f"
 WORKER = "hybrid-worker.service"
 DASH = "hybrid-worker-dashboard.service"
 CANARY = "hybrid-worker-cf-canary-v1.service"
