@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Install or serve a loopback-only bridge for the private Hybrid Worker site."""
 import argparse
+from contextlib import closing
 import hashlib
 import hmac
 import json
@@ -10,6 +11,7 @@ import re
 import secrets
 import shutil
 import stat
+import sqlite3
 import subprocess
 import sys
 import time
@@ -73,6 +75,54 @@ def valid_action(obj):
         and type(obj["revision"]) is int and obj["revision"] >= 0
         and isinstance(obj["action"], str) and obj["action"] in ACTIONS)
 
+def read_overview(control):
+    """Read the same bounded ledger evidence used by the local dashboard."""
+    path = CONFIG / "ledger.db"
+    try:
+        uri = path.resolve(strict=True).as_uri() + "?mode=ro"
+        with closing(sqlite3.connect(uri, uri=True, timeout=3)) as db:
+            db.execute("PRAGMA query_only=ON")
+            db.execute("BEGIN")
+            if not db.execute("SELECT 1 FROM worker_migrations WHERE name='provider-ledger-v1'").fetchone():
+                return None
+            used = db.execute("SELECT used FROM budget WHERE day=date('now')").fetchone()
+            daily = (used[0] if used else 0) + db.execute(
+                "SELECT COUNT(*) FROM ai22 WHERE day=date('now')").fetchone()[0]
+            if daily < 0:
+                return None
+            db.create_function("sha256text", 1, lambda x: hashlib.sha256(x.encode()).hexdigest(), deterministic=True)
+            rows = db.execute(
+                "SELECT r.identity,r.provider,r.model,e.status FROM reservations r "
+                "LEFT JOIN model_events e ON e.ticket=sha256text(r.identity) "
+                "AND e.provider=r.provider AND e.model=r.model "
+                "WHERE r.created>? AND r.identity LIKE '%::%::%'",
+                (time.time() - 30 * 86400,))
+            states = {t["id"]: t["state"] for t in control["tasks"]}
+            approved = {tuple(m) for m in control["models"]}
+            models = {}
+            pattern = re.compile(r"([A-Za-z0-9][A-Za-z0-9_.-]{0,99})::([0-9]{1,9})::([a-f0-9]{20})")
+            for identity, provider, model, status in rows:
+                match = pattern.fullmatch(identity) if isinstance(identity, str) else None
+                if not match or match[1] not in states or (provider, model) not in approved:
+                    continue
+                digest = hashlib.sha256((provider + "::" + model).encode()).hexdigest()[:20]
+                if match[3] != digest:
+                    continue
+                entry = models.setdefault((provider, model), {"provider": provider, "model": model,
+                    "valid": 0, "failed": 0, "unknown": 0, "task_ids": set()})
+                entry["task_ids"].add(match[1])
+                entry["unknown" if status is None else "valid" if status == "pass" else "failed"] += 1
+            result = []
+            for entry in models.values():
+                tasks = entry.pop("task_ids")
+                entry.update(tasks=len(tasks), task_pass=sum(states[t] == "PASS" for t in tasks),
+                             task_fail=sum(states[t] == "FAIL" for t in tasks))
+                result.append(entry)
+            db.rollback()
+            return {"daily_reserved": daily, "daily_limit": 450, "models": result}
+    except (OSError, sqlite3.Error, ValueError, KeyError, TypeError):
+        return None
+
 def handler_for(key, origin=ORIGIN, port=PORT):
     class Handler(BaseHTTPRequestHandler):
         server_version = "HybridSiteBridge/1"
@@ -119,7 +169,7 @@ def handler_for(key, origin=ORIGIN, port=PORT):
                     control = checked_json("/api/control")
                     usage = checked_json("/api/usage?period=" + period)
                     return self.send_json(200, {"health": health, "control": control,
-                        "usage": usage, "period": period, "captured_at": int(time.time())})
+                        "usage": usage, "overview": read_overview(control), "period": period, "captured_at": int(time.time())})
                 return self.send_json(404, {"error": "not found"})
             except (OSError, ValueError, RuntimeError, URLError):
                 return self.send_json(503, {"error": "local dashboard unavailable"})
