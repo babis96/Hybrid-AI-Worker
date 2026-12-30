@@ -297,18 +297,30 @@ def verify_prior_contracts(root, parent, catalog_commit, prior, target, changes,
     from self_verifier import verify_candidate
     installed = [t for t in prior if t["file"] == target
                  and git(root, "ls-tree", parent, "--", t["test"]).stdout]
-    if not installed:
-        return None
     if len(installed) > 32 or sum(t["expected"] for t in installed) > 256:
         raise ValueError("prior contract limit")
     paths = [t["test"] for t in installed]
     contracts = read_files(root, catalog_commit, paths)
     if read_files(root, parent, paths) != contracts:
         raise ValueError("prior contract changed")
+    from self_baseline_repair import TARGETS, contract
+    expected = sum(t["expected"] for t in installed)
+    for task, (file, _, count) in TARGETS.items():
+        if file != target:
+            continue
+        name, source, _ = contract(task)
+        if git(root, "ls-tree", parent, "--", name).stdout:
+            if read_files(root, parent, [name])[name] != source:
+                raise ValueError("prior recovery contract changed")
+            paths.append(name)
+            contracts[name] = source
+            expected += count
+    if not paths:
+        return None
     inventory = read_files(root, parent, [target])
     inventory.update(contracts)
     suite = {"modules": [Path(path).stem for path in paths],
-             "expected": sum(t["expected"] for t in installed)}
+             "expected": expected}
     return verify_candidate(inventory, suite, changes, [target], runner)
 
 
@@ -333,6 +345,8 @@ def run_task(p, cfg, task_id, row, provider=provider_generate, runner=run_suite)
     ordered = list(specs.values())
     prior = ordered[:next(i for i, spec in enumerate(ordered) if spec["id"] == task_id)]
     scope = [t["file"], t["test"]] + [s["test"] for s in prior if s["file"] == t["file"]]
+    from self_baseline_repair import TARGETS
+    scope += [module + ".py" for file, module, _ in TARGETS.values() if file == t["file"]]
     parent = resolve_parent(root, base, parent, scope)
     inv = read_files(root, parent, [t["file"]])
     test = read_files(root, catalog_commit, [t["test"]])
@@ -343,6 +357,10 @@ def run_task(p, cfg, task_id, row, provider=provider_generate, runner=run_suite)
     additions = {} if existing else test
     suite = {"modules": [Path(t["test"]).stem], "expected": t["expected"]}
     baseline = runner(inv, suite)
+    repair = cfg.get("_self_repair") in (1, 2) and task_id in TARGETS
+    if repair:
+        from self_baseline_repair import check_baseline
+        check_baseline(task_id, baseline)
     if baseline["status"] == "PASS":
         from self_verifier import verify_candidate
         verification = verify_candidate(inv, suite, {}, [t["file"]], runner)
@@ -358,13 +376,17 @@ def run_task(p, cfg, task_id, row, provider=provider_generate, runner=run_suite)
             result["regression"] = regression
         return result
     fails = baseline.get("failed_tests", [])
-    if (baseline.get("exit_code") != 1 or baseline.get("executed") != t["expected"]
+    if not repair and (baseline.get("exit_code") != 1 or baseline.get("executed") != t["expected"]
             or baseline.get("error_tests") or len(fails) != 1
             or fails[0] != t["failure"]):
         raise ValueError("expected baseline failure not demonstrated")
     candidate_attempts = []
     routing = None
-    if cfg.get("_self_repair") in (1, 2) and task_id == "HW-SD-002" and t["file"] == "backlog.py":
+    if repair:
+        from self_baseline_repair import make_candidate
+        changes = {t["file"]: make_candidate(task_id, inv[t["file"]])}
+        candidate = runner(inv, suite, changes)
+    elif cfg.get("_self_repair") in (1, 2) and task_id == "HW-SD-002" and t["file"] == "backlog.py":
         source = inv["backlog.py"].decode()
         anchor = '        with closing(self.connect()) as c:\n            c.execute("CREATE TABLE IF NOT EXISTS backlog'
         if source.count(anchor) != 1 or "PRAGMA journal_mode=WAL" in source:
@@ -417,6 +439,19 @@ def run_task(p, cfg, task_id, row, provider=provider_generate, runner=run_suite)
             result["candidate_attempts"] = candidate_attempts
         return result
     extra = None
+    if repair:
+        from self_baseline_repair import contract
+        name, source, extra_suite = contract(task_id)
+        extra_inv = dict(inv, **{name: source})
+        extra = runner(extra_inv, extra_suite, changes)
+        if extra["status"] != "PASS":
+            return {"status": "FAIL", "baseline": baseline, "candidate": candidate,
+                    "extra": extra, "reason": "regression"}
+        existing_extra = git(root, "ls-tree", parent, "--", name).stdout
+        if existing_extra and read_files(root, parent, [name])[name] != source:
+            raise ValueError("recovery contract changed")
+        if not existing_extra:
+            additions[name] = source
     if cfg.get("_self_repair") in (1, 2) and task_id == "HW-SD-002":
         extra_name = "test_self_wal_extra.py"
         extra_source = Path(__file__).with_name("wal_regression_contract.py").read_bytes()
