@@ -105,6 +105,16 @@ class CampaignCompatibilityTests(unittest.TestCase):
     def test_no_campaign_is_a_noop(self):
         self.assertIsNone(self.adapt([], timer="inactive", load="not-found"))
 
+    def test_sandbox_preflight_requires_bwrap_and_checks_namespaces(self):
+        with patch.object(installer.shutil, "which", return_value=None):
+            with self.assertRaisesRegex(ValueError, "requires bwrap"):
+                installer.sandbox_preflight()
+        with patch.object(installer.shutil, "which", return_value="/usr/bin/bwrap"), \
+             patch.object(installer, "run", side_effect=RuntimeError("denied")) as run:
+            with self.assertRaisesRegex(ValueError, "Services were left unchanged"):
+                installer.sandbox_preflight()
+            self.assertIn("--unshare-all", run.call_args.args[0])
+
 
 if __name__ == "__main__":
     unittest.main()
