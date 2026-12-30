@@ -66,5 +66,6 @@ class Orchestrator:
                     while not stop.wait(1):
                         if admit is not None: admit()
                         for f in futures:
+                            if stop.is_set(): break
                             if f.done(): f.result(); raise RuntimeError('lane stopped')
                 finally: stop.set()

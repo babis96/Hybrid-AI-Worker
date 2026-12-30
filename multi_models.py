@@ -451,7 +451,11 @@ def generate(p, cfg, identity, payload):
         raise ValueError("invalid dispatch budget")
     attempt = cfg.get("_self_attempt", 0)
     models = ordered_models(models, budget.scores(), identity, attempt, routing)
+    from worker_control import allowed
+    control_db = cfg.get("_operator_control_path")
     for m in models:
+        if control_db is not None and not allowed(control_db, m["provider"], m["model"]):
+            continue
         if not routing.allows(m):
             continue
         if len(payload.encode()) > m["max_input_bytes"]:

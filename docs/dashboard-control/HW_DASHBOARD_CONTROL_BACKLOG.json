@@ -1,0 +1,351 @@
+{
+  "schema": "hybrid-worker-design-backlog/v1",
+  "purpose": "Dashboard control design and implementation tracking. Not an executable self-development catalog.",
+  "baseline": "19f23428e9425fb10ae4bff91aa87a04013e0976",
+  "created": "2026-12-30",
+  "tasks": [
+    {
+      "id": "HW-DC-001",
+      "domain": "Architecture",
+      "priority": "P0",
+      "status": "IMPLEMENTED_OFFLINE_VERIFIED",
+      "depends_on": [],
+      "title": "Inventory and boundaries",
+      "acceptance": "Map the existing worker, queue, providers, catalog, dashboard and service boundaries.",
+      "implementation_paths": [
+        "docs/dashboard-control/README.md"
+      ],
+      "verification": "Repository inspection",
+      "live_status": "AWAITING_WSL_INSTALLATION"
+    },
+    {
+      "id": "HW-DC-002",
+      "domain": "State",
+      "priority": "P0",
+      "status": "IMPLEMENTED_OFFLINE_VERIFIED",
+      "depends_on": [
+        "HW-DC-001"
+      ],
+      "title": "Control state schema",
+      "acceptance": "Persist additive state, exclusions, audit and retry history.",
+      "implementation_paths": [
+        "worker_control.py"
+      ],
+      "verification": "test_worker_control.ControlTests",
+      "live_status": "AWAITING_WSL_INSTALLATION"
+    },
+    {
+      "id": "HW-DC-003",
+      "domain": "State",
+      "priority": "P0",
+      "status": "IMPLEMENTED_OFFLINE_VERIFIED",
+      "depends_on": [
+        "HW-DC-002"
+      ],
+      "title": "Atomic mutation",
+      "acceptance": "Reject stale revisions and replay identical requests without duplicate changes.",
+      "implementation_paths": [
+        "worker_control.py"
+      ],
+      "verification": "test_worker_control.ControlTests.test_replay_conflict_and_atomic_concurrency",
+      "live_status": "AWAITING_WSL_INSTALLATION"
+    },
+    {
+      "id": "HW-DC-004",
+      "domain": "Scheduling",
+      "priority": "P0",
+      "status": "IMPLEMENTED_OFFLINE_VERIFIED",
+      "depends_on": [
+        "HW-DC-002",
+        "HW-DC-003"
+      ],
+      "title": "Dispatch gate",
+      "acceptance": "Pause new claims and admissions without cancelling running work.",
+      "implementation_paths": [
+        "parallel_backlog.py",
+        "self_queue.py",
+        "orchestrator_service.py"
+      ],
+      "verification": "test_worker_control.ControlTests.test_pause_resume_and_limit_atomically",
+      "live_status": "AWAITING_WSL_INSTALLATION"
+    },
+    {
+      "id": "HW-DC-005",
+      "domain": "Scheduling",
+      "priority": "P0",
+      "status": "IMPLEMENTED_OFFLINE_VERIFIED",
+      "depends_on": [
+        "HW-DC-004"
+      ],
+      "title": "Self-development gate",
+      "acceptance": "Pause self tasks while retaining other lanes and configured boundaries.",
+      "implementation_paths": [
+        "self_queue.py",
+        "orchestrator_service.py"
+      ],
+      "verification": "test_worker_control.ControlTests.test_pause_resume_and_limit_atomically",
+      "live_status": "AWAITING_WSL_INSTALLATION"
+    },
+    {
+      "id": "HW-DC-006",
+      "domain": "Scheduling",
+      "priority": "P0",
+      "status": "IMPLEMENTED_OFFLINE_VERIFIED",
+      "depends_on": [
+        "HW-DC-004"
+      ],
+      "title": "Bound parallelism",
+      "acceptance": "Limit effective parallelism to the existing configured maximum.",
+      "implementation_paths": [
+        "self_queue.py"
+      ],
+      "verification": "test_worker_control.ControlTests.test_pause_resume_and_limit_atomically",
+      "live_status": "AWAITING_WSL_INSTALLATION"
+    },
+    {
+      "id": "HW-DC-007",
+      "domain": "Routing",
+      "priority": "P0",
+      "status": "IMPLEMENTED_OFFLINE_VERIFIED",
+      "depends_on": [
+        "HW-DC-002",
+        "HW-DC-003"
+      ],
+      "title": "Model exclusion",
+      "acceptance": "Exclude verified models before reservation and inference.",
+      "implementation_paths": [
+        "multi_models.py",
+        "generic_gemini.py"
+      ],
+      "verification": "test_control_routing.RoutingControlTests",
+      "live_status": "AWAITING_WSL_INSTALLATION"
+    },
+    {
+      "id": "HW-DC-008",
+      "domain": "Routing",
+      "priority": "P0",
+      "status": "IMPLEMENTED_OFFLINE_VERIFIED",
+      "depends_on": [
+        "HW-DC-007"
+      ],
+      "title": "Provider exclusion",
+      "acceptance": "Pause a provider without clearing per-model exclusions.",
+      "implementation_paths": [
+        "worker_control.py"
+      ],
+      "verification": "test_worker_control.ControlTests.test_provider_pause_preserves_individual_exclusions",
+      "live_status": "AWAITING_WSL_INSTALLATION"
+    },
+    {
+      "id": "HW-DC-009",
+      "domain": "Routing",
+      "priority": "P1",
+      "status": "IMPLEMENTED_OFFLINE_VERIFIED",
+      "depends_on": [
+        "HW-DC-004",
+        "HW-DC-007",
+        "HW-DC-008"
+      ],
+      "title": "Canary integration",
+      "acceptance": "Honor controls before existing canary dispatch and preserve metering.",
+      "implementation_paths": [
+        "hybrid-dashboard/control_canary.py"
+      ],
+      "verification": "test_control_routing.RoutingControlTests.test_existing_canary_honors_pause_and_model",
+      "live_status": "AWAITING_WSL_INSTALLATION"
+    },
+    {
+      "id": "HW-DC-010",
+      "domain": "Queue",
+      "priority": "P0",
+      "status": "IMPLEMENTED_OFFLINE_VERIFIED",
+      "depends_on": [
+        "HW-DC-002",
+        "HW-DC-003"
+      ],
+      "title": "Queue cancellation",
+      "acceptance": "Cancel or restore only pending or cancelled work.",
+      "implementation_paths": [
+        "worker_control.py"
+      ],
+      "verification": "test_worker_control.ControlTests.test_cancel_restore_retry_and_archive",
+      "live_status": "AWAITING_WSL_INSTALLATION"
+    },
+    {
+      "id": "HW-DC-011",
+      "domain": "Queue",
+      "priority": "P1",
+      "status": "IMPLEMENTED_OFFLINE_VERIFIED",
+      "depends_on": [
+        "HW-DC-010"
+      ],
+      "title": "Priority override",
+      "acceptance": "Order pending work by bounded operator priority without bypassing dependencies.",
+      "implementation_paths": [
+        "self_queue.py",
+        "parallel_backlog.py"
+      ],
+      "verification": "test_worker_control.ControlTests.test_fixed_model_and_priority_dependencies",
+      "live_status": "AWAITING_WSL_INSTALLATION"
+    },
+    {
+      "id": "HW-DC-012",
+      "domain": "Queue",
+      "priority": "P0",
+      "status": "IMPLEMENTED_OFFLINE_VERIFIED",
+      "depends_on": [
+        "HW-DC-010"
+      ],
+      "title": "Safe retry",
+      "acceptance": "Archive failed self results, reject interrupted or committed work and bound retries.",
+      "implementation_paths": [
+        "worker_control.py",
+        "self_queue.py"
+      ],
+      "verification": "test_worker_control.ControlTests.test_no_retry_after_commit_or_interruption;test_worker_control.ControlTests.test_cancel_restore_retry_and_archive",
+      "live_status": "AWAITING_WSL_INSTALLATION"
+    },
+    {
+      "id": "HW-DC-013",
+      "domain": "Self-development",
+      "priority": "P1",
+      "status": "IMPLEMENTED_OFFLINE_VERIFIED",
+      "depends_on": [
+        "HW-DC-005",
+        "HW-DC-010"
+      ],
+      "title": "Catalog preference",
+      "acceptance": "Prefer only reviewed catalog tasks while retaining dependency and capacity checks.",
+      "implementation_paths": [
+        "self_development.py",
+        "worker_control.py"
+      ],
+      "verification": "test_worker_control.ControlTests.test_catalog_allowlist_withdraw_and_settle",
+      "live_status": "AWAITING_WSL_INSTALLATION"
+    },
+    {
+      "id": "HW-DC-014",
+      "domain": "Interface",
+      "priority": "P0",
+      "status": "IMPLEMENTED_OFFLINE_VERIFIED",
+      "depends_on": [
+        "HW-DC-003"
+      ],
+      "title": "HTTP security",
+      "acceptance": "Require local host, same origin, CSRF and bounded JSON for mutations.",
+      "implementation_paths": [
+        "hybrid-dashboard/control-v6/dashboard_ui.py"
+      ],
+      "verification": "test_control_ui.ControlUI.test_csrf_origin_json_and_conflict",
+      "live_status": "AWAITING_WSL_INSTALLATION"
+    },
+    {
+      "id": "HW-DC-015",
+      "domain": "Interface",
+      "priority": "P1",
+      "status": "IMPLEMENTED_OFFLINE_VERIFIED",
+      "depends_on": [
+        "HW-DC-007",
+        "HW-DC-010",
+        "HW-DC-013",
+        "HW-DC-014"
+      ],
+      "title": "Control page",
+      "acceptance": "Render Greek controls with explicit state, action feedback and audit.",
+      "implementation_paths": [
+        "hybrid-dashboard/control-v6/control_view.py",
+        "hybrid-dashboard/control-v6/control.js"
+      ],
+      "verification": "test_control_ui.ControlUI.test_render_escaping_and_host",
+      "live_status": "AWAITING_WSL_INSTALLATION"
+    },
+    {
+      "id": "HW-DC-016",
+      "domain": "Interface",
+      "priority": "P1",
+      "status": "IMPLEMENTED_OFFLINE_VERIFIED",
+      "depends_on": [
+        "HW-DC-015"
+      ],
+      "title": "Overview integration",
+      "acceptance": "Link management and display exclusions and pauses in the existing overview.",
+      "implementation_paths": [
+        "hybrid-dashboard/control-v6/dashboard_ui.py"
+      ],
+      "verification": "test_dashboard_ui.RenderTests",
+      "live_status": "AWAITING_WSL_INSTALLATION"
+    },
+    {
+      "id": "HW-DC-017",
+      "domain": "Deployment",
+      "priority": "P0",
+      "status": "IMPLEMENTED_OFFLINE_VERIFIED",
+      "depends_on": [
+        "HW-DC-014",
+        "HW-DC-016"
+      ],
+      "title": "Installer preflight",
+      "acceptance": "Verify pinned clean checkout and run offline checks before service changes.",
+      "implementation_paths": [
+        "hybrid-dashboard/install_worker_control_v6.py"
+      ],
+      "verification": "Offline installer and runtime checks",
+      "live_status": "AWAITING_WSL_INSTALLATION"
+    },
+    {
+      "id": "HW-DC-018",
+      "domain": "Deployment",
+      "priority": "P0",
+      "status": "IMPLEMENTED_OFFLINE_VERIFIED",
+      "depends_on": [
+        "HW-DC-017"
+      ],
+      "title": "Backup and rollback",
+      "acceptance": "Back up the queue and restore only owned overrides on a safe failure.",
+      "implementation_paths": [
+        "hybrid-dashboard/install_worker_control_v6.py"
+      ],
+      "verification": "test_install_worker_control_v6.InstallerTests",
+      "live_status": "AWAITING_WSL_INSTALLATION"
+    },
+    {
+      "id": "HW-DC-019",
+      "domain": "Verification",
+      "priority": "P0",
+      "status": "IMPLEMENTED_OFFLINE_VERIFIED",
+      "depends_on": [
+        "HW-DC-001",
+        "HW-DC-006",
+        "HW-DC-009",
+        "HW-DC-012",
+        "HW-DC-016",
+        "HW-DC-018"
+      ],
+      "title": "Regression verification",
+      "acceptance": "Run offline queue, routing, UI and installer tests.",
+      "implementation_paths": [
+        "test_worker_control.py",
+        "test_control_routing.py",
+        "hybrid-dashboard/control-v6/test_control_ui.py"
+      ],
+      "verification": "Local unittest run",
+      "live_status": "AWAITING_WSL_INSTALLATION"
+    },
+    {
+      "id": "HW-DC-020",
+      "domain": "Deployment",
+      "priority": "P0",
+      "status": "AWAITING_WSL_INSTALLATION",
+      "depends_on": [
+        "HW-DC-019"
+      ],
+      "title": "Verify installed services on WSL",
+      "acceptance": "Worker and dashboard are active, control health endpoint responds and queue history remains intact.",
+      "implementation_paths": [
+        "hybrid-dashboard/install_worker_control_v6.py"
+      ],
+      "verification": "Installer health check",
+      "live_status": "AWAITING_WSL_INSTALLATION"
+    }
+  ]
+}

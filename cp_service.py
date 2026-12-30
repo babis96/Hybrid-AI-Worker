@@ -31,7 +31,7 @@ def run(p,row):
             bound=2*(len(payload.encode())+len(json.dumps(feedback).encode()))+16384
             if not reserve(p/'ledger.db',t['id']+'::'+str(attempt),daily_limit=MAX_DAILY_CALLS,token_bound=bound): raise ValueError('budget')
             with measure(p/'ledger.db',t['id']+'::'+str(attempt),'gemini','gemini-3.1-flash-lite',t['id']):
-                raw=generate(payload,private_read(p/'gemini.key').strip(),free_confirmed=True,feedback=feedback)
+                raw=generate(payload,private_read(p/'gemini.key').strip(),free_confirmed=True,feedback=feedback,control_db=p/'service-backlog.db')
         else:
             raw=private_read(p/(t['id']+'.proposal.json'))
         edits=json.loads(raw)

@@ -2,6 +2,7 @@
 import json
 import secrets
 import time
+import worker_control as control
 from contextlib import closing
 from parallel_backlog import ParallelBacklog, LANES
 from self_promotion import parallelism
@@ -26,7 +27,11 @@ class SelfQueue(ParallelBacklog):
     def self_attempt(self, task_id):
         with closing(self.connect()) as c:
             row = c.execute("SELECT attempts FROM self_backoff WHERE id=?", (task_id,)).fetchone()
-            return row[0] if row else 0
+            with_retry = c.execute("SELECT count FROM operator_retries WHERE id=?", (task_id,)).fetchone()
+            backoff = row[0] if row else 0
+            if not 0 <= backoff < 100000000:
+                raise ValueError("self attempt exhausted")
+            return backoff + (with_retry[0] * 100000000 if with_retry else 0)
 
     def self_waiting(self):
         with closing(self.connect()) as c:
@@ -65,16 +70,16 @@ class SelfQueue(ParallelBacklog):
                    for state, raw in entries):
                 return None
             in_lane = [a for a in active if a.get("lane") == lane]
-            limit = self.self_parallelism if lane == "free-api" else 1
+            limit = control.effective_limit(c, self.self_parallelism) if lane == "free-api" else 1
             if len(in_lane) >= limit:
                 return None
             rows = c.execute("SELECT b.id,b.payload,b.deps FROM backlog b "
                              "LEFT JOIN self_backoff s ON b.id=s.id "
                              "WHERE b.state='PENDING' AND (s.not_before IS NULL OR s.not_before<=?) "
-                             "ORDER BY b.priority DESC,b.id", (time.time(),)).fetchall()
+                             "ORDER BY " + control.priority_order_sql().replace("backlog.id", "b.id").replace("backlog.priority", "b.priority"), (time.time(),)).fetchall()
             for task_id, raw, deps in rows:
                 payload = json.loads(raw)
-                if payload.get("lane") != lane:
+                if payload.get("lane") != lane or not control.claim_allowed(c, payload):
                     continue
                 # Extra slots are exclusively for independent self-development tasks.
                 if in_lane and (not payload.get("self_task") or

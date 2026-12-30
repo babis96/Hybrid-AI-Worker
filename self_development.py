@@ -232,7 +232,7 @@ def config(cfg):
     return root, base
 
 
-def admit(queue, p, cfg):
+def admit(queue, p, cfg, preferred=()):
     if cfg.get("self_development_enabled") is not True:
         return
     root, base = config(cfg)
@@ -258,7 +258,8 @@ def admit(queue, p, cfg):
     catalog_commit = sync_catalog(root, base, cfg.get("self_catalog_remote_enabled") is True)
     specs = reviewed_specs(root, catalog_commit, cfg)
     occupied = {path for t in specs if t["id"] in active for path in (t["file"], t["test"])}
-    for t in specs:
+    ranks = {task_id: i for i, task_id in enumerate(preferred)}
+    for t in sorted(specs, key=lambda x: ranks.get(x["id"], len(ranks))):
         if t["id"] in states:
             continue
         if occupied.intersection((t["file"], t["test"])):

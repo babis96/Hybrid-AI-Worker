@@ -1,0 +1,18 @@
+.management { padding-bottom: 4rem; }
+.control-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:1rem; }
+.management .panel { margin:1rem 0; padding:1.25rem; }
+.control-grid .panel { margin:0; }
+.control-button,.management select,.management input { font:inherit; border:1px solid var(--line,#cbd5e1); border-radius:8px; padding:.45rem .7rem; background:var(--surface,#fff); color:inherit; }
+.control-button { cursor:pointer; font-weight:600; white-space:nowrap; margin:.2rem; }
+.control-button:hover { border-color:#3975ce; color:#3975ce; }
+.control-button.danger { color:#b44848; }
+.control-button:disabled { opacity:.5; cursor:wait; }
+.control-message { padding:1rem; margin:1rem 0; border:1px solid #7298cb; border-radius:8px; }
+.controls { min-width:190px; }
+.priority,.limit { display:flex; align-items:center; gap:.5rem; flex-wrap:wrap; margin:.45rem 0; }
+.priority input { width:5rem; }
+.management .table-wrap { overflow-x:auto; }
+.management table { width:100%; border-collapse:collapse; text-align:left; }
+.management td,.management th { padding:.65rem; border-bottom:1px solid var(--line,#cbd5e1); vertical-align:top; }
+.management td small { display:block; opacity:.75; margin-top:.3rem; overflow-wrap:anywhere; }
+.management td strong { overflow-wrap:anywhere; }

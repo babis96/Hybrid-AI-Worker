@@ -19,7 +19,10 @@ def generate(
     budget_db=None,
     budget_identity=None,
     token_bound=0,
+    control_db=None,
 ):
+    from worker_control import require_model, FIXED
+    require_model(control_db, *FIXED)
     if free_confirmed is not True or not key:
         raise ValueError("free tier not confirmed")
     fields = ["path", "before_sha256", "old", "new"] if anchored else ["path", "before_sha256", "replacement"]

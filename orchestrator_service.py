@@ -1,5 +1,6 @@
 from shared_budget import MAX_DAILY_CALLS
 import json,signal,threading,hashlib
+from contextlib import closing
 from pathlib import Path
 from oauth_transport import private_dir,private_read,private_write
 from parallel_backlog import ParallelBacklog
@@ -13,6 +14,7 @@ from node_acceptance import run as acceptance
 from acceptance_budget import CHECKS
 from adversarial_budget import ADVERSARIAL
 from quality_gate import evaluate
+import worker_control as control
 
 def main():
     p=private_dir()
@@ -26,6 +28,8 @@ def main():
     else:
         self_slots=1
         q=ParallelBacklog(p/'service-backlog.db')
+    control_db=p/'service-backlog.db'
+    cfg=dict(cfg, _operator_control_path=control_db)
     def approved(id,row):
         task=row['task']; approval=row['approval']
         authorize(task,approval)
@@ -54,6 +58,8 @@ def main():
             try:
                 local_cfg=dict(cfg, _self_attempt=q.self_attempt(id), _self_repair=q.self_repair_attempt(id))
                 result=run_task(p,local_cfg,id,row)
+            except control.ModelDisabled:
+                return {'status':'DEFERRED','reason':'provider'}
             except Exception as e:
                 if str(e) in ('free provider capacity exhausted','no verified free provider'):
                     return {'status':'DEFERRED','reason':'capacity' if 'capacity' in str(e) else 'provider'}
@@ -69,16 +75,27 @@ def main():
             persist(id,row,result); return result
         if 'cp' in row:
             from cp_service import run
-            result=run(p,row); persist(id,row,result); return result
+            try:
+                result=run(p,row)
+            except control.ModelDisabled:
+                result={'status':'FAIL','reason':'model disabled by operator'}
+            persist(id,row,result); return result
         task,approval,root=approved(id,row)
         key=private_read(p/'gemini.key').strip()
-        result=execute(task,approval,root,p/'ledger.db',lambda payload,history:measured_generate(payload,key,usage_db=p/'ledger.db',usage_task=id,free_confirmed=True,feedback=history,anchored=True),gate,True,daily_limit=MAX_DAILY_CALLS)
+        try:
+            result=execute(task,approval,root,p/'ledger.db',lambda payload,history:measured_generate(payload,key,usage_db=p/'ledger.db',usage_task=id,free_confirmed=True,feedback=history,anchored=True,control_db=control_db),gate,True,daily_limit=MAX_DAILY_CALLS)
+        except control.ModelDisabled:
+            result={'status':'FAIL','reason':'model disabled by operator'}
         persist(id,row,result)
         return result
     def scheduled(id,row):
         if 'cp' in row:
             from cp_service import run
-            result=run(p,row); persist(id,row,result); return result
+            try:
+                result=run(p,row)
+            except control.ModelDisabled:
+                result={'status':'FAIL','reason':'model disabled by operator'}
+            persist(id,row,result); return result
         task,approval,root=approved(id,row)
         receipt=json.loads(private_read(p/(id+'.scheduled.json')))
         if receipt.get('nonce')!=task['nonce'] or receipt.get('task_id')!=id: raise ValueError('receipt identity')
@@ -120,6 +137,9 @@ def main():
     health_check=[0.0]
     health_published=set()
     def admit():
+        with closing(control.connect(control_db,'ro')) as db:
+            operator=control.state_in(db)
+        if operator['dispatch_paused']: return
         deliver_completed()
         if time.monotonic()-health_check[0]>=900:
             health_check[0]=time.monotonic()
@@ -132,7 +152,12 @@ def main():
             self_check[0]=time.monotonic()
             try:
                 from self_development import admit as self_admit, publish_results
-                self_admit(q,p,cfg)
+                if not operator['self_paused']:
+                    from self_promotion import parallelism
+                    active_cfg=dict(cfg,self_parallelism=min(self_slots,operator['self_limit'] or self_slots))
+                    preferred=control.pending_requests(control_db)
+                    self_admit(q,p,active_cfg,preferred=preferred)
+                    if preferred: control.settle_requests(control_db,control.local_catalog(cfg))
                 publish_results(q,p,cfg,self_published)
             except Exception as e:
                 print('Self-development paused:',type(e).__name__,flush=True)

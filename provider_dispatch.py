@@ -132,6 +132,10 @@ def generate(p, cfg, identity, payload):
     """At most one attempt per eligible provider. Reservations are never refunded."""
     from generic_gemini import generate as gemini
     available = eligible(p, cfg)
+    from worker_control import allowed, FIXED
+    control_db = cfg.get("_operator_control_path")
+    if control_db is not None:
+        available = [name for name in available if allowed(control_db, *(FIXED if name == "gemini" else (name, attestations(p)[name]["model"])))]
     if not available:
         raise RuntimeError("no verified free provider")
     a = attestations(p)
@@ -162,7 +166,7 @@ def generate(p, cfg, identity, payload):
             model = "gemini-3.1-flash-lite" if name == "gemini" else a[name]["model"]
             with measure(p / "ledger.db", ticket, name, model, identity):
                 if name == "gemini":
-                    return gemini(payload, private_read(p / "gemini.key").strip(), free_confirmed=True)
+                    return gemini(payload, private_read(p / "gemini.key").strip(), free_confirmed=True, control_db=control_db)
                 return compatible(name, model, private_read(p / (name + ".key")).strip(), prompt)
         except urllib.error.HTTPError as e:
             if e.code not in (408, 429, 500, 502, 503, 504):
