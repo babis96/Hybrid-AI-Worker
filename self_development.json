@@ -161,5 +161,27 @@
     "depends": [
       "HW-SD-011"
     ]
+  },
+  {
+    "id": "HW-SD-016",
+    "objective": "In quality_gate.evaluate downgrade a PASS when output_sha256 is supplied and is not a string of exactly 64 lowercase hexadecimal characters. Preserve status-only and valid digest results and existing evidence checks.",
+    "file": "quality_gate.py",
+    "test": "test_self_evidence_digest.py",
+    "expected": 3,
+    "failure": "test_malformed_digest_cannot_pass",
+    "depends": [
+      "HW-SD-015"
+    ]
+  },
+  {
+    "id": "HW-SD-017",
+    "objective": "In quality_gate.evaluate downgrade a PASS when evidence_trust is supplied and is not the string process-reported. Preserve legacy results without this field, valid process-reported evidence and existing checks. Never infer independent certification.",
+    "file": "quality_gate.py",
+    "test": "test_self_evidence_trust.py",
+    "expected": 3,
+    "failure": "test_unrecognized_trust_cannot_pass",
+    "depends": [
+      "HW-SD-016"
+    ]
   }
 ]
