@@ -23,7 +23,7 @@ BRANCH = "refs/heads/implementation/hw-self-development"
 CATALOG = Path(__file__).with_name("self_development.json")
 CATALOG_REF = "refs/remotes/hw-self/catalog"
 CATALOG_REMOTE = "https://github.com/babis96/Hybrid-AI-Worker.git"
-CATALOG_BRANCH = "refs/heads/implementation/hw-reviewed-catalog-20261230-next2"
+CATALOG_BRANCH = "refs/heads/implementation/hw-reviewed-catalog-20261230-next3"
 ALLOWED_TARGETS = frozenset(("shared_budget.py", "backlog.py", "parallel_backlog.py",
                              "free_ai_registry.py", "task_policy.py",
                              "generic_generator.py", "quality_gate.py"))
