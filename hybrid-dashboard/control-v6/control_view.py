@@ -29,6 +29,19 @@ FAILURE_LABELS = {
     "unknown": "Δεν υπάρχει καταγεγραμμένη αιτία",
 }
 
+REVIEW_LABELS = {
+    "dispatch_paused": "Η δρομολόγηση είναι σε παύση",
+    "self_paused": "Η αυτοανάπτυξη είναι σε παύση",
+    "model_disabled": "Το απαιτούμενο μοντέλο είναι σε παύση",
+    "dependency_missing": "Λείπει καταγεγραμμένη εξάρτηση",
+    "dependency_failed": "Μια εξάρτηση δεν ολοκληρώθηκε επιτυχώς",
+    "dependency_waiting": "Αναμονή εξάρτησης",
+    "reconcile": "Απαιτείται έλεγχος του τοπικού Git",
+    "check_ref": "Η επανάληψη απαιτεί έλεγχο του τοπικού Git",
+    "exhausted": "Εξαντλήθηκε το όριο επαναλήψεων",
+}
+
+
 def context(path, cfg):
     import worker_control as ctl
     from worker_diagnostics import self_summary
@@ -109,13 +122,30 @@ def render(state, csrf):
                         button("Αποθήκευση", "task.priority", id) + button("Ακύρωση", "task.cancel", id, danger=True))
         elif status == "CANCELLED":
             controls = button("Επαναφορά", "task.restore", id)
-        elif status == "FAIL" and t["self_task"] and t["retries"] < 3:
-            controls = button("Επανάληψη", "task.retry", id)
+        elif (status == "FAIL" and t["self_task"] and t["retries"] < 3
+              and not t.get("recovery_required") and t.get("retry_state") in (None, "check_ref")):
+            controls = button("Έλεγχος & επανάληψη", "task.retry", id)
         dependencies = ", ".join(t["dependencies"]) or "Καμία"
         failure = FAILURE_LABELS.get(t.get("failure"), "")
         explanation = f'<small>{esc(failure)}</small>' if failure else ""
-        task_rows.append(f'<tr><td><strong>{esc(id)}</strong><small>{esc(t["lane"] or "—")} · '
+        reason = "reconcile" if t.get("recovery_required") else t.get("block_reason") or t.get("retry_state")
+        if reason in REVIEW_LABELS:
+            explanation += f'<small>{esc(REVIEW_LABELS[reason])}</small>'
+        task_rows.append(f'<tr id="task-{esc(id)}"><td><strong>{esc(id)}</strong><small>{esc(t["lane"] or "—")} · '
                          f'Εξαρτήσεις {esc(dependencies)}</small>{explanation}</td><td>{esc(status)}</td><td class="controls">{controls or "—"}</td></tr>')
+    insights = state.get("insights", {})
+    attention = []
+    for t in active:
+        reason = ("reconcile" if t["state"] == "INTERRUPTED" or t.get("recovery_required")
+                  else t.get("block_reason") or t.get("retry_state"))
+        if reason in REVIEW_LABELS:
+            attention.append(f'<li><a href="#task-{esc(t["id"])}">{esc(t["id"])}</a> · {esc(REVIEW_LABELS[reason])}</li>')
+    attention_html = ("<ul>" + "".join(attention[:8]) + "</ul>") if attention else "<p class=\"subtle\">Δεν υπάρχουν καταγεγραμμένα σημεία προσοχής.</p>"
+    review_panel = (f'<section class="panel"><h2>Σημεία προσοχής</h2><p class="subtle">'
+                    f'{int(insights.get("blocked", 0))} σε αναμονή · '
+                    f'{int(insights.get("reconcile", 0))} για ανάκτηση · '
+                    f'{int(insights.get("retry_check", 0))} για έλεγχο επανάληψης.</p>{attention_html}'
+                    f'<small>Η δυνατότητα εκτέλεσης εξαρτάται και από τα όρια και την κατάσταση Git.</small></section>') if insights else ""
     catalog_rows = []
     for id, spec in state["catalog"].items():
         request = state["requests"].get(id)
@@ -144,6 +174,7 @@ def render(state, csrf):
 <main class="shell management"><section class="section-head"><div><p class="eyebrow">Έλεγχος λειτουργίας</p>
 <h1>Διαχείριση worker</h1><p class="subtle">Αλλαγές στην τοπική ουρά και στη δρομολόγηση. Αναθεώρηση #{state["revision"]}.</p></div></section>
 <div id="control-message" class="control-message" role="status" aria-live="polite" hidden></div>
+{review_panel}
 <div class="control-grid"><section class="panel"><h2>Εκτέλεση</h2><p>{'Σε παύση' if paused else 'Επιτρέπονται νέες εργασίες'}</p>
 <p class="subtle">Οι εργασίες που εκτελούνται ολοκληρώνονται κανονικά.</p>{dispatch}</section>
 <section class="panel"><h2>Αυτοανάπτυξη</h2><p>{'Απενεργοποιημένη στη ρύθμιση' if not enabled else 'Σε παύση' if self_paused else 'Ενεργή'}</p>

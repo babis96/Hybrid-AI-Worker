@@ -16,7 +16,7 @@ finally:
 
 class InstallerTests(unittest.TestCase):
     def test_pinned_parent_is_required(self):
-        self.assertEqual(installer.installer.BASE, "7cfad0060d81282fe42abb807cb9d1fadb5112eb")
+        self.assertEqual(installer.installer.BASE, "41adceff8c14637f3fca3b9f09d4e2043f5ae32a")
         sha = "a" * 40
         responses = [sha, "", "", "tree " + "b" * 40 + "\nparent " + "c" * 40]
         with patch.object(installer.installer, "git", side_effect=responses):
