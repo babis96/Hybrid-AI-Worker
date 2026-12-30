@@ -72,8 +72,11 @@ class CampaignCompatibilityTests(unittest.TestCase):
         self.assertIn("control_canary.py", content)
 
     def test_unknown_active_command_refused(self):
-        with self.assertRaisesRegex(ValueError, "Unrecognized active"):
-            self.adapt(["/usr/bin/python3", "-B", "/tmp/unreviewed.py"])
+        with self.assertRaisesRegex(ValueError, "Unrecognized active") as caught:
+            self.adapt(["/usr/bin/python3", "-B", "/tmp/unreviewed.py", "secret-value"])
+        self.assertIn('"wrapper": "other"', str(caught.exception))
+        self.assertNotIn("secret-value", str(caught.exception))
+        self.assertNotIn("/tmp/", str(caught.exception))
 
     def test_unknown_inactive_command_left_alone(self):
         self.assertIsNone(self.adapt(["/usr/bin/python3", "-B", "/tmp/unreviewed.py"], timer="inactive"))
