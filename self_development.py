@@ -437,6 +437,9 @@ def run_task(p, cfg, task_id, row, provider=provider_generate, runner=run_suite)
         return result
     regression = verify_prior_contracts(root, parent, catalog_commit, prior, t["file"], changes, runner)
     if regression is not None and regression["status"] != "PASS":
+        if routing is not None and routing.pending is not None:
+            from multi_models import record_candidate_outcome
+            record_candidate_outcome(p, routing, False)
         return {"status": "FAIL", "baseline": baseline, "candidate": candidate,
                 "regression": regression, "reason": "regression"}
     if routing is not None and routing.pending is not None:
