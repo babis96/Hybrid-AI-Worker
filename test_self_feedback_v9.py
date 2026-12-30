@@ -1,5 +1,7 @@
 """Regression tests for bounded candidate feedback in self-development."""
 import json
+from contextlib import closing
+import sqlite3
 import unittest
 
 import self_development as worker
@@ -58,6 +60,8 @@ class SelfFeedbackTests(unittest.TestCase):
         self.assertEqual(result["regression"]["status"], "FAIL")
         self.assertEqual(result["status"], "FAIL")
         self.assertEqual(worker.ref_head(fixture.root, base), base)
+        with closing(sqlite3.connect(fixture.root / "ledger.db")) as db:
+            self.assertEqual(db.execute("SELECT ok,failed FROM model_health").fetchall(), [(0, 1)])
 
 
 if __name__ == "__main__":
