@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 import re
 import shlex
+import shutil
 import sqlite3
 import stat
 import subprocess
@@ -17,7 +18,7 @@ import urllib.request
 import uuid
 
 REPO = "https://github.com/babis96/Hybrid-AI-Worker.git"
-BASE = "703fd71426a4cb7e41af8eb60d77312d03c310bf"
+BASE = "437419aeca8a4679f963ad448b5f295172d560da"
 WORKER = "hybrid-worker.service"
 DASH = "hybrid-worker-dashboard.service"
 CANARY = "hybrid-worker-cf-canary-v1.service"
@@ -36,6 +37,19 @@ def run(args, cwd=None, timeout=60, env=None, check=True):
 
 def systemctl(*args, timeout=60, check=True):
     return run(["systemctl", "--user", *args], timeout=timeout, check=check)
+
+
+def sandbox_preflight():
+    bwrap = shutil.which("bwrap")
+    if not bwrap:
+        raise ValueError("Worker sandbox requires bwrap")
+    try:
+        run([bwrap, "--unshare-all", "--die-with-parent", "--new-session", "--clearenv",
+             "--ro-bind", "/usr", "/usr", "--ro-bind-try", "/lib", "/lib",
+             "--ro-bind-try", "/lib64", "/lib64", "--tmpfs", "/tmp", "--dev", "/dev",
+             "--proc", "/proc", "--chdir", "/tmp", "/usr/bin/python3", "-B", "-c", "pass"], timeout=20)
+    except (OSError, RuntimeError, subprocess.SubprocessError):
+        raise ValueError("Worker sandbox unavailable. Services were left unchanged") from None
 
 
 def props(unit):
@@ -330,6 +344,7 @@ def install(sha):
                    for p in old_dash)):
         raise ValueError("Current worker or dashboard differs from the expected local services")
     python = interpreter(worker)
+    sandbox_preflight()
     backlog = config / "service-backlog.db"
     wait_idle(backlog)
     print("Preparing pinned runtime and offline tests.", flush=True)
