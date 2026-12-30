@@ -116,5 +116,38 @@ class CampaignCompatibilityTests(unittest.TestCase):
             self.assertIn("--unshare-all", run.call_args.args[0])
 
 
+class PreviousRuntimeTests(unittest.TestCase):
+    def exercise(self, previous, expect_preflight):
+        with tempfile.TemporaryDirectory() as d:
+            home = Path(d)
+            runtime = home / ".local/share/hybrid-worker/runtime-upgrade" / previous
+            worker = {"ActiveState": "active", "ExecStart": "/usr/bin/python3 -B " +
+                      str(runtime / "orchestrator_service.py")}
+            dash = {"ActiveState": "active", "ExecStart": "/usr/bin/python3 -B " +
+                    str(runtime / "hybrid-dashboard/control-v6/dashboard_ui.py")}
+            class ReachedPreflight(RuntimeError):
+                pass
+            with patch.object(installer.Path, "home", return_value=home), \
+                 patch.object(installer.os, "umask"), \
+                 patch.object(installer, "private_config", return_value={
+                     "free_only": True, "billing_disabled_confirmed": True}), \
+                 patch.object(installer, "props", side_effect=[worker, dash]), \
+                 patch.object(installer, "process_matches", side_effect=lambda p, path: str(path) in p["ExecStart"]), \
+                 patch.object(installer, "interpreter", return_value="/usr/bin/python3"), \
+                 patch.object(installer, "sandbox_preflight", side_effect=ReachedPreflight):
+                if expect_preflight:
+                    with self.assertRaises(ReachedPreflight):
+                        installer.install("a" * 40)
+                else:
+                    with self.assertRaisesRegex(ValueError, "Current worker or dashboard differs"):
+                        installer.install("a" * 40)
+
+    def test_v11_services_are_accepted(self):
+        self.exercise("2f30e917a4f274b347036002131acf50dfbf948f", True)
+
+    def test_v10_services_are_rejected(self):
+        self.exercise("d8b3a295fc07c0f2e5ccb8f7387d5761ae4fa44f", False)
+
+
 if __name__ == "__main__":
     unittest.main()
