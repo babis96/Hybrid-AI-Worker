@@ -97,9 +97,18 @@ def main(folder):
         text = raw.decode("utf-8")
         tree = ast.parse(text)
         print("SOURCE", path, "blob", blob, "sha256", hashlib.sha256(raw).hexdigest())
-        functions = [node for node in tree.body if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
-                     and node.name in names]
-        if {node.name for node in functions} != names:
+        all_functions = [node for node in tree.body
+                         if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))]
+        selected = set(names)
+        for _ in range(20):
+            refs = {part.id for node in all_functions if node.name in selected
+                    for part in ast.walk(node) if isinstance(part, ast.Name)}
+            expanded = selected | (refs & {node.name for node in all_functions})
+            if expanded == selected:
+                break
+            selected = expanded
+        functions = [node for node in all_functions if node.name in selected]
+        if not names.issubset({node.name for node in functions}) or len(functions) > 30:
             raise ValueError("source functions")
         for node in functions:
             print("---", node.name, "---")
@@ -111,5 +120,10 @@ if __name__ == "__main__":
     try:
         main(Path.home() / ".config/hybrid-worker")
     except Exception as exc:
-        print("review_probe_error:", type(exc).__name__)
+        allowed = {"configuration permissions", "configuration size", "git scope", "source entry",
+                   "source identity", "source size", "receipt identity", "commit type", "commit size",
+                   "commit chain", "receipt parent", "receipt evidence", "receipt digest",
+                   "feature ref changed", "source functions"}
+        reason = str(exc) if isinstance(exc, ValueError) and str(exc) in allowed else ""
+        print("review_probe_error:", type(exc).__name__, reason)
         sys.exit(1)
